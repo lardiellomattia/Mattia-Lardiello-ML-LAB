@@ -24,6 +24,7 @@ Ogni contenuto è registrato anche nell'app **ML LAB Contenuti**, con lo stato e
 | 17 | Trailer serie "L'amica che sa tutto" (scelto) | Reel animato | [17-trailer-amica-che-sa-tutto](17-trailer-amica-che-sa-tutto) |
 | 18 | Kit pagina @lamicachesatutto e presentazioni personaggi | Grafiche + reel | [18-pagina-amica-che-sa-tutto](18-pagina-amica-che-sa-tutto) |
 | 19 | Vendita: nuovo coaching da gennaio 2027 | Carosello 8 slide | [19-coaching-gennaio-2027](19-coaching-gennaio-2027) |
+| 20 | Storytelling AIDA "Non rimandarti" (coaching 2027) | Carosello 6 slide | [20-storytelling-non-rimandarti](20-storytelling-non-rimandarti) |
 
 ---
 
@@ -326,3 +327,25 @@ Ricorda: consenso scritto della cliente prima di pubblicare.
 > 📍 ML LAB – Bovolone (VR)
 >
 > #coaching #percorsopersonalizzato #personaltrainer #personaltrainerverona #personaltrainerbovolone #allenamentofemminile #obiettivi2027 #plicometria #minigruppi #mllab
+
+## 20 · Storytelling AIDA "Non rimandarti" (coaching 2027)
+- `storytelling-1.png` … `storytelling-6.png`: Attenzione (scuse tipiche), Interesse (lo sento ogni settimana / "Ho sbagliato di nuovo"), Desiderio (il problema non sei tu, il percorso in 4 tappe), Azione (GENNAIO in DM).
+
+> "Inizio lunedì." "Dopo le feste." "Quando avrò più tempo." Quante volte te lo sei detta?
+>
+> Queste frasi le sento ogni settimana nel mio studio. Persone che si sono iscritte in palestra tre volte, che hanno scaricato schede da internet, che a gennaio partono con mille energie… e a febbraio mollano.
+> E sai cosa mi dicono quasi tutte, appena iniziamo? "Ho sbagliato di nuovo."
+>
+> Ma il problema non sei tu. È che nessuno ti ha mai seguita davvero: una scheda uguale per tutte, nessuno che guarda come ti muovi, nessuno che ti chiede come dormi, quanto sei stressata, come stai.
+>
+> Per questo da gennaio 2027 cambio il modo di lavorare con chi vuole iniziare. Non un'altra scheda: un percorso.
+> 📋 Visita iniziale: foto, anamnesi e plicometria
+> 🏋️‍♀️ Personal di valutazione: prima del programma, ti vedo allenare
+> 📱 Monitoraggio online e dal vivo: correzioni sui tuoi video e check su sonno, stress, energia e fame
+> 👯‍♀️ Una volta al mese in studio: allenamento in mini gruppo
+>
+> Immagina di arrivare a fine 2027 senza aver ricominciato da capo per l'ennesima volta.
+> 👇 Scrivimi GENNAIO in DM e ti mando il modulo per iniziare.
+> 📍 ML LAB · Bovolone (VR)
+>
+> #coaching #percorsopersonalizzato #personaltrainer #personaltrainerverona #personaltrainerbovolone #allenamentofemminile #obiettivi2027 #nonrimandare #mllab
