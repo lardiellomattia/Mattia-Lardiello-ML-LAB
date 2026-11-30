@@ -22,6 +22,8 @@ Ogni contenuto è registrato anche nell'app **ML LAB Contenuti**, con lo stato e
 | 15 | Test video animato con avatar di Mattia | Reel animato (test) | [15-test-avatar-animato](15-test-avatar-animato) |
 | 16 | Trailer serie "Sentito dalla parrucchiera" | Reel animato | [16-trailer-sentito-dalla-parrucchiera](16-trailer-sentito-dalla-parrucchiera) |
 | 17 | Trailer serie "L'amica che sa tutto" (scelto) | Reel animato | [17-trailer-amica-che-sa-tutto](17-trailer-amica-che-sa-tutto) |
+| 18 | Kit pagina @lamicachesatutto e presentazioni personaggi | Grafiche + reel | [18-pagina-amica-che-sa-tutto](18-pagina-amica-che-sa-tutto) |
+| 19 | Vendita: nuovo coaching da gennaio 2027 | Carosello 8 slide | [19-coaching-gennaio-2027](19-coaching-gennaio-2027) |
 
 ---
 
@@ -306,3 +308,20 @@ Ricorda: consenso scritto della cliente prima di pubblicare.
 > 🔔 Seguimi per non perdere gli episodi.
 >
 > #lamicachesatutto #mitifitness #falsimiti #allenamentofemminile #personaltrainer #personaltrainerverona #personaltrainerbovolone #mllab
+
+## 19 · Vendita: nuovo coaching da gennaio 2027
+- `coaching-2027-1.png` … `coaching-2027-8.png`: copertina, problema, il percorso in 4 tappe, una slide per tappa, CTA "GENNAIO" in DM.
+
+> Ogni gennaio si riparte… e a febbraio si molla? 📅
+> Quest'anno no. Da gennaio 2027 parte il mio nuovo percorso di coaching: non un'altra scheda, ma un percorso costruito su di te e seguito passo passo.
+>
+> 1️⃣ Visita iniziale: foto, anamnesi e plicometria, per sapere esattamente da dove partiamo
+> 2️⃣ Personal di valutazione: ti vedo allenare e valuto il tuo livello
+> 3️⃣ Monitoraggio online e dal vivo, con personal di monitoraggio per correggere e adattare
+> 4️⃣ Una volta al mese in studio: allenamento in mini gruppo
+>
+> Studio, online e mini gruppi: non sei mai da sola.
+> 👇 Scrivimi GENNAIO in DM e ti mando il modulo per iniziare.
+> 📍 ML LAB – Bovolone (VR)
+>
+> #coaching #percorsopersonalizzato #personaltrainer #personaltrainerverona #personaltrainerbovolone #allenamentofemminile #obiettivi2027 #plicometria #minigruppi #mllab
