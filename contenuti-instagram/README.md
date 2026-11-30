@@ -310,7 +310,8 @@ Ricorda: consenso scritto della cliente prima di pubblicare.
 > #lamicachesatutto #mitifitness #falsimiti #allenamentofemminile #personaltrainer #personaltrainerverona #personaltrainerbovolone #mllab
 
 ## 19 · Vendita: nuovo coaching da gennaio 2027
-- `coaching-2027-1.png` … `coaching-2027-8.png`: copertina, problema, il percorso in 4 tappe, una slide per tappa, CTA "GENNAIO" in DM.
+- `coaching-2027-1.png` … `coaching-2027-10.png`: copertina, problema, percorso in 4 tappe, tappe 1-3, "Come ti seguo online" (screenshot reali delle correzioni in videochiamata), tappa 4, prima/dopo di una cliente (volto escluso), CTA "GENNAIO" in DM.
+- Prima di pubblicare: consenso scritto della cliente del prima/dopo e delle clienti visibili negli screenshot.
 
 > Quante volte hai rimandato te stessa? 💛
 > "Inizio lunedì", "dopo le feste", "quando ho più tempo"… Quest'anno no. Da gennaio 2027 parte il mio nuovo percorso di coaching: non un'altra scheda, ma un percorso costruito su di te e seguito passo passo.
