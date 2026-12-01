@@ -1480,6 +1480,7 @@
   .date-today { display: flex; gap: 6px; align-items: center; }
   .date-today input { flex: 1; }
   .today-btn { white-space: nowrap; }
+  .rata-pagdata { width: auto !important; padding: 3px 6px !important; font-size: 12px !important; margin-left: 2px; }
   .app-form { border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; }
   .app-form-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .app-form-row input[type="date"], .app-head input[type="date"] { width: auto; padding: 5px 8px !important; font-size: 12.5px; }
@@ -5400,7 +5401,9 @@
       p.rate.forEach(function (r) {
         var amt = fnParseAmount(r.importo), d = r.scadenza ? fromISO(r.scadenza) : null;
         if (!amt || !d) return;
-        out.push({ id: c.id, name: c.cliente, date: d, amount: amt, paid: !!r.pagato, source: src, kind: src + ' · rata ' + (r.numero || '') });
+        // pagata: conta nel giorno in cui è stata pagata davvero (pagatoIl); le vecchie senza data restano alla scadenza
+        var pd = r.pagato && r.pagatoIl ? fromISO(r.pagatoIl) : null, diff = pd && (pd.getMonth() !== d.getMonth() || pd.getFullYear() !== d.getFullYear());
+        out.push({ id: c.id, name: c.cliente, date: pd || d, due: d, amount: amt, paid: !!r.pagato, source: src, kind: src + ' · rata ' + (r.numero || '') + (diff ? ' (scadenza ' + d.getDate() + ' ' + MESI[d.getMonth()].slice(0, 3) + ')' : '') });
       });
     });
     // visite pagate una alla volta (Solo visite)
@@ -6325,7 +6328,7 @@
         return c.cliente + ': aggiornato ' + done.join(', ');
       } },
     { name: 'gestisci_rata', description: 'Rate del pagamento di un cliente coaching/visite. azione: "pagata", "non_pagata", "richiesta_inviata" (segna che hai mandato la richiesta di pagamento), "aggiungi" (nuova rata con scadenza e importo). Senza numero agisce sulla prossima rata non pagata.',
-      inputSchema: { type: 'object', properties: { nome: { type: 'string' }, azione: { type: 'string', enum: ['pagata', 'non_pagata', 'richiesta_inviata', 'aggiungi'] }, numero: { type: 'number' }, scadenza: { type: 'string' }, importo: { type: 'number' } }, required: ['nome', 'azione'] },
+      inputSchema: { type: 'object', properties: { nome: { type: 'string' }, azione: { type: 'string', enum: ['pagata', 'non_pagata', 'richiesta_inviata', 'aggiungi'] }, numero: { type: 'number' }, scadenza: { type: 'string' }, importo: { type: 'number' }, data: { type: 'string', description: 'con "pagata": giorno in cui ha pagato (AAAA-MM-GG), conta negli incassi di quel mese; default oggi' } }, required: ['nome', 'azione'] },
       execute: function (inp) {
         var c = asFindAppClient(inp.nome);
         if (inp.azione === 'aggiungi') {
@@ -6339,8 +6342,8 @@
         var rate = (c.pacchetto && c.pacchetto.rate) || [];
         var r = inp.numero ? rate.filter(function (x) { return x.numero === parseInt(inp.numero, 10); })[0] : (inp.azione === 'non_pagata' ? rate.filter(function (x) { return x.pagato; }).slice(-1)[0] : nextUnpaidRata(c.pacchetto));
         if (!r) throw new Error('rata non trovata per ' + c.cliente);
-        if (inp.azione === 'pagata') { r.pagato = true; payReqVerified(r); }
-        else if (inp.azione === 'non_pagata') r.pagato = false;
+        if (inp.azione === 'pagata') { r.pagato = true; r.pagatoIl = inp.data ? String(inp.data).slice(0, 10) : toISO(todayMidnight()); payReqVerified(r); }
+        else if (inp.azione === 'non_pagata') { r.pagato = false; delete r.pagatoIl; }
         else { r.richiestaInviata = toISO(todayMidnight()); payReqPromemoria(c, r, true, r); }
         saveClients(); asMark(); asAfterWrite();
         return c.cliente + ': rata ' + r.numero + ' ' + (inp.azione === 'pagata' ? 'segnata pagata' : inp.azione === 'non_pagata' ? 'segnata non pagata' : 'con richiesta inviata oggi');
@@ -10506,7 +10509,7 @@
         var cl = getClient(id);
         var nr = cl && nextUnpaidRata(cl.pacchetto);
         if (!nr) return;
-        nr.pagato = true; payReqVerified(nr);
+        nr.pagato = true; nr.pagatoIl = toISO(todayMidnight()); payReqVerified(nr);
         saveClients();
         toast('Rata #' + nr.numero + ' di ' + cl.cliente + ' segnata come pagata');
         render();
@@ -11091,7 +11094,7 @@
             '<div class="mini-field"><label>Rata n.' + rataFlag + '</label><input type="number" class="rata-numero" value="' + r.numero + '" min="1"></div>' +
             '<div class="mini-field"><label>Scadenza' + (r.auto && !r.pagato ? ' <span class="rata-auto" title="Creata in automatico: ultimo venerdì del mese. Se la cambi a mano non viene più aggiornata">auto</span>' : '') + '</label><input type="date" class="rata-scadenza" value="' + (r.scadenza || '') + '"></div>' +
             '<div class="mini-field"><label>Importo (€)</label><input type="number" class="rata-importo" value="' + (r.importo || '') + '" min="0" step="1"></div>' +
-            '<div class="mini-field"><label style="display:block;">Pagata</label><label style="display:flex;align-items:center;gap:6px;margin-top:9px;font-size:13px;"><input type="checkbox" class="rata-pagato" style="width:auto;"' + (r.pagato ? ' checked' : '') + '> pagata</label></div>' +
+            '<div class="mini-field"><label style="display:block;">Pagata</label><label style="display:flex;align-items:center;gap:6px;margin-top:9px;font-size:13px;"><input type="checkbox" class="rata-pagato" style="width:auto;"' + (r.pagato ? ' checked' : '') + '> pagata' + (r.pagato ? ' il <input type="date" class="rata-pagdata" value="' + (r.pagatoIl || '') + '" title="Giorno in cui ti ha pagato: la rata conta negli incassi di quel mese">' : '') + '</label></div>' +
             '<div class="row-btns">' + (r.pagato ? '' : '<button class="btn tiny rata-req' + (r.richiestaInviata ? ' on' : '') + '" title="Segna che hai inviato la richiesta di pagamento">' + (r.richiestaInviata ? '📨 Inviata il ' + fromISO(r.richiestaInviata).getDate() + ' ' + MESI[fromISO(r.richiestaInviata).getMonth()].slice(0, 3) : '📨 Richiesta inviata') + '</button>') + '<button class="btn tiny danger rata-delete">Elimina</button></div>' +
           '</div>';
         }).join('');
@@ -11484,7 +11487,9 @@
           r.importo = parseFloat(e.target.value) || ''; if (r.auto && !isFirst()) r.auto = false;
           if (isFirst()) rateGenera(p); saveClients(); renderFolder(c.id); render();
         });
-        rowEl.querySelector('.rata-pagato').addEventListener('change', function (e) { r.pagato = e.target.checked; if (r.pagato && payReqVerified(r)) toast('✓ Promemoria "Verificare pagamento" segnato fatto · resta "Fattura pagamento"'); saveClients(); renderFolder(c.id); render(); });
+        var pgd = rowEl.querySelector('.rata-pagdata');
+        if (pgd) pgd.addEventListener('change', function () { r.pagatoIl = pgd.value || ''; saveClients(); renderFolder(c.id); render(); if (pgd.value) toast('Rata n.' + r.numero + ' pagata il ' + formatItDataShort(pgd.value) + ' · conta negli incassi di ' + MESI[fromISO(pgd.value).getMonth()]); });
+        rowEl.querySelector('.rata-pagato').addEventListener('change', function (e) { r.pagato = e.target.checked; if (r.pagato) r.pagatoIl = toISO(todayMidnight()); else delete r.pagatoIl; if (r.pagato && payReqVerified(r)) toast('✓ Promemoria "Verificare pagamento" segnato fatto · resta "Fattura pagamento"'); saveClients(); renderFolder(c.id); render(); });
         var reqB = rowEl.querySelector('.rata-req');
         if (reqB) reqB.addEventListener('click', function () {
           r.richiestaInviata = r.richiestaInviata ? null : toISO(todayMidnight());
