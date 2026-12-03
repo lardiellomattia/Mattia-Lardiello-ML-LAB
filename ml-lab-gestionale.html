@@ -599,6 +599,8 @@
      background: #E7F8EC; border-radius: 12px 12px 12px 4px; padding: 12px 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; margin: 12px 0 14px; }
   .ap-wa-choices { display: flex; flex-direction: column; gap: 8px; }
   .ap-wa-choices .btn { justify-content: center; width: 100%; }
+  .ap-wa-choices a.btn { text-decoration: none; box-sizing: border-box; }
+  .ap-wa-conf { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
 
   .ap-ev { padding: 4px 7px; border: 1px solid rgba(255,255,255,0.55); }
   .ap-ev-title { font-size: 12.5px; line-height: 1.22; -webkit-line-clamp: 3; letter-spacing: -0.005em; }
@@ -1820,6 +1822,10 @@
           <label>Messaggio</label>
           <textarea id="ap_waText" class="note-area" style="min-height:74px;"></textarea>
           <div class="ap-wa-actions"><span id="ap_waSentInfo" class="ap-hint"></span><button type="button" class="btn small ap-wa-btn" id="ap_waSendNow">Invia ora su WhatsApp</button></div>
+          <div class="ap-wa-conf">
+            <label class="ap-check"><input type="checkbox" id="ap_waConfirm"> Manda subito un messaggio di conferma quando salvo</label>
+            <textarea id="ap_waConfText" class="note-area" style="min-height:60px;display:none;"></textarea>
+          </div>
         </div>
       </div>
       <div class="full ap-meet-row">
@@ -1860,14 +1866,15 @@
 <!-- Modal invio WhatsApp -->
 <div class="overlay" id="apWaOverlay" style="z-index:230;">
   <div class="modal" style="max-width:460px;">
-    <h2>Invia promemoria</h2>
+    <h2 id="apWaTitle">Invia promemoria</h2>
     <div class="modal-sub" id="apWaTo"></div>
     <div class="ap-wa-preview" id="apWaPreview"></div>
     <div class="ap-wa-choices">
-      <button class="btn ap-wa-btn" id="apWaCopy" type="button">Copia messaggio</button>
+      <a class="btn ap-wa-btn" id="apWaOpenLink" href="#" target="_blank" rel="noopener">💬 Apri WhatsApp con il messaggio</a>
+      <button class="btn" id="apWaCopy" type="button">Copia messaggio</button>
       <button class="btn ghost" id="apWaCopyNum" type="button">Copia il numero</button>
     </div>
-    <div class="ap-hint" style="margin-top:10px;">Poi apri WhatsApp, cerca il cliente e incolla con ⌘V. Premi invio e il sollecito è fatto.</div>
+    <div class="ap-hint" style="margin-top:10px;">"Apri WhatsApp" apre la chat con il messaggio già scritto: controlla e premi invio. Se non si apre, copia il messaggio e incollalo nella chat con ⌘V.</div>
     <div class="modal-actions"><div></div><div class="right"><button class="btn ghost" id="apWaClose">Chiudi</button></div></div>
   </div>
 </div>
@@ -4351,6 +4358,10 @@
   function apWaParts(d, location) {
     return { giorno: GIORNI[d.getDay()] + ' ' + d.getDate() + ' ' + MESI[d.getMonth()], ora: pad2(d.getHours()) + ':' + pad2(d.getMinutes()), loc: (location || '').replace(/, Italia$/, '') };
   }
+  function apWaConfText(startDate, location) {
+    var p = apWaParts(startDate, location);
+    return 'Ciao! Ti confermo l\'appuntamento di ' + p.giorno + ' alle ' + p.ora + (p.loc ? ' da ' + p.loc : '') + '. A presto! Mattia';
+  }
   function apWaDefaultText(ev, startDate, location) {
     var p = apWaParts(startDate, location);
     return 'Ciao! Ti ricordo il nostro appuntamento di ' + p.giorno + ' alle ' + p.ora + (p.loc ? ' da ' + p.loc : '') + '. A presto! Mattia';
@@ -4368,8 +4379,7 @@
   function apWaModalParts() { return apWaParts(apModalStart(), document.getElementById('ap_location').value.trim()); }
   function apWaOnFieldChange() {
     var newP = apWaModalParts();
-    var ta = document.getElementById('ap_waText');
-    if (ta.value.trim()) ta.value = apWaSync(ta.value, apWaCur, newP);
+    ['ap_waText', 'ap_waConfText'].forEach(function (id) { var ta = document.getElementById(id); if (ta.value.trim()) ta.value = apWaSync(ta.value, apWaCur, newP); });
     apWaCur = newP;
   }
   ['ap_data', 'ap_start', 'ap_location'].forEach(function (id) {
@@ -4390,9 +4400,11 @@
     };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
   }
-  function apWaOpen(phone, text, onDone) {
+  function apWaOpen(phone, text, onDone, title) {
     var n = apWaPhoneNorm(phone), q = encodeURIComponent(text);
     apWaOnDone = onDone || null;
+    document.getElementById('apWaTitle').textContent = title || 'Invia promemoria';
+    document.getElementById('apWaOpenLink').href = apWaUrl(phone, text);
     document.getElementById('apWaTo').textContent = n ? 'A: +' + n : 'Nessun numero salvato: sceglierai il contatto in WhatsApp';
     document.getElementById('apWaPreview').textContent = text;
     document.getElementById('apWaCopyNum').style.display = n ? '' : 'none';
@@ -4403,6 +4415,7 @@
     document.getElementById('apWaOverlay').classList.remove('open');
     var cb = apWaOnDone; apWaOnDone = null; if (cb) cb();
   }
+  document.getElementById('apWaOpenLink').addEventListener('click', function () { setTimeout(apWaFinish, 300); toast('💬 WhatsApp aperto: controlla il messaggio e premi invio'); });
   document.getElementById('apWaCopy').addEventListener('click', function () {
     apCopyText(document.getElementById('apWaPreview').textContent, 'Messaggio copiato: incollalo nella chat del cliente su WhatsApp', apWaFinish);
   });
@@ -4425,13 +4438,21 @@
     document.getElementById('ap_waWhen').value = flag && flag.when ? String(flag.when) : '1440';
     apWaCur = apWaModalParts();
     document.getElementById('ap_waText').value = flag && flag.text ? apWaSync(flag.text, flag.parts, apWaCur) : '';
+    document.getElementById('ap_waConfirm').checked = false; document.getElementById('ap_waConfText').style.display = 'none'; document.getElementById('ap_waConfText').value = '';
     document.getElementById('ap_waSentInfo').textContent = flag && flag.sentAt ? 'Inviato il ' + new Date(flag.sentAt).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
   }
   document.getElementById('ap_waFlag').addEventListener('change', function (e) {
     document.getElementById('ap_waBody').style.display = e.target.checked ? '' : 'none';
     var txt = document.getElementById('ap_waText');
     if (e.target.checked && !txt.value.trim()) txt.value = apWaDefaultText(null, apModalStart(), document.getElementById('ap_location').value.trim());
+    // nuovo appuntamento: propongo anche la conferma immediata
+    if (e.target.checked && !apEditing && !document.getElementById('ap_waConfirm').checked) { document.getElementById('ap_waConfirm').checked = true; apWaConfShow(true); }
   });
+  function apWaConfShow(on) {
+    var ta = document.getElementById('ap_waConfText'); ta.style.display = on ? '' : 'none';
+    if (on && !ta.value.trim()) ta.value = apWaConfText(apModalStart(), document.getElementById('ap_location').value.trim());
+  }
+  document.getElementById('ap_waConfirm').addEventListener('change', function (e) { apWaConfShow(e.target.checked); });
   document.getElementById('ap_waSendNow').addEventListener('click', function () {
     var phone = document.getElementById('ap_waPhone').value.trim();
     var text = document.getElementById('ap_waText').value.trim() || apWaDefaultText(null, apModalStart(), document.getElementById('ap_location').value.trim());
@@ -4527,9 +4548,12 @@
     apGetMcp().then(function (mcp) {
       if (!mcp) { btn.disabled = false; toast(apErrorText({ code: 'unavailable' })); return; }
       var call = editing ? mcp.callTool(GC_SERVER, 'update_event', Object.assign({ eventId: editing.id }, args)) : mcp.callTool(GC_SERVER, 'create_event', args);
+      // conferma WhatsApp da mandare subito dopo il salvataggio (leggo i campi prima che il modulo si chiuda)
+      var conf = document.getElementById('ap_waFlag').checked && document.getElementById('ap_waConfirm').checked ? { phone: document.getElementById('ap_waPhone').value.trim(), text: document.getElementById('ap_waConfText').value.trim() || apWaConfText(apModalStart(), args.location) } : null;
       return call.then(function (res) {
         var savedId = editing ? editing.id : (res && res.payload && res.payload.id);
         if (savedId) apStoreWa(savedId, { summary: args.summary, attendees: (newGuests || []).map(function (m) { return { email: m }; }) });
+        if (conf) setTimeout(function () { apWaOpen(conf.phone, conf.text, function () { var f = savedId && state.wa.flags[savedId]; if (f) { f.confermaInviata = new Date().toISOString(); saveWa(); } }, 'Conferma appuntamento'); }, 350);
         toast((editing ? 'Appuntamento aggiornato su Google Calendar' : 'Appuntamento creato su Google Calendar') + (newGuests.length && args.notificationLevel !== 'NONE' ? ' · invitati avvisati' : '') + (args.addGoogleMeetUrl ? ' · link Meet creato' : ''));
         var d = fromISO(data);
         if (d < apState.weekStart || d >= addDays(apState.weekStart, 7)) { apState.weekStart = apWeekStartOf(d); closeApModal(); apStartWatch(); }
