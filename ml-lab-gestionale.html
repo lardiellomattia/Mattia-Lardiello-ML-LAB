@@ -11391,14 +11391,14 @@
       });
 
       var consB = rowEl.querySelector('.chk-cons');
-      if (consB) consB.addEventListener('click', function () { chk.consegnato = toISO(todayMidnight()); saveClients(); renderFolder(c.id); render(); toast('📥 Check #' + chk.numero + ' consegnato: da revisionare'); });
+      if (consB) consB.addEventListener('click', function () { chk.consegnato = toISO(todayMidnight()); var pmDay = revPromemoria(c, chk, true); saveClients(); renderFolder(c.id); render(); toast('📥 Check #' + chk.numero + ' consegnato: da revisionare' + (pmDay ? ' · promemoria per venerdì ' + formatItDataShort(pmDay) : '')); });
       var unconsB = rowEl.querySelector('.chk-uncons');
-      if (unconsB) unconsB.addEventListener('click', function () { delete chk.consegnato; saveClients(); renderFolder(c.id); render(); });
+      if (unconsB) unconsB.addEventListener('click', function () { delete chk.consegnato; revPromemoria(c, chk, false); saveClients(); renderFolder(c.id); render(); });
       var consD = rowEl.querySelector('.chk-consdata');
       if (consD) consD.addEventListener('change', function () { if (consD.value) { chk.consegnato = consD.value; saveClients(); renderFolder(c.id); render(); } });
       var revB = rowEl.querySelector('.chk-revis');
       if (revB) revB.addEventListener('click', function () {
-        markComplete(c, chk, chk.consegnato); chk.revisionatoIl = toISO(todayMidnight());
+        markComplete(c, chk, chk.consegnato); chk.revisionatoIl = toISO(todayMidnight()); revPromemoriaFatto(chk);
         saveClients(); renderFolder(c.id); render(); toast('✓ Check #' + chk.numero + ' revisionato · svolto il ' + formatItDataShort(chk.dataEffettiva));
       });
       var completeBtn = rowEl.querySelector('.chk-complete');
@@ -11754,7 +11754,7 @@
   }
   // riapre un check completato e toglie il check successivo che il completamento aveva creato, se non è ancora stato toccato
   function reopenCheck(client, chk) {
-    chk.dataEffettiva = ''; delete chk.consegnato; delete chk.revisionatoIl;
+    chk.dataEffettiva = ''; if (chk.consegnato) revPromemoria(client, chk, false); delete chk.consegnato; delete chk.revisionatoIl;
     var tolti = 0;
     client.checks = client.checks.filter(function (x) {
       var auto = x.autoDa === chk.id && !x.dataFissata && !x.dataEffettiva && !x.note;
@@ -12196,6 +12196,25 @@
     return false;
   }
   function nextFriday(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); while (x.getDay() !== 5) x.setDate(x.getDate() + 1); return x; }
+  // check consegnato da revisionare → promemoria "Revisionare check <nome>" al primo venerdì disponibile (oggi se è venerdì).
+  // L'id resta sul check: annullando la consegna lo tolgo se non è fatto, revisionando lo spunto.
+  function firstFriday(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); while (x.getDay() !== 5) x.setDate(x.getDate() + 1); return x; }
+  function revPromemoria(c, chk, on) {
+    state.promemoria = state.promemoria || [];
+    var cur = chk.revPm && state.promemoria.filter(function (p) { return p.id === chk.revPm; })[0];
+    if (on) {
+      if (cur && !cur.fatto) return 0;
+      var day = toISO(firstFriday(todayMidnight()));
+      var p = { id: uid(), testo: 'Revisionare check ' + c.cliente, data: day, nota: 'Check #' + chk.numero + (chk.tipoCheck ? ' · ' + chk.tipoCheck : '') + ' consegnato il ' + formatItDataShort(chk.consegnato || toISO(todayMidnight())), prioritario: false, fatto: false, creato: new Date().toISOString(), clientId: c.id };
+      state.promemoria.push(p); chk.revPm = p.id; savePromemoria(); return day;
+    }
+    if (cur && !cur.fatto) { state.promemoria = state.promemoria.filter(function (p) { return p.id !== cur.id; }); savePromemoria(); }
+    delete chk.revPm; return 0;
+  }
+  function revPromemoriaFatto(chk) {
+    var p = chk.revPm && (state.promemoria || []).filter(function (x) { return x.id === chk.revPm; })[0];
+    if (p && !p.fatto) { p.fatto = true; p.fattoIl = new Date().toISOString(); savePromemoria(); }
+  }
   function payReqPromemoria(c, holder, on, rata) {
     state.promemoria = state.promemoria || [];
     var mine = function () { return (holder.reqPm || []).map(function (id) { return state.promemoria.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean); };
