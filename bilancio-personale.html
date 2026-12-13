@@ -491,21 +491,21 @@ function setupForm(){
 function recDone(rec,Y,M){return (S.years[Y]||[]).some(r=>r.m===M&&(r.rid===rec.id||low(r.desc)===low(rec.desc)&&low(r.cat)===low(rec.cat)))}
 function registerRec(Y,M){const miss=S.settings.recurring.filter(r=>!recDone(r,Y,M));if(!miss.length){toast('Tutte già registrate');return}snap();(S.years[Y]||=[]);for(const r of miss)S.years[Y].push({id:uid(),m:M,d:r.day||null,type:r.type||'out',macro:r.macro||'',cat:r.cat,desc:r.desc,amt:r.amt,rid:r.id});commit([Y]);toast(miss.length+' ricorrenti registrate in '+MESI[M],doUndo)}
 function vRicorrenti(){
- const Y=ui.year==='all'?CY:ui.year,M=+Y===CY?CM:lastMonth(Y);const rec=S.settings.recurring;
+ const Y=ui.year==='all'?CY:ui.year,M=+Y===CY?CM:lastMonth(Y);const rec=S.settings.recurring;const E=ui.redit&&rec.find(r=>r.id===ui.redit);
  const known=new Set(rec.map(r=>low(r.desc)));
  const end=Y*12+M;const g=new Map();
  for(const r of outs(allRows())){const k=r.y*12+r.m;if(k<end-11||k>end||!norm(r.desc))continue;const d=low(r.desc);if(known.has(d))continue;const x=g.get(d)||{months:new Set(),last:r};x.months.add(k);if(k>=x.last.y*12+x.last.m)x.last=r;g.set(d,x)}
  const sug=[...g.values()].filter(x=>x.months.size>=3).sort((a,b)=>b.months.size-a.months.size).slice(0,12);
  return `<section class="card"><h2>Spese ricorrenti</h2><p class="mut">Abbonamenti, rate, utenze: le registri tutte insieme ogni mese con un tocco. Quelle già presenti nel mese non vengono duplicate.</p>
- ${rec.length?`<div class="scroll"><table class="stack"><thead><tr><th>Descrizione</th><th>Categoria</th><th class="num">Importo</th><th>${MESI[M]} ${Y}</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${rec.map(r=>`<tr><td>${esc(r.desc)}${r.day?`<span class="tag">il giorno ${r.day}</span>`:''}</td><td>${esc(r.cat)}${r.macro?`<span class="tag">${esc(r.macro)}</span>`:''}</td><td class="num${r.type==='in'?' inc':''}">${eur(r.amt)}</td><td>${recDone(r,Y,M)?'<span class="ok">registrata</span>':'<span class="mut">da registrare</span>'}</td><td class="act"><button type="button" data-rdel="${esc(r.id)}">Elimina</button></td></tr>`).join('')}</tbody></table></div>
+ ${rec.length?`<div class="scroll"><table class="stack"><thead><tr><th>Descrizione</th><th>Categoria</th><th class="num">Importo</th><th>${MESI[M]} ${Y}</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${rec.map(r=>`<tr${ui.redit===r.id?' class="edit"':''}><td>${esc(r.desc)}${r.day?`<span class="tag">il giorno ${r.day}</span>`:''}</td><td>${esc(r.cat)}${r.macro?`<span class="tag">${esc(r.macro)}</span>`:''}</td><td class="num${r.type==='in'?' inc':''}">${eur(r.amt)}</td><td>${recDone(r,Y,M)?'<span class="ok">registrata</span>':'<span class="mut">da registrare</span>'}</td><td class="act"><button type="button" data-red="${esc(r.id)}">Modifica</button><button type="button" data-rdel="${esc(r.id)}">Elimina</button></td></tr>`).join('')}</tbody></table></div>
  <div class="row"><button type="button" class="pri" data-reg="${Y}-${M}">Registra le mancanti di ${MESI[M]} ${Y}</button></div>`:'<p class="mut">Nessuna spesa ricorrente ancora. Aggiungila qui sotto o scegli tra quelle suggerite.</p>'}
  </section>
- <div class="two"><section class="card"><h2>Aggiungi ricorrente</h2><form id="rf" autocomplete="off"><div class="grid">
-  <label class="w2">Descrizione<input name="desc" list="dl-desc" required placeholder="es. Netflix"></label>
-  <label>Categoria<input name="cat" list="dl-cat" required></label><label>Macro<input name="macro" list="dl-macro"></label>
-  <label>Importo €<input name="amt" inputmode="decimal" required></label><label>Giorno<input name="day" type="number" min="1" max="31" placeholder="facoltativo"></label>
-  <label>Tipo<select name="type"><option value="out">Uscita</option><option value="in">Entrata</option></select></label>
- </div><div class="row"><button class="pri">Aggiungi</button></div></form></section>
+ <div class="two"><section class="card" id="rfcard"><h2>${E?'Modifica ricorrente':'Aggiungi ricorrente'}</h2><form id="rf" autocomplete="off"><div class="grid">
+  <label class="w2">Descrizione<input name="desc" list="dl-desc" required placeholder="es. Netflix" value="${esc(E?.desc)}"></label>
+  <label>Categoria<input name="cat" list="dl-cat" required value="${esc(E?.cat)}"></label><label>Macro<input name="macro" list="dl-macro" value="${esc(E?.macro)}"></label>
+  <label>Importo €<input name="amt" inputmode="decimal" required value="${E?String(E.amt).replace('.',','):''}"></label><label>Giorno<input name="day" type="number" min="1" max="31" placeholder="facoltativo" value="${E?.day||''}"></label>
+  <label>Tipo<select name="type"><option value="out">Uscita</option><option value="in"${E?.type==='in'?' selected':''}>Entrata</option></select></label>
+ </div>${E?`<div class="taxrow"><label class="chk"><input type="checkbox" name="upd"> Aggiorna anche i movimenti già registrati da ${MESI[M].toLowerCase()} ${Y} in poi</label></div>`:''}<div class="row"><button class="pri">${E?'Salva modifiche':'Aggiungi'}</button>${E?'<button type="button" id="rcancel">Annulla modifica</button>':''}</div></form></section>
  <section class="card"><h2>Suggerite dai tuoi dati</h2>${sug.length?`<p class="small mut">Descrizioni presenti in almeno 3 mesi negli ultimi 12 mesi con dati.</p><div class="hb">${sug.map((x,i)=>`<span class="n">${esc(x.last.desc)}</span><span class="small mut">${x.months.size} mesi · ${eur(x.last.amt)}</span><button type="button" class="sm" data-sug="${i}">Aggiungi</button>`).join('')}</div>`:'<p class="mut">Nessun suggerimento per ora.</p>'}</section></div>`;
 }
 let sugCache=[];
@@ -517,9 +517,16 @@ function setupRicorrenti(){
  const f=$('#rf');const cm=canonMap();
  f.onsubmit=e=>{e.preventDefault();const amt=parseAmt(f.amt.value);if(!(amt>0)){toast('Importo non valido');return}
   const fix=(k,v)=>{v=norm(v);return cm.get(k+low(v))||v};
-  snap();S.settings.recurring.push({id:uid(),desc:norm(f.desc.value),cat:fix('cat',f.cat.value),macro:fix('macro',f.macro.value),amt:Math.round(amt*100)/100,day:+f.day.value||null,type:f.type.value});commit(['settings']);toast('Ricorrente aggiunta',doUndo)};
+  const nv={desc:norm(f.desc.value),cat:fix('cat',f.cat.value),macro:fix('macro',f.macro.value),amt:Math.round(amt*100)/100,day:+f.day.value||null,type:f.type.value};
+  snap();const E=ui.redit&&S.settings.recurring.find(r=>r.id===ui.redit);
+  if(E){const old={...E};Object.assign(E,nv);const keys=new Set(['settings']);let n=0;
+   if(f.upd&&f.upd.checked){const from=Y*12+M;for(const y in S.years)for(const r of S.years[y])if(+y*12+r.m>=from&&(r.rid===E.id||(!r.rid&&low(r.desc)===low(old.desc)&&low(r.cat)===low(old.cat)))){Object.assign(r,{desc:nv.desc,cat:nv.cat,macro:nv.macro,amt:nv.amt,type:nv.type,rid:E.id});if(nv.day)r.d=nv.day;keys.add(y);n++}}
+   ui.redit=null;commit([...keys]);toast(n?`Ricorrente aggiornata, e ${n} movimenti già registrati`:'Ricorrente aggiornata',doUndo);return}
+  S.settings.recurring.push({id:uid(),...nv});commit(['settings']);toast('Ricorrente aggiunta',doUndo)};
+ const rc=$('#rcancel');if(rc)rc.onclick=()=>{ui.redit=null;render()};
  $('#main').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.rdel){snap();S.settings.recurring=S.settings.recurring.filter(r=>r.id!==b.dataset.rdel);commit(['settings']);toast('Ricorrente eliminata',doUndo)}
+  if(b.dataset.red){ui.redit=b.dataset.red;render();$('#rfcard').scrollIntoView({behavior:'smooth',block:'start'});$('#rf').amt.focus({preventScroll:true});return}
+  if(b.dataset.rdel){if(ui.redit===b.dataset.rdel)ui.redit=null;snap();S.settings.recurring=S.settings.recurring.filter(r=>r.id!==b.dataset.rdel);commit(['settings']);toast('Ricorrente eliminata',doUndo)}
   if(b.dataset.sug){const x=sugCache[+b.dataset.sug].last;snap();S.settings.recurring.push({id:uid(),desc:x.desc,cat:x.cat,macro:x.macro||'',amt:x.amt,day:x.d||null,type:'out'});commit(['settings']);toast('Aggiunta: '+x.desc,doUndo)}
  };
 }
@@ -1223,7 +1230,7 @@ document.querySelector('header').addEventListener('click',e=>{
  if(b.dataset.y){ui.year=b.dataset.y==='all'?'all':+b.dataset.y;ui.fm='';ui.fedit=null;ui.limit=300;saveUi();render();return}
  if(b.dataset.m!=null){ui.f={m:b.dataset.m,cat:'',macro:'',type:'',q:''};saveUi();location.hash='#movimenti';return}
 });
-function route(){const h=location.hash.slice(1);tab=TABS.includes(h)?h:'panoramica';ui.edit=null;render();}
+function route(){const h=location.hash.slice(1);tab=TABS.includes(h)?h:'panoramica';ui.edit=null;ui.redit=null;render();}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey){const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;e.preventDefault();doUndo()}});
 route();
