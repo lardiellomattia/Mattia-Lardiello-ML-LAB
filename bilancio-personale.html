@@ -170,6 +170,10 @@ main a>button:not(.pri){color:var(--ink)}
 .mdet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:14px}
 .mdet .kpi b{font-size:24px}
 .mtop{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:6px}.mtop em{font-style:normal;font-weight:600;white-space:nowrap}
+.taxrow{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--accS)}
+.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px;font-weight:600}
+.chk input{width:20px;height:20px;min-height:0;accent-color:var(--ink)}
+.due{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -177,7 +181,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 <header class="wrap">
   <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>Bilancio personale</h1><small>Spese, entrate e budget</small></div><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
   <div class="navrow">
-   <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#panoramica">Panoramica</a><a href="#movimenti">Movimenti</a><a href="#budget">Budget</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
+   <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#panoramica">Panoramica</a><a href="#movimenti">Movimenti</a><a href="#budget">Budget</a><a href="#tasse">Fondo tasse</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
    <div id="years" class="scroll chips" aria-label="Anno"></div>
   </div>
   <div id="hero"></div>
@@ -192,7 +196,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const MACRO_DEF=['PRIMARI','DISCREZIONALI','DUREVOLI'];
 const PAL=['#0d0d0d','#ffbf00','#9a9a96','#ffdf80','#4a4a48','#d4d4d0','#ffefbf'];
-const TABS=['panoramica','movimenti','budget','ricorrenti','categorie','dati'];
+const TABS=['panoramica','movimenti','budget','tasse','ricorrenti','categorie','dati'];
 const LS='mlfin.v1',LSU='mlfin.ui';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -218,7 +222,13 @@ function defYear(){const ys=yearsWithData();if(ui.year==='all')return 'all';if(u
 const rowsOf=y=>(S.years[y]||[]).map(r=>({...r,y:+y}));
 const allRows=()=>yearsWithData().flatMap(rowsOf);
 const selRows=()=>ui.year==='all'?allRows():rowsOf(ui.year);
-const outs=rs=>rs.filter(r=>r.type!=='in');
+const TX=()=>{S.settings.tax||={rate:25,payCat:'Tasse e INPS',cats:null};return S.settings.tax};
+const isTaxPay=r=>r.type!=='in'&&low(r.cat)===low(TX().payCat);
+const outs=rs=>rs.filter(r=>r.type!=='in'&&!isTaxPay(r));
+const taxOf=r=>r.type==='in'&&+r.tax>0?+r.tax:0;
+function incomeCats(){const m=new Map();for(const y in S.years)for(const r of S.years[y])if(r.type==='in'){const c=norm(r.cat)||'Senza categoria';m.set(c,(m.get(c)||0)+1)}return [...m].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+function taxCats(){const t=TX();if(Array.isArray(t.cats))return t.cats;const fromData=new Set();for(const y in S.years)for(const r of S.years[y])if(taxOf(r))fromData.add(norm(r.cat));const g=incomeCats().filter(c=>fromData.has(c)||/sedut|coach|consulen|fattur|clienti|partita|ml lab/i.test(c));return g}
+const inTaxCat=c=>taxCats().some(x=>low(x)===low(c));
 const sum=rs=>rs.reduce((a,r)=>a+(+r.amt||0),0);
 function group(rs,key){const m=new Map();for(const r of rs){const k=key(r);m.set(k,(m.get(k)||0)+(+r.amt||0))}return [...m].sort((a,b)=>b[1]-a[1])}
 function lastMonth(y){if(+y===CY)return CM;const r=S.years[y]||[];return r.length?Math.max(...r.map(x=>x.m)):11}
@@ -241,7 +251,7 @@ async function flush(){
  try{
   while(dirty.size){const k=[...dirty][0];dirty.delete(k);
    try{
-    if(k==='settings')await db.doc(base+'/settings').set({kind:'settings',budgets:S.settings.budgets,recurring:S.settings.recurring,imports:S.settings.imports||[]});
+    if(k==='settings')await db.doc(base+'/settings').set({kind:'settings',budgets:S.settings.budgets,recurring:S.settings.recurring,imports:S.settings.imports||[],tax:S.settings.tax||null});
     else await db.doc(base+'/y'+k).set({kind:'year',year:+k,rows:S.years[k]||[]});
    }catch(e){dirty.add(k);throw e}
   }
@@ -257,7 +267,7 @@ function applyRemote(qs){
   if(empty){if(yearsWithData().length||S.settings.recurring.length||Object.keys(S.settings.budgets).length){for(const y of Object.keys(S.years))dirty.add(y);dirty.add('settings');flush()}else status('Sincronizzato tra dispositivi');return}
  }
  const keep={};for(const k of dirty)if(k!=='settings')keep[k]=S.years[k];
- const ns={years:{...years,...keep},settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[]}};
+ const ns={years:{...years,...keep},settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null}};
  if(JSON.stringify(ns)===JSON.stringify(S)){if(!dirty.size)status('Sincronizzato tra dispositivi');return}
  S=ns;saveLocal();if(!dirty.size)status('Sincronizzato tra dispositivi');
  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('#main').contains(a)){pendingRender=true;return}
@@ -310,7 +320,8 @@ function heroYear(Y){
  const topM=by.indexOf(Math.max(...by));const topC=group(o,r=>norm(r.cat)||'Senza categoria')[0];
  const max=Math.max(...by,...byI,1);
  const k=[['acc','Uscite '+Y,eur0(out),cmpS?cmpS+' sull\'anno prima':rs.length+' movimenti'],['','Media al mese',eur0(out/monthsN),'su '+monthsN+' mesi'],['','Mese più caro',MESI[topM],eur0(by[topM])],['','Prima categoria',topC?esc(topC[0]):'—',topC?eur0(topC[1])+' · '+Math.round(topC[1]/out*100)+'%':'']];
- if(inT>0)k.splice(1,0,['dk','Saldo',eur0(inT-out),'entrate '+eur0(inT)]);
+ if(inT>0)k.splice(1,0,['dk','Saldo',eur0(inT-out),'entrate nette '+eur0(inT)]);
+ const fondo=taxFund();if(fondo.acc>0)k.push(['','Fondo tasse',eur0(fondo.now),'messi da parte per giugno e novembre']);
  return `<div class="hero"><div class="ttl"><h2>${eur0(out)} spesi nel ${Y}</h2><p>${cmp||'Primo anno con dati registrati.'}</p></div>
  <div class="kpis">${k.map(x=>`<div class="kpi ${x[0]}"><span>${x[1]}</span><b>${x[2]}</b><small>${x[3]}</small></div>`).join('')}</div>
  <section class="card"><div class="ch"><h2>Uscite mese per mese</h2><span class="small mut">${inT>0?'In nero le entrate · ':''}Tocca un mese per vedere i movimenti</span></div>
@@ -355,6 +366,7 @@ function vMovimenti(){
    <label>Macro categoria<input name="macro" list="dl-macro"></label>
    <label>Importo €<input name="amt" inputmode="decimal" required placeholder="0,00"></label>
   </div>
+  <div id="taxrow" class="taxrow" hidden><label class="chk"><input type="checkbox" name="tx"> Metti da parte il <b id="txr">25</b>% per le tasse</label><span class="small mut" id="txh">L'importo che scrivi è il lordo incassato.</span></div>
   <div class="row"><button class="pri" id="fsave">Aggiungi</button><button type="button" id="fcancel" hidden>Annulla modifica</button></div>
  </form></section>
  <section class="card" id="mstrip"></section>
@@ -378,7 +390,7 @@ function renderStrip(){
  const el=$('#mstrip');if(!el)return;
  if(ui.year==='all'){el.hidden=true;return}el.hidden=false;
  const Y=ui.year,rs=rowsOf(Y),o=Array(12).fill(0),i=Array(12).fill(0);
- for(const r of rs)(r.type==='in'?i:o)[r.m]+=+r.amt||0;
+ for(const r of rs){if(isTaxPay(r))continue;(r.type==='in'?i:o)[r.m]+=+r.amt||0}
  const oT=o.reduce((a,v)=>a+v,0),iT=i.reduce((a,v)=>a+v,0);
  const max=Math.max(...o,1),sel=ui.f.m===''?null:+ui.f.m,bud=Object.values(S.settings.budgets).reduce((a,v)=>a+(+v||0),0);
  let det='';
@@ -395,14 +407,14 @@ function renderList(){
  const el=$('#list');if(!el)return;
  const idx=new Map();for(const y in S.years)S.years[y].forEach((r,i)=>idx.set(r.id,i));
  const rs=filtered().sort((a,b)=>b.y-a.y||b.m-a.m||(b.d||0)-(a.d||0)||idx.get(b.id)-idx.get(a.id));
- const o=sum(outs(rs)),i=sum(rs.filter(r=>r.type==='in'));
+ const o=sum(outs(rs)),i=sum(rs.filter(r=>r.type==='in')),tp=sum(rs.filter(isTaxPay));
  const active=ui.f.q||ui.f.m!==''||ui.f.cat||ui.f.macro||ui.f.type;
- let h=`<div class="sum"><span>${rs.length} movimenti${ui.year==='all'?' in tutti gli anni':' nel '+ui.year}</span><span>Uscite <b>${eur(o)}</b></span>${i?`<span>Entrate <b class="inc">${eur(i)}</b></span>`:''}${active?'<button type="button" class="sm" id="fclear">Togli i filtri</button>':''}<button type="button" class="sm" id="bulkdel" style="margin-inline-start:auto">Elimina questi ${rs.length} movimenti</button></div>`;
+ let h=`<div class="sum"><span>${rs.length} movimenti${ui.year==='all'?' in tutti gli anni':' nel '+ui.year}</span><span>Uscite <b>${eur(o)}</b></span>${i?`<span>Entrate <b class="inc">${eur(i)}</b></span>`:''}${tp?`<span>Tasse pagate dal fondo <b>${eur(tp)}</b></span>`:''}${active?'<button type="button" class="sm" id="fclear">Togli i filtri</button>':''}<button type="button" class="sm" id="bulkdel" style="margin-inline-start:auto">Elimina questi ${rs.length} movimenti</button></div>`;
  if(!rs.length){el.innerHTML=h+'<p class="empty">Nessun movimento con questi filtri.</p>';return}
  const shown=rs.slice(0,ui.limit);const mt=new Map();for(const r of rs){const k=r.y*12+r.m;mt.set(k,(mt.get(k)||0)+(r.type==='in'?0:+r.amt))}
  let last=null,body='';
  for(const r of shown){const k=r.y*12+r.m;if(k!==last){last=k;body+=`<tr class="mh"><td colspan="5">${MESI[r.m]} ${r.y}<span class="num"> ${eur(mt.get(k))}</span></td></tr>`}
-  body+=`<tr${ui.edit===r.id?' class="edit"':''}><td>${r.d?r.d+' '+MESI[r.m].slice(0,3).toLowerCase():''}</td><td>${esc(r.cat)}${r.macro?`<span class="tag">${esc(r.macro)}</span>`:''}</td><td>${esc(r.desc)}</td><td class="num${r.type==='in'?' inc':''}">${r.type==='in'?'+':''}${eur(r.amt)}</td><td class="act"><button type="button" data-ed="${esc(r.id)}">Modifica</button><button type="button" data-del="${esc(r.id)}">Elimina</button></td></tr>`}
+  body+=`<tr${ui.edit===r.id?' class="edit"':''}><td>${r.d?r.d+' '+MESI[r.m].slice(0,3).toLowerCase():''}</td><td>${esc(r.cat)}${r.macro?`<span class="tag">${esc(r.macro)}</span>`:''}</td><td>${esc(r.desc)}</td><td class="num${r.type==='in'?' inc':''}">${r.type==='in'?'+':''}${eur(r.amt)}${taxOf(r)?`<span class="tag">+${eur(r.tax)} al fondo tasse</span>`:''}${isTaxPay(r)?'<span class="tag">pagato dal fondo tasse</span>':''}</td><td class="act"><button type="button" data-ed="${esc(r.id)}">Modifica</button><button type="button" data-del="${esc(r.id)}">Elimina</button></td></tr>`}
  h+=`<div class="scroll"><table class="stack"><thead><tr><th>Giorno</th><th>Categoria</th><th>Descrizione</th><th class="num">Importo</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${body}</tbody></table></div>`;
  if(rs.length>shown.length)h+=`<div class="row"><button type="button" id="more">Mostra altri (${rs.length-shown.length})</button></div>`;
  el.innerHTML=h;
@@ -416,18 +428,22 @@ function setupForm(){
  const cm=canonMap();
  f.desc.addEventListener('change',()=>{const d=low(f.desc.value);if(!d)return;const hit=allRows().filter(r=>low(r.desc)===d).sort((a,b)=>b.y-a.y||b.m-a.m)[0];if(hit){if(!f.cat.value)f.cat.value=hit.cat;if(!f.macro.value)f.macro.value=hit.macro||'';f.amt.placeholder=String(hit.amt).replace('.',',')}});
  f.cat.addEventListener('change',()=>{if(f.macro.value)return;const c=low(f.cat.value);const hit=allRows().reverse().find(r=>low(r.cat)===c&&r.macro);if(hit)f.macro.value=hit.macro});
- const exitEdit=()=>{ui.edit=null;$('#ftitle').textContent='Nuovo movimento';$('#fsave').textContent='Aggiungi';$('#fcancel').hidden=true;f.reset();resetDate();renderList()};
+ const exitEdit=()=>{ui.edit=null;$('#ftitle').textContent='Nuovo movimento';$('#fsave').textContent='Aggiungi';$('#fcancel').hidden=true;f.reset();resetDate();taxUi();renderList()};
+ const taxUi=keep=>{const isIn=f.type.value==='in';$('#taxrow').hidden=!isIn;$('#txr').textContent=String(TX().rate).replace('.',',');if(isIn&&!keep)f.tx.checked=inTaxCat(f.cat.value);const a=parseAmt(f.amt.value);$('#txh').textContent=f.tx.checked&&a>0?`Scrivi il lordo: ${eur(a-Math.round(a*TX().rate)/100)} restano a te, ${eur(Math.round(a*TX().rate)/100)} vanno nel fondo tasse.`:f.tx.checked?"L'importo che scrivi è il lordo incassato.":"L'importo che scrivi è quello che ti resta."};
+ for(const el of f.querySelectorAll('[name=type]'))el.addEventListener('change',()=>taxUi());
+ f.cat.addEventListener('change',()=>taxUi());f.amt.addEventListener('input',()=>taxUi(true));f.tx.addEventListener('change',()=>taxUi(true));taxUi();
  $('#fcancel').onclick=exitEdit;
  f.onsubmit=e=>{e.preventDefault();
   const amt=parseAmt(f.amt.value);if(!(amt>0)){toast('Scrivi un importo valido, ad esempio 12,50');f.amt.focus();return}
   const y=+f.y.value;if(!(y>=2000&&y<=2100)){toast('Anno non valido');return}
   const fix=(k,v)=>{v=norm(v);return cm.get(k+low(v))||v};
   const r={id:ui.edit||uid(),m:+f.m.value,d:+f.d.value||null,type:f.type.value,macro:fix('macro',f.macro.value),cat:fix('cat',f.cat.value),desc:norm(f.desc.value),amt:Math.round(amt*100)/100};
+  if(r.type==='in'&&f.tx.checked){const t=Math.round(amt*TX().rate)/100;r.tax=t;r.amt=Math.round((amt-t)*100)/100}
   snap();const keys=[y];
   if(ui.edit){const o=findTx(ui.edit);if(o){const old=o.r;S.years[o.y].splice(o.i,1);keys.push(o.y);if(old.rid)r.rid=old.rid}}
   (S.years[y]||=[]).push(r);
   const was=ui.edit;ui.edit=null;commit(keys,false);
-  if(was){exitEdit();toast('Movimento aggiornato',doUndo)}else{f.desc.value='';f.amt.value='';f.amt.placeholder='0,00';f.d.value='';f.cat.value='';f.macro.value='';f.desc.focus();renderList();toast('Aggiunto: '+(r.desc||r.cat)+' · '+eur(r.amt),doUndo)}
+  if(was){exitEdit();toast('Movimento aggiornato',doUndo)}else{if(r.tax)toast(`Entrata ${eur(r.amt)} · ${eur(r.tax)} nel fondo tasse`,doUndo);f.desc.value='';f.amt.value='';f.amt.placeholder='0,00';f.d.value='';f.cat.value='';f.macro.value='';f.desc.focus();renderList();if(!r.tax)toast('Aggiunto: '+(r.desc||r.cat)+' · '+eur(r.amt),doUndo);taxUi()}
   updateLists();
  };
  const fl=()=>{ui.limit=300;saveUi();renderList()};
@@ -444,7 +460,7 @@ function setupForm(){
   if(b.id==='fclear'){ui.f={m:'',cat:'',macro:'',type:'',q:''};saveUi();render();return}
   if(b.dataset.del){const o=findTx(b.dataset.del);if(!o)return;snap();S.years[o.y].splice(o.i,1);commit([o.y],false);renderList();toast('Eliminato: '+(o.r.desc||o.r.cat),doUndo);return}
   if(b.dataset.ed){const o=findTx(b.dataset.ed);if(!o)return;const r=o.r;ui.edit=r.id;
-   f.type.value=r.type||'out';f.y.value=o.y;f.m.value=r.m;f.d.value=r.d||'';f.desc.value=r.desc||'';f.cat.value=r.cat||'';f.macro.value=r.macro||'';f.amt.value=String(r.amt).replace('.',',');
+   f.type.value=r.type||'out';f.y.value=o.y;f.m.value=r.m;f.d.value=r.d||'';f.desc.value=r.desc||'';f.cat.value=r.cat||'';f.macro.value=r.macro||'';f.amt.value=String(Math.round((r.amt+(taxOf(r)))*100)/100).replace('.',',');f.tx.checked=!!taxOf(r);taxUi(true);
    $('#ftitle').textContent='Modifica movimento';$('#fsave').textContent='Salva modifiche';$('#fcancel').hidden=false;renderList();$('#fcard').scrollIntoView({behavior:'smooth',block:'start'});f.amt.focus({preventScroll:true})}
  };
  renderList();
@@ -571,6 +587,7 @@ function interpret(text){
  const iIn=hasH?find(['entrat','accredit','avere']):-1,iOut=hasH?find(['uscit','addebit','dare']):-1;
  const split=iIn>=0&&iOut>=0&&iIn!==iOut;
  const iDate=hasH?h.findIndex(x=>/^data|date|valuta/.test(x)):-1;
+ const iTax=hasH?find(['tasse','inps','accantona']):-1;
  const C={y:col(['anno','year'],hasH&&iDate>=0?null:0),m:col(['mese','month'],hasH&&iDate>=0?null:1),mc:col(['macro'],hasH?null:2),c:col(['categoria','category'],hasH?null:3),ds:col(['descr','causale','dettaglio','note'],hasH?null:4),a:col(['effettiv','spesa','importo','amount','incassat','ricevut','pagat','netto','entrat','uscit','valore','totale','euro'],hasH?null:5),d:col(['giorno'],null),t:col(['tipo','type'],null)};
  if(C.c!=null&&C.c===C.mc)C.c=h.findIndex((x,i)=>x.includes('categoria')&&i!==C.mc);
  const amtIsIn=hasH&&C.a!=null&&/entrat|incass|ricav|accredit/.test(h[C.a]);
@@ -587,8 +604,9 @@ function interpret(text){
   if(!tk&&C.t!=null&&r[C.t]!=null){const tv=low(r[C.t]);if(/^(entrat[ae]|in|accredit[oi]|income|incass[oi]|ricav[oi]|\+)$/.test(tv))tk='in';else if(/^(uscit[ae]|out|addebit[oi]|spes[ae]|cost[oi]|expense|-)$/.test(tv))tk='out'}
   const cat=C.c!=null?fix('cat',r[C.c]):'';
   out.push({y,r:{id:uid(),m,d:d>=1&&d<=31?d:null,type:tk||'out',macro:C.mc!=null?fix('macro',r[C.mc]):'',cat:cat||'Senza categoria',desc:norm(C.ds!=null?r[C.ds]:''),amt:Math.round(Math.abs(a)*100)/100},neg:!tk&&a<0,typed:!!tk});
+  if(iTax>=0&&iTax!==C.a){const tv=parseAmt(r[iTax]),q=tv/(Math.abs(a)+tv);if(tv>0&&q>=0.05&&q<=0.6)out[out.length-1].r.tax=Math.round(tv*100)/100}
  }
- return {out,bad,amtIsIn,amtName,cols:hasH?rows[0].map(norm).filter(Boolean).join(', '):''};
+ return {out,bad,amtIsIn,amtName,taxName:iTax>=0?norm(rows[0][iTax]):'',cols:hasH?rows[0].map(norm).filter(Boolean).join(', '):''};
 }
 const dupKey=(y,r)=>[y,r.m,Math.round(r.amt*100),low(r.desc)].join('|');
 let pending=null;
@@ -609,7 +627,7 @@ async function loadCSV(file){
  const fs=x=>`<fieldset style="border:0;padding:0;margin:0;display:grid;gap:8px">${x}</fieldset>`;
  el.innerHTML=`<div class="card" style="margin-top:16px"><h3 style="font-size:20px;margin-bottom:8px">${res.out.length} movimenti trovati${res.bad?` <span class="small mut">· ${res.bad} righe saltate</span>`:''}</h3>
  <div class="hb">${[...by].sort((a,b)=>a[0]-b[0]).map(([y,v])=>`<span class="n">${y}</span><span class="small mut">${v.n} movimenti${S.years[y]?.length?' · nell\'app già '+S.years[y].length:''}</span><span class="a">${eur0(v.t)}</span>`).join('')}</div>
- <div style="margin:16px 0 0"><b>Sono entrate o uscite?</b><p class="small mut" style="margin:4px 0 8px">${res.amtName?`Importo preso dalla colonna «${esc(res.amtName)}». `:''}${nT?`${nT} righe dicono già se sono entrate o uscite e le seguo. `:''}${nNeg?`${nNeg} righe hanno l'importo negativo: diventano il contrario di quello che scegli qui.`:''}</p>
+ <div style="margin:16px 0 0"><b>Sono entrate o uscite?</b><p class="small mut" style="margin:4px 0 8px">${res.amtName?`Importo preso dalla colonna «${esc(res.amtName)}». `:''}${nT?`${nT} righe dicono già se sono entrate o uscite e le seguo. `:''}${nNeg?`${nNeg} righe hanno l'importo negativo: diventano il contrario di quello che scegli qui.`:''}${(()=>{const tx=res.out.filter(x=>x.r.tax);return tx.length?` <b>${tx.length} entrate hanno una quota per le tasse</b> (colonna «${esc(res.taxName)}», ${eur0(tx.reduce((a,x)=>a+x.r.tax,0))}): va nel fondo tasse.`:''})()}</p>
  ${nPos||nNeg?fs(rad('ipos','out',!guessIn,`Sono <b>uscite</b> (spese)${nNeg?' · i negativi diventano entrate':''}`)+rad('ipos','in',guessIn,`Sono <b>entrate</b> (stipendio, incassi, rimborsi)${nNeg?' · i negativi diventano uscite':''}`)):''}</div>
  <div style="margin:16px 0 0"><b>Come importarli?</b><p class="small mut" style="margin:4px 0 8px">${dups?`${dups} movimenti sono già nell'app (stesso mese, importo e descrizione): non li duplico, ma se avevano il tipo sbagliato lo correggo.`:'Nessuno di questi movimenti è già nell\'app.'}</p>
  ${fs(rad('imode','add',true,'Aggiungi a quelli che ci sono già')+rad('imode','rep',false,`Sostituisci: cancella prima <b>tutti</b> i movimenti${present.length?' del '+present.join(', '):''}, entrate e uscite`))}</div>
@@ -623,7 +641,7 @@ async function loadCSV(file){
   for(const x of pending){
    if(!x.typed)x.r.type=(x.neg?!posIn:posIn)?'in':'out';
    const old=ex2.get(dupKey(x.y,x.r));
-   if(old){if(old.r.type!==x.r.type){old.r.type=x.r.type;fixed++;keys.add(old.y)}else skipped++;continue}
+   if(old){let ch=false;if(old.r.type!==x.r.type){old.r.type=x.r.type;ch=true}if(x.r.tax&&+old.r.tax!==x.r.tax){old.r.tax=x.r.tax;ch=true}if(ch){fixed++;keys.add(old.y)}else skipped++;continue}
    x.r.imp=imp;(S.years[x.y]||=[]).push(x.r);keys.add(x.y);added++;if(x.r.type==='in')nIn++;
   }
   (S.settings.imports||=[]).unshift({id:imp,name:file.name||'file',at:Date.now(),n:added});S.settings.imports=S.settings.imports.slice(0,10);keys.add('settings');
@@ -647,7 +665,7 @@ function setupDati(){
  $('#xcsv').onclick=()=>saveFile(`bilancio-personale-${stamp}.csv`,'\ufeff'+csvOut(),'text/csv');
  $('#xjson').onclick=()=>saveFile(`bilancio-personale-backup-${stamp}.json`,JSON.stringify({app:'bilancio-personale',v:1,...S}),'application/json');
  $('#ccsv').onclick=async()=>{try{await navigator.clipboard.writeText(csvOut());toast('CSV copiato: incollalo in Excel')}catch(e){toast('Copia non consentita in questa finestra')}};
- $('#jfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await readFile(f));if(!j.years)throw 0;snap();const old=Object.keys(S.years);S={years:j.years,settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[]}};for(const y of old)S.years[y]||=[];commit([...Object.keys(S.years),'settings']);toast('Backup ripristinato',doUndo)}catch(err){toast('File di backup non valido')}};
+ $('#jfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await readFile(f));if(!j.years)throw 0;snap();const old=Object.keys(S.years);S={years:j.years,settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[],imports:j.settings?.imports||[],tax:j.settings?.tax||null}};for(const y of old)S.years[y]||=[];commit([...Object.keys(S.years),'settings']);toast('Backup ripristinato',doUndo)}catch(err){toast('File di backup non valido')}};
  $('#main').addEventListener('click',e=>{const b=e.target.closest('button[data-unimp]');if(!b)return;const id=b.dataset.unimp;snap();const keys=new Set();let n=0;for(const y in S.years){const before=S.years[y].length;S.years[y]=S.years[y].filter(r=>r.imp!==id);if(S.years[y].length!==before){n+=before-S.years[y].length;keys.add(y)}}S.settings.imports=(S.settings.imports||[]).filter(m=>m.id!==id);keys.add('settings');commit([...keys]);toast(n+' movimenti importati eliminati',doUndo)});
  let armed=false;$('#wipe').onclick=e=>{if(!armed){armed=true;e.target.textContent='Conferma: cancella tutto';setTimeout(()=>{armed=false;if(e.target.isConnected)e.target.textContent='Cancella tutti i dati'},5000);return}snap();for(const y in S.years)S.years[y]=[];S.settings={budgets:{},recurring:[]};commit([...Object.keys(S.years),'settings']);toast('Dati cancellati',doUndo)};
 }
@@ -773,6 +791,47 @@ document.addEventListener('paste',e=>{const fs=[...((e.clipboardData&&e.clipboar
 $('#upl').onclick=()=>$('#uplf').click();
 $('#uplf').onchange=e=>{handleFiles([...e.target.files]);e.target.value=''};
 
+/* fondo tasse */
+function taxFund(Y){
+ let acc=0,paid=0,accY=0,paidY=0;const am=Array(12).fill(0),pm=Array(12).fill(0);
+ for(const y in S.years)for(const r of S.years[y]){const t=taxOf(r),p=isTaxPay(r)?+r.amt||0:0;acc+=t;paid+=p;if(+y===+Y){accY+=t;paidY+=p;am[r.m]+=t;pm[r.m]+=p}}
+ return {acc,paid,now:acc-paid,accY,paidY,am,pm};
+}
+function vTasse(){
+ const t=TX(),Y=ui.year==='all'?CY:ui.year,F=taxFund(Y),cats=taxCats(),ic=incomeCats();
+ const miss=allRows().filter(r=>r.type==='in'&&!taxOf(r)&&inTaxCat(r.cat));
+ const nextM=CM<=5?5:CM<=10?10:5,nextY=CM>10?CY+1:CY;
+ const due=[[5,'Giugno','saldo dell\'anno prima e 1° acconto'],[10,'Novembre','2° acconto']];
+ const rows=MESI.map((m,k)=>F.am[k]||F.pm[k]?`<tr><td>${m}</td><td class="num">${F.am[k]?eur(F.am[k]):''}</td><td class="num">${F.pm[k]?eur(F.pm[k]):''}</td></tr>`:'').join('');
+ return `<section class="card"><div class="ch"><h2>Fondo tasse</h2><span class="small mut">Il ${String(t.rate).replace('.',',')}% delle entrate del coaching messo da parte per gli F24</span></div>
+ <p class="mut" style="margin:6px 0 0">Le entrate restano registrate al netto, quello che ti resta davvero: è il numero che conta nel saldo del mese. La quota per le tasse va qui. Quando paghi l'F24 a giugno e a novembre, registralo qui sotto: esce dal fondo e non fa diventare rosso il mese.</p>
+ <div class="kpis"><div class="kpi acc"><span>Nel fondo adesso</span><b>${eur(F.now)}</b><small>messo da parte meno già pagato</small></div><div class="kpi"><span>Messo da parte nel ${Y}</span><b>${eur(F.accY)}</b><small>${String(t.rate).replace('.',',')}% delle entrate</small></div><div class="kpi"><span>Pagato nel ${Y}</span><b>${eur(F.paidY)}</b><small>categoria «${esc(t.payCat)}»</small></div><div class="kpi dk"><span>Prossima scadenza</span><b>30 ${MESI[nextM].toLowerCase()} ${nextY}</b><small>${nextM===5?'saldo e 1° acconto':'2° acconto'}</small></div></div>
+ <div class="due">${due.map(([m,n,w])=>{const p=F.pm[m];return `<div class="kpi ${p?'sdk pos':''}"><span>${n} ${Y} · ${w}</span><b>${p?eur(p):'—'}</b><small>${p?'pagato':(+Y<CY||(+Y===CY&&CM>m)?'nessun pagamento registrato':'da pagare')}</small></div>`}).join('')}</div></section>
+ <div class="two"><section class="card"><h2>Registra un pagamento F24</h2><form id="tf" autocomplete="off"><div class="grid">
+  <label>Importo €<input name="amt" inputmode="decimal" required placeholder="0,00"></label>
+  <label>Mese<select name="m">${MESI.map((x,k)=>`<option value="${k}"${k===(+Y===CY?nextM:5)?' selected':''}>${x}</option>`).join('')}</select></label>
+  <label>Anno<input name="y" type="number" value="${+Y===CY?nextY:Y}" required></label>
+  <label class="w2">Descrizione<input name="desc" placeholder="es. F24 saldo e 1° acconto"></label>
+ </div><div class="row"><button class="pri">Registra pagamento</button></div></form>
+ <h2 style="margin-top:28px">Mese per mese ${Y}</h2>${rows?`<div class="scroll"><table><thead><tr><th>Mese</th><th class="num">Messo da parte</th><th class="num">Pagato</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="mut">Nessun movimento del fondo in questo anno.</p>'}</section>
+ <section class="card"><h2>Impostazioni</h2><div class="grid">
+  <label>Percentuale da mettere da parte<input id="trate" inputmode="decimal" value="${String(t.rate).replace('.',',')}"></label>
+  <label class="w2">Categoria dei pagamenti delle tasse<input id="tpay" list="dl-cat" value="${esc(t.payCat)}"></label></div>
+  <p class="small mut" style="margin:16px 0 8px">Entrate da cui mettere da parte (quando aggiungi un'entrata di queste categorie, la casella «Metti da parte» è già spuntata):</p>
+  ${ic.length?`<div style="display:grid;gap:6px">${ic.map(c=>`<label class="chk" style="font-weight:500"><input type="checkbox" data-tc="${esc(c)}"${cats.some(x=>low(x)===low(c))?' checked':''}> ${esc(c)}</label>`).join('')}</div>`:'<p class="mut">Non hai ancora entrate registrate.</p>'}
+  ${miss.length?`<div class="taxrow" style="margin-top:16px;display:block"><b>${miss.length} entrate di queste categorie non hanno la quota tasse.</b><p class="small" style="margin:4px 0 10px">Se il loro importo è già al netto (come nel tuo foglio), calcolo la quota che avevi tolto: per 300 € netti al ${String(t.rate).replace('.',',')}% sono ${eur(300*t.rate/(100-t.rate))}.</p><button type="button" class="sm" id="tfill">Calcola la quota per queste ${miss.length} entrate</button></div>`:''}
+ </section></div>`;
+}
+function setupTasse(){
+ const t=TX(),f=$('#tf');
+ f.onsubmit=e=>{e.preventDefault();const a=parseAmt(f.amt.value),y=+f.y.value;if(!(a>0)){toast('Importo non valido');return}if(!(y>=2000&&y<=2100)){toast('Anno non valido');return}
+  snap();const m=+f.m.value;(S.years[y]||=[]).push({id:uid(),m,d:null,type:'out',macro:'PRIMARI',cat:t.payCat,desc:norm(f.desc.value)||(m===5?'F24 saldo e 1° acconto':m===10?'F24 2° acconto':'F24'),amt:Math.round(a*100)/100});commit([y]);toast('Pagamento registrato: '+eur(a)+' dal fondo tasse',doUndo)};
+ $('#trate').onchange=e=>{const v=parseAmt(e.target.value);if(!(v>0&&v<100)){toast('Percentuale non valida');e.target.value=String(t.rate).replace('.',',');return}snap();t.rate=v;commit(['settings'])};
+ $('#tpay').onchange=e=>{const v=norm(e.target.value);if(!v)return;snap();t.payCat=v;commit(['settings'])};
+ $('#main').addEventListener('change',e=>{const c=e.target.dataset?.tc;if(c==null)return;snap();const cur=new Set(taxCats().map(low));if(e.target.checked)cur.add(low(c));else cur.delete(low(c));t.cats=incomeCats().filter(x=>cur.has(low(x)));commit(['settings'])});
+ const b=$('#tfill');if(b)b.onclick=()=>{snap();const keys=new Set();let n=0,tot=0;for(const y in S.years)for(const r of S.years[y])if(r.type==='in'&&!taxOf(r)&&inTaxCat(r.cat)){r.tax=Math.round(r.amt*t.rate/(100-t.rate)*100)/100;tot+=r.tax;n++;keys.add(y)}commit([...keys]);toast(`${n} entrate aggiornate: ${eur(tot)} nel fondo tasse`,doUndo)};
+}
+
 /* ---------- render ---------- */
 function updateLists(){
  $('#dl-cat').innerHTML=catList().map(c=>`<option value="${esc(c)}">`).join('');
@@ -788,9 +847,9 @@ function render(){
  $('#hero').innerHTML=tab==='panoramica'&&allRows().length?(ui.year==='all'?heroAll():heroYear(ui.year)):'';
  const main=$('#main');main.onclick=null;
  const mainNew=main.cloneNode(false);main.replaceWith(mainNew);
- const V={panoramica:vPanoramica,movimenti:vMovimenti,budget:vBudget,ricorrenti:vRicorrenti,categorie:vCategorie,dati:vDati};
+ const V={panoramica:vPanoramica,movimenti:vMovimenti,budget:vBudget,tasse:vTasse,ricorrenti:vRicorrenti,categorie:vCategorie,dati:vDati};
  mainNew.innerHTML=V[tab]();
- ({movimenti:setupForm,budget:setupBudget,ricorrenti:setupRicorrenti,categorie:setupCategorie,dati:setupDati})[tab]?.();
+ ({movimenti:setupForm,budget:setupBudget,tasse:setupTasse,ricorrenti:setupRicorrenti,categorie:setupCategorie,dati:setupDati})[tab]?.();
  mainNew.addEventListener('click',goClick);
  updateLists();
 }
