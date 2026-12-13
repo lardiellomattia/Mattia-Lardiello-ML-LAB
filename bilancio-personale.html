@@ -115,7 +115,7 @@ claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 </head><body>
 <header class="band">
  <div class="wrap">
-  <claude-header class="top"><h1>Bilancio personale</h1><span id="sync" class="sync">Solo su questo dispositivo</span></claude-header>
+  <claude-header class="top"><h1>Bilancio personale</h1><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
   <nav class="scroll" id="nav" aria-label="Sezioni">
    <a href="#panoramica">Panoramica</a><a href="#movimenti">Movimenti</a><a href="#budget">Budget</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a>
   </nav>
@@ -563,6 +563,32 @@ window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey){const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;e.preventDefault();doUndo()}});
 route();
 initSync();
+
+/* app desktop: icona e pulsante di installazione */
+function drawIcon(){
+ const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
+ const r=(a,b,w,h,q)=>{x.beginPath();x.moveTo(a+q,b);x.arcTo(a+w,b,a+w,b+h,q);x.arcTo(a+w,b+h,a,b+h,q);x.arcTo(a,b+h,a,b,q);x.arcTo(a,b,a+w,b,q);x.closePath()};
+ x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=18;x.shadowOffsetY=6;r(48,40,416,416,92);x.fillStyle='#fff';x.fill();x.shadowColor='transparent';
+ x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';
+ x.font='800 150px "Inter Tight",Inter,Helvetica,Arial,sans-serif';x.fillText('€',256,200);
+ x.font='800 62px "Inter Tight",Inter,Helvetica,Arial,sans-serif';x.fillText('BILANCIO',256,330);
+ return c.toDataURL('image/png');
+}
+(async()=>{
+ try{
+  if(!window.claude||typeof window.claude.use!=='function')return;
+  const d=await window.claude.use('desktop');if(!d)return;
+  if(d.app&&d.app.dock){try{await document.fonts.ready}catch(e){}d.app.dock.setIcon(drawIcon()).catch(()=>{});return}
+  const b=$('#inst');
+  const offer=st=>{
+   if(st==='opened'||st==='cancelled')return;
+   const open=st==='installed'&&d.install.open;
+   if(open||st==='available'){b.hidden=false;b.textContent=open?"Apri l'app":'Installa come app';b.onclick=()=>d.install[open?'open':'request']().then(offer,()=>toast('Installazione non riuscita'))}
+   else b.hidden=true;
+  };
+  offer(await d.install.state());
+ }catch(e){}
+})();
 }
 </script>
 </body></html>
