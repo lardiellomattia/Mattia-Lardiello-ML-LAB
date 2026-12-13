@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bilancio personale</title>
-<meta name="claude:search" content="Web app per il bilancio personale: registra spese ed entrate per mese e categoria, guarda dove vanno i soldi anno per anno, imposta un budget mensile per categoria e tieni traccia delle spese ricorrenti. Importa ed esporta il foglio spese in CSV. Fascia verde scuro con il grafico mensile delle uscite, tabelle e barre su fondo bianco; simile a un foglio Excel di spese o a un'app di budgeting.">
+<meta name="claude:search" content="Web app per il bilancio personale: registra spese ed entrate per mese e categoria, guarda dove vanno i soldi anno per anno, imposta un budget mensile per categoria e tieni traccia delle spese ricorrenti. Importa ed esporta il foglio spese in CSV, oppure trascina uno screenshot della banca, la foto di uno scontrino o un PDF dell'estratto conto e Claude propone i movimenti da aggiungere. Grafica bianca e nera con accenti gialli: schede arrotondate con le cifre principali, grafico mensile delle uscite e pannello nero con le spese più grandi; simile a un foglio Excel di spese o a un'app di budgeting.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -129,14 +129,30 @@ tr.edit td{background:var(--accS)}
 main a>button:not(.pri){color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.dark .stack tr{border-color:#ffffff16}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut);font-size:13px;font-weight:500}.dark .stack td::before{color:#ffffffa0}.stack tr.mh td{padding:8px 10px}.stack tr.mh td::before,.stack td.act::before{display:none}.stack td.act{padding-inline-start:0}.stack td.num{text-align:start}}
-@media(max-width:520px){.brand small{display:none}.sync{order:3;flex-basis:100%}}
+@media(max-width:520px){.brand small{display:none}.sync{order:3;flex-basis:100%}#upl{order:4}}
 .empty h2{color:var(--ink)}
+#dropov{position:fixed;inset:0;z-index:10;background:#0d0d0dcc;display:grid;place-items:center;padding:24px;pointer-events:none}
+#dropov[hidden],#sheet[hidden]{display:none}
+#dropov div{border:3px dashed var(--acc);border-radius:28px;padding:48px 32px;text-align:center;color:#fff;max-width:560px;background:#0d0d0d}
+#dropov b{display:block;font-size:30px;color:var(--acc);margin-bottom:8px}
+#sheet{position:fixed;inset:0;z-index:8;background:#0d0d0d80;display:grid;place-items:center;padding:16px}
+.sheet{background:#fff;border-radius:24px;padding:22px;width:min(1000px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 20px 60px #0004}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.thumbs img{height:84px;border-radius:12px;border:1px solid var(--line);object-fit:cover;max-width:140px}
+.rv input,.rv select{min-height:40px;padding:6px 10px;font-size:15px}
+.rv td{vertical-align:middle;padding:6px 6px}
+.rv select[data-k=type]{min-width:7.5em}
+.rv .dt{display:grid;grid-template-columns:3.6em minmax(6.5em,1fr) 5em;gap:4px;min-width:15em}
+.rv input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--ink)}
+.rv tr.off td:not(:first-child){opacity:.45}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--accS);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-inline-end:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
 claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <header class="wrap">
-  <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>Bilancio personale</h1><small>Spese, entrate e budget</small></div><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
+  <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>Bilancio personale</h1><small>Spese, entrate e budget</small></div><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
   <div class="navrow">
    <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#panoramica">Panoramica</a><a href="#movimenti">Movimenti</a><a href="#budget">Budget</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
    <div id="years" class="scroll chips" aria-label="Anno"></div>
@@ -145,6 +161,8 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 </header>
 <main class="wrap" id="main"><p class="mut">Caricamento…</p></main>
 <datalist id="dl-cat"></datalist><datalist id="dl-macro"></datalist><datalist id="dl-desc"></datalist>
+<div id="dropov" hidden><div><b>Rilascia qui</b><span>CSV per importare · screenshot, foto di scontrini o PDF dell'estratto conto per leggere le spese</span></div></div>
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sheet"><div class="ch"><h2 id="shT">Lettura in corso</h2><button type="button" id="shX" class="sm">Chiudi</button></div><div id="shB"></div></div></div>
 <div id="toast" role="status" hidden><span id="tmsg"></span><button id="tbtn" type="button" hidden>Annulla</button></div>
 <script>
 {
@@ -277,7 +295,7 @@ function heroYear(Y){
 }
 function vPanoramica(){
  const rs=selRows(),o=outs(rs),tot=sum(o);
- if(!allRows().length)return `<section class="card empty"><h2>Inizia dal tuo file spese</h2><p>Importa il CSV esportato dal foglio Excel: anno, mese, macro categoria, categoria, descrizione, spesa.</p><div class="row" style="justify-content:center"><a href="#dati"><button class="pri" type="button">Importa il CSV</button></a><a href="#movimenti"><button type="button">Aggiungi a mano</button></a></div></section>`;
+ if(!allRows().length)return `<section class="card empty"><h2>Inizia dal tuo file spese</h2><p>Importa il CSV esportato dal foglio Excel, oppure trascina qui uno screenshot dell'app della banca o la foto di uno scontrino.</p><div class="row" style="justify-content:center"><a href="#dati"><button class="pri" type="button">Importa il CSV</button></a><a href="#movimenti"><button type="button">Aggiungi a mano</button></a></div></section>`;
  const cats=group(o,r=>norm(r.cat)||'Senza categoria');const top=cats.slice(0,10);const rest=cats.slice(10);
  if(rest.length)top.push(['Altre '+rest.length+' categorie',rest.reduce((a,x)=>a+x[1],0)]);
  const mac=group(o,r=>norm(r.macro)||'Non classificate');
@@ -475,7 +493,7 @@ function vDati(){
  const n=allRows().length;
  return `<div class="two"><section class="card"><h2>Importa dal foglio Excel</h2>
  <p class="mut">Esporta il foglio spese in CSV e caricalo qui. Colonne lette: anno, mese, macro categorie, categoria, descrizione, spesa (anche giorno e tipo, se ci sono). Gli importi negativi diventano entrate; le categorie scritte in modi diversi (EXTRA, Extra) vengono unite.</p>
- <div class="drop" id="drop"><p>Trascina qui il file CSV oppure</p><label style="display:inline-flex;color:var(--ink)"><input type="file" id="file" accept=".csv,text/csv,.txt" style="max-width:260px"></label></div>
+ <div class="drop" id="drop"><p>Trascina qui il CSV, uno screenshot o un PDF, oppure</p><label style="display:inline-flex;color:var(--ink)"><input type="file" id="file" multiple accept=".csv,text/csv,.txt,image/*,.pdf,application/pdf" style="max-width:260px"></label></div>
  <div id="prev"></div></section>
  <section class="card"><h2>Esporta e backup</h2><p class="mut">${n} movimenti salvati. Il CSV si riapre in Excel o Numbers; il backup JSON contiene anche budget e ricorrenti.</p>
  <div class="row"><button type="button" class="pri" id="xcsv">Scarica CSV</button><button type="button" id="xjson">Scarica backup JSON</button><button type="button" id="ccsv">Copia CSV</button></div>
@@ -540,14 +558,135 @@ async function saveFile(name,data,type){
 }
 function setupDati(){
  const stamp=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
- $('#file').onchange=e=>{const f=e.target.files[0];if(f)loadCSV(f)};
- const dr=$('#drop');dr.ondragover=e=>{e.preventDefault();dr.classList.add('on')};dr.ondragleave=()=>dr.classList.remove('on');dr.ondrop=e=>{e.preventDefault();dr.classList.remove('on');const f=e.dataTransfer.files[0];if(f)loadCSV(f)};
+ $('#file').onchange=e=>{handleFiles([...e.target.files]);e.target.value=''};
+ const dr=$('#drop');dr.ondragover=e=>{e.preventDefault();dr.classList.add('on')};dr.ondragleave=()=>dr.classList.remove('on');dr.ondrop=e=>{e.preventDefault();e.stopPropagation();dr.classList.remove('on');hideOv();handleFiles([...e.dataTransfer.files])};
  $('#xcsv').onclick=()=>saveFile(`bilancio-personale-${stamp}.csv`,'\ufeff'+csvOut(),'text/csv');
  $('#xjson').onclick=()=>saveFile(`bilancio-personale-backup-${stamp}.json`,JSON.stringify({app:'bilancio-personale',v:1,...S}),'application/json');
  $('#ccsv').onclick=async()=>{try{await navigator.clipboard.writeText(csvOut());toast('CSV copiato: incollalo in Excel')}catch(e){toast('Copia non consentita in questa finestra')}};
  $('#jfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await readFile(f));if(!j.years)throw 0;snap();const old=Object.keys(S.years);S={years:j.years,settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[]}};for(const y of old)S.years[y]||=[];commit([...Object.keys(S.years),'settings']);toast('Backup ripristinato',doUndo)}catch(err){toast('File di backup non valido')}};
  let armed=false;$('#wipe').onclick=e=>{if(!armed){armed=true;e.target.textContent='Conferma: cancella tutto';setTimeout(()=>{armed=false;if(e.target.isConnected)e.target.textContent='Cancella tutti i dati'},5000);return}snap();for(const y in S.years)S.years[y]=[];S.settings={budgets:{},recurring:[]};commit([...Object.keys(S.years),'settings']);toast('Dati cancellati',doUndo)};
 }
+
+/* ---------- file e screenshot ---------- */
+const isImg=f=>/^image\/(png|jpe?g|webp|gif)$/i.test(f.type)||/\.(png|jpe?g|webp|gif)$/i.test(f.name||'');
+const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
+const isCsv=f=>/csv|text\/plain/.test(f.type)||/\.(csv|txt)$/i.test(f.name||'');
+function handleFiles(files){
+ files=[...files].filter(Boolean);if(!files.length)return;
+ const csv=files.find(isCsv);
+ if(csv){if(tab!=='dati'){location.hash='#dati';setTimeout(()=>loadCSV(csv),80)}else loadCSV(csv);return}
+ const media=files.filter(f=>isImg(f)||isPdf(f));
+ if(media.length){scan(media);return}
+ if(files.some(f=>/\.json$/i.test(f.name||'')))toast('Per un backup JSON usa “Ripristina un backup” in Importa / esporta');
+ else if(files.some(f=>/heic|heif/i.test(f.type+f.name)))toast('Foto HEIC non supportata: esportala in JPEG o fai uno screenshot');
+ else toast('Formato non supportato: usa CSV, PNG, JPEG o PDF');
+}
+let pdfLib=null;
+function loadPdfLib(){
+ if(pdfLib)return pdfLib;
+ const B='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+ pdfLib=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src=B+'pdf.min.js';sc.onload=()=>{try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=B+'pdf.worker.min.js';ok(window.pdfjsLib)}catch(e){ko(e)}};sc.onerror=()=>{pdfLib=null;ko(new Error('pdf'))};document.head.appendChild(sc)});
+ return pdfLib;
+}
+async function pdfPages(file,max,onp){
+ const lib=await loadPdfLib();const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;const out=[];
+ for(let n=1;n<=Math.min(doc.numPages,max);n++){onp&&onp(n,doc.numPages);const pg=await doc.getPage(n);const v0=pg.getViewport({scale:1});const v=pg.getViewport({scale:Math.min(2.5,1600/v0.width)});
+  const c=document.createElement('canvas');c.width=v.width;c.height=v.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v}).promise;
+  out.push(await new Promise(r=>c.toBlob(r,'image/png')))}
+ return {pages:out,total:doc.numPages};
+}
+let scanCtl=null,thumbUrls=[],review=[];
+function openSheet(title,html){$('#shT').textContent=title;$('#shB').innerHTML=html;$('#sheet').hidden=false}
+function closeSheet(){scanCtl&&scanCtl.abort();scanCtl=null;$('#sheet').hidden=true;$('#shB').innerHTML='';for(const u of thumbUrls)URL.revokeObjectURL(u);thumbUrls=[]}
+$('#shX').onclick=closeSheet;
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+const scanErr={not_granted:'Non hai consentito a questa app di usare Claude.',sampling_disabled:'Claude non è disponibile per questo account.',rate_limited:'Troppe richieste: riprova tra qualche minuto.',image_rejected:'Immagine non accettata: prova con uno screenshot PNG o JPEG più piccolo.',images_unavailable:'In questa finestra non si possono inviare immagini a Claude.',refused:'Claude non ha potuto leggere queste immagini.',invalid_json:'Non sono riuscito a leggere la risposta: riprova.',session_expired:'Accedi di nuovo a Claude e riprova.'};
+async function scan(files){
+ let sample=null;try{sample=window.claude&&await window.claude.use('sample')}catch(e){}
+ const lim=sample&&await sample.limits().catch(()=>null);
+ if(!sample||!lim||!lim.images){toast('La lettura di screenshot e PDF funziona solo aprendo l\'app su claude.ai');return}
+ const max=lim.images.maxCount||5;
+ openSheet('Lettura in corso','<p><span class="spin"></span><span id="scs">Preparo i file…</span></p><div class="thumbs" id="th"></div><div class="row"><button type="button" class="sm" id="scStop">Interrompi</button></div>');
+ $('#scStop').onclick=closeSheet;
+ const blobs=[];let note='';
+ try{
+  for(const f of files){if(blobs.length>=max)break;
+   if(isImg(f))blobs.push(f);
+   else if(isPdf(f)){const st=$('#scs');if(st)st.textContent='Apro il PDF…';const r=await pdfPages(f,max-blobs.length,(n,t)=>{const st=$('#scs');if(st)st.textContent=`Apro il PDF: pagina ${n} di ${t}…`});blobs.push(...r.pages);if(r.total>r.pages.length)note=`Ho letto solo le prime ${r.pages.length} pagine del PDF su ${r.total}: carica il resto separatamente.`}}
+ }catch(e){openSheet('PDF non leggibile','<p>Non riesco ad aprire questo PDF qui. Fai uno screenshot delle pagine e trascina quello.</p>');return}
+ if(files.length>blobs.length&&!note)note=`Ho letto i primi ${blobs.length} file: gli altri caricali dopo.`;
+ const th=$('#th');if(!th)return;
+ for(const b of blobs){const u=URL.createObjectURL(b);thumbUrls.push(u);const im=document.createElement('img');im.src=u;im.alt='';th.appendChild(im)}
+ $('#scs').textContent='Claude sta leggendo i movimenti… di solito ci vuole meno di un minuto.';
+ const cats=catList().filter(c=>c!=='Senza categoria').slice(0,80);
+ const ex=new Map();for(const r of allRows().sort((a,b)=>b.y-a.y||b.m-a.m)){const d=norm(r.desc);if(d&&!ex.has(low(d)))ex.set(low(d),d+' → '+r.cat+(r.macro?' ('+r.macro+')':''));if(ex.size>=60)break}
+ const today=`${now.getDate()}/${now.getMonth()+1}/${CY}`;
+ const prompt=`Lavori per un'app di bilancio personale in euro. Le immagini sono screenshot o foto di scontrini, ricevute, fatture, estratti conto o della lista movimenti dell'app della banca o della carta.
+Estrai ogni movimento di denaro visibile. Regole:
+- Uno scontrino o una ricevuta = un solo movimento con il TOTALE pagato (non le singole righe).
+- Estratto conto o lista movimenti = un movimento per riga. Ignora saldi, totali di pagina e righe che non sono movimenti.
+- type "out" per uscite/addebiti/pagamenti, "in" per entrate/accrediti/stipendi/rimborsi. amt sempre positivo, in euro, con il punto per i decimali.
+- Data: y (anno), m (mese 1-12), d (giorno o null). Oggi è ${today}: se manca l'anno usa quello più plausibile.
+- desc: descrizione breve e leggibile (es. "Esselunga", "Benzina Q8", "Netflix"), senza codici o numeri di carta.
+- cat: scegli tra le categorie esistenti quando adatta, altrimenti un nome breve nuovo. Categorie esistenti: ${cats.join(', ')||'nessuna'}.
+- macro: una tra PRIMARI, DISCREZIONALI, DUREVOLI, oppure "".
+Esempi dai dati della persona (descrizione → categoria):
+${[...ex.values()].join('\n')||'nessuno'}
+Non inventare movimenti: se non ce ne sono rispondi [].
+Rispondi solo con un array JSON, ad esempio: [{"y":${CY},"m":3,"d":14,"desc":"Esselunga","amt":42.6,"type":"out","cat":"Casa","macro":"PRIMARI"}]`;
+ scanCtl=new AbortController();const ctl=scanCtl;
+ let res;
+ try{res=await sample.json(prompt,{images:blobs,signal:ctl.signal})}
+ catch(e){if(e&&e.code==='cancelled')return;openSheet('Lettura non riuscita',`<p>${esc(scanErr[e&&e.code]||'Qualcosa è andato storto: riprova tra poco.')}</p>`);return}
+ if(ctl.signal.aborted)return;scanCtl=null;
+ showReview(Array.isArray(res)?res:(res&&Array.isArray(res.movimenti)?res.movimenti:[]),note);
+}
+function showReview(list,note){
+ const cm=canonMap();const fix=(k,v)=>{v=norm(v);return cm.get(k+low(v))||v};
+ review=list.map(x=>{const a=Math.abs(parseFloat(String(x.amt).replace(',','.')));let y=parseInt(x.y),m=parseInt(x.m)-1,d=parseInt(x.d);
+  if(!(y>=1990&&y<=2100))y=CY;if(!(m>=0&&m<=11))m=CM;if(!(d>=1&&d<=31))d=null;
+  const r={y,m,d,desc:norm(x.desc).slice(0,120),amt:Math.round(a*100)/100,type:x.type==='in'?'in':'out',cat:fix('cat',x.cat)||'',macro:fix('macro',x.macro)||''};
+  const dup=(S.years[y]||[]).some(t=>t.m===m&&Math.abs(t.amt-r.amt)<0.005&&(t.d==null||r.d==null||t.d===r.d));
+  r.on=!dup&&a>0;r.dup=dup;return r}).filter(r=>r.amt>0);
+ if(!review.length){openSheet('Nessun movimento trovato',`<p>Claude non ha trovato importi da registrare in questi file. Prova con uno screenshot più nitido o ritagliato sulla lista dei movimenti.</p>${thumbs()}`);return}
+ const mo=i=>MESI.map((x,k)=>`<option value="${k}"${k===i?' selected':''}>${x.slice(0,3)}</option>`).join('');
+ openSheet(`${review.length} movimenti trovati`,`<p class="mut">Controlla e correggi prima di aggiungerli. Quelli che sembrano già presenti (stesso mese e stesso importo) sono deselezionati.</p>${note?`<p class="small"><span class="over">${esc(note)}</span></p>`:''}${thumbs()}
+ <div class="scroll"><table class="rv stack"><thead><tr><th><span hidden>Includi</span></th><th>Data (giorno, mese, anno)</th><th>Descrizione</th><th>Categoria</th><th>Macro</th><th class="num">Importo €</th><th>Tipo</th></tr></thead><tbody>
+ ${review.map((r,i)=>`<tr data-i="${i}"${r.on?'':' class="off"'}><td><input type="checkbox" data-k="on"${r.on?' checked':''} aria-label="Includi"></td>
+ <td><div class="dt"><input data-k="d" inputmode="numeric" value="${r.d||''}" placeholder="gg" aria-label="Giorno"><select data-k="m" aria-label="Mese">${mo(r.m)}</select><input data-k="y" inputmode="numeric" value="${r.y}" aria-label="Anno"></div>${r.dup?'<span class="tag">forse già presente</span>':''}</td>
+ <td><input data-k="desc" value="${esc(r.desc)}" list="dl-desc" aria-label="Descrizione"></td>
+ <td><input data-k="cat" value="${esc(r.cat)}" list="dl-cat" aria-label="Categoria"></td>
+ <td><input data-k="macro" value="${esc(r.macro)}" list="dl-macro" aria-label="Macro"></td>
+ <td><input data-k="amt" inputmode="decimal" value="${String(r.amt.toFixed(2)).replace('.',',')}" style="text-align:end;min-width:6em" aria-label="Importo"></td>
+ <td><select data-k="type" aria-label="Tipo"><option value="out"${r.type==='out'?' selected':''}>Uscita</option><option value="in"${r.type==='in'?' selected':''}>Entrata</option></select></td></tr>`).join('')}
+ </tbody></table></div><div class="row"><button type="button" class="pri" id="rvAdd"></button><button type="button" id="rvNo">Annulla</button><span class="small mut" id="rvTot"></span></div>`);
+ const upd=()=>{const on=review.filter(r=>r.on);$('#rvAdd').textContent=on.length?`Aggiungi ${on.length} moviment${on.length===1?'o':'i'}`:'Seleziona almeno un movimento';$('#rvAdd').disabled=!on.length;$('#rvTot').textContent=on.length?'Totale uscite '+eur(sum(on.filter(r=>r.type==='out'))):''};
+ upd();
+ $('#shB').addEventListener('input',e=>{const k=e.target.dataset.k,tr=e.target.closest('tr[data-i]');if(!k||!tr)return;const r=review[+tr.dataset.i];
+  if(k==='on'){r.on=e.target.checked;tr.classList.toggle('off',!r.on)}
+  else if(k==='amt'){r.amt=parseAmt(e.target.value)}
+  else if(k==='m'){r.m=+e.target.value}else if(k==='y'){r.y=parseInt(e.target.value)}else if(k==='d'){const d=parseInt(e.target.value);r.d=d>=1&&d<=31?d:null}
+  else r[k]=e.target.value;upd()});
+ $('#shB').addEventListener('change',e=>{if(e.target.matches('select,input[type=checkbox]'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
+ $('#rvNo').onclick=closeSheet;
+ $('#rvAdd').onclick=()=>{const on=review.filter(r=>r.on);
+  const bad=on.find(r=>!(r.amt>0)||!(r.y>=1990&&r.y<=2100));if(bad){toast('Controlla importi e anni evidenziati: devono essere numeri validi');return}
+  snap();const keys=new Set();const cm2=canonMap();const fx=(k,v)=>{v=norm(v);return cm2.get(k+low(v))||v};
+  for(const r of on){(S.years[r.y]||=[]).push({id:uid(),m:r.m,d:r.d,type:r.type,macro:fx('macro',r.macro),cat:fx('cat',r.cat)||'Senza categoria',desc:norm(r.desc),amt:Math.round(r.amt*100)/100});keys.add(r.y)}
+  closeSheet();commit([...keys]);toast(on.length+' movimenti aggiunti',doUndo)};
+}
+function thumbs(){return thumbUrls.length?`<div class="thumbs">${thumbUrls.map(u=>`<img src="${esc(u)}" alt="">`).join('')}</div>`:''}
+/* trascinamento ovunque e incolla */
+let dragN=0;const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+function hideOv(){dragN=0;$('#dropov').hidden=true}
+document.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragN++;$('#dropov').hidden=false});
+document.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
+document.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragN=Math.max(0,dragN-1);if(!dragN)$('#dropov').hidden=true});
+document.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();hideOv();handleFiles([...e.dataTransfer.files])});
+document.addEventListener('paste',e=>{const fs=[...((e.clipboardData&&e.clipboardData.files)||[])].filter(f=>isImg(f)||isPdf(f)||isCsv(f));if(!fs.length)return;e.preventDefault();handleFiles(fs)});
+$('#upl').onclick=()=>$('#uplf').click();
+$('#uplf').onchange=e=>{handleFiles([...e.target.files]);e.target.value=''};
 
 /* ---------- render ---------- */
 function updateLists(){
