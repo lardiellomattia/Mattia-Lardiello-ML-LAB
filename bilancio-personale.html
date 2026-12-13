@@ -779,18 +779,21 @@ function vTasse(){
  const t=TX(),Y=ui.year==='all'?CY:ui.year,F=taxFund(Y),cats=taxCats(),ic=incomeCats();
  const miss=allRows().filter(r=>r.type==='in'&&!taxOf(r)&&inTaxCat(r.cat));
  const nextM=CM<=5?5:CM<=10?10:5,nextY=CM>10?CY+1:CY;
+ const defM=!F.pm[5]?5:!F.pm[10]?10:5,defY=(F.pm[5]&&F.pm[10]&&+Y===CY)?nextY:+Y;
+ const pays=rowsOf(Y).filter(isTaxPay).sort((a,b)=>a.m-b.m);
  const due=[[5,'Giugno','saldo dell\'anno prima e 1° acconto'],[10,'Novembre','2° acconto']];
  const rows=MESI.map((m,k)=>F.am[k]||F.pm[k]?`<tr><td>${m}</td><td class="num">${F.am[k]?eur(F.am[k]):''}</td><td class="num">${F.pm[k]?eur(F.pm[k]):''}</td></tr>`:'').join('');
  return `<section class="card"><div class="ch"><h2>Fondo tasse</h2><span class="small mut">Il ${String(t.rate).replace('.',',')}% delle entrate del coaching messo da parte per gli F24</span></div>
  <p class="mut" style="margin:6px 0 0">Le entrate restano registrate al netto, quello che ti resta davvero: è il numero che conta nel saldo del mese. La quota per le tasse va qui. Quando paghi l'F24 a giugno e a novembre, registralo qui sotto: esce dal fondo e non fa diventare rosso il mese.</p>
  <div class="kpis"><div class="kpi acc"><span>Nel fondo adesso</span><b>${eur(F.now)}</b><small>messo da parte meno già pagato</small></div><div class="kpi"><span>Messo da parte nel ${Y}</span><b>${eur(F.accY)}</b><small>${String(t.rate).replace('.',',')}% delle entrate</small></div><div class="kpi"><span>Pagato nel ${Y}</span><b>${eur(F.paidY)}</b><small>categoria «${esc(t.payCat)}»</small></div><div class="kpi dk"><span>Prossima scadenza</span><b>30 ${MESI[nextM].toLowerCase()} ${nextY}</b><small>${nextM===5?'saldo e 1° acconto':'2° acconto'}</small></div></div>
- <div class="due">${due.map(([m,n,w])=>{const p=F.pm[m];return `<div class="kpi ${p?'sdk pos':''}"><span>${n} ${Y} · ${w}</span><b>${p?eur(p):'—'}</b><small>${p?'pagato':(+Y<CY||(+Y===CY&&CM>m)?'nessun pagamento registrato':'da pagare')}</small></div>`}).join('')}</div></section>
+ <div class="due">${due.map(([m,n,w])=>{const p=F.pm[m];return `<div class="kpi ${p?'sdk pos':''}"><span>${n} ${Y} · ${w}</span><b>${p?eur(p):'—'}</b><small>${p?'pagato':(+Y<CY||(+Y===CY&&CM>m)?'nessun pagamento registrato':'da pagare')}</small>${p?'':`<div class="row" style="margin-top:10px"><button type="button" class="sm pri" data-paym="${m}">Registra il pagamento di ${n.toLowerCase()}</button></div>`}</div>`}).join('')}</div></section>
  <div class="two"><section class="card"><h2>Registra un pagamento F24</h2><form id="tf" autocomplete="off"><div class="grid">
   <label>Importo €<input name="amt" inputmode="decimal" required placeholder="0,00"></label>
-  <label>Mese<select name="m">${MESI.map((x,k)=>`<option value="${k}"${k===(+Y===CY?nextM:5)?' selected':''}>${x}</option>`).join('')}</select></label>
-  <label>Anno<input name="y" type="number" value="${+Y===CY?nextY:Y}" required></label>
+  <label>Mese<select name="m">${MESI.map((x,k)=>`<option value="${k}"${k===defM?' selected':''}>${x}</option>`).join('')}</select></label>
+  <label>Anno<input name="y" type="number" value="${defY}" required></label>
   <label class="w2">Descrizione<input name="desc" placeholder="es. F24 saldo e 1° acconto"></label>
  </div><div class="row"><button class="pri">Registra pagamento</button></div></form>
+ ${pays.length?`<h2 style="margin-top:28px">Pagamenti registrati nel ${Y}</h2><div class="scroll"><table><tbody>${pays.map(r=>`<tr><td>${MESI[r.m]}</td><td>${esc(r.desc)}</td><td class="num">${eur(r.amt)}</td><td class="act"><button type="button" data-paydel="${esc(r.id)}">Elimina</button></td></tr>`).join('')}</tbody></table></div>`:''}
  <h2 style="margin-top:28px">Mese per mese ${Y}</h2>${rows?`<div class="scroll"><table><thead><tr><th>Mese</th><th class="num">Messo da parte</th><th class="num">Pagato</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="mut">Nessun movimento del fondo in questo anno.</p>'}</section>
  <section class="card"><h2>Impostazioni</h2><div class="grid">
   <label>Percentuale da mettere da parte<input id="trate" inputmode="decimal" value="${String(t.rate).replace('.',',')}"></label>
@@ -803,7 +806,10 @@ function vTasse(){
 function setupTasse(){
  const t=TX(),f=$('#tf');
  f.onsubmit=e=>{e.preventDefault();const a=parseAmt(f.amt.value),y=+f.y.value;if(!(a>0)){toast('Importo non valido');return}if(!(y>=2000&&y<=2100)){toast('Anno non valido');return}
-  snap();const m=+f.m.value;(S.years[y]||=[]).push({id:uid(),m,d:null,type:'out',macro:'PRIMARI',cat:t.payCat,desc:norm(f.desc.value)||(m===5?'F24 saldo e 1° acconto':m===10?'F24 2° acconto':'F24'),amt:Math.round(a*100)/100});commit([y]);toast('Pagamento registrato: '+eur(a)+' dal fondo tasse',doUndo)};
+  snap();const m=+f.m.value;(S.years[y]||=[]).push({id:uid(),m,d:null,type:'out',macro:'PRIMARI',cat:t.payCat,desc:norm(f.desc.value)||(m===5?'F24 saldo e 1° acconto':m===10?'F24 2° acconto':'F24'),amt:Math.round(a*100)/100});if(y!==+ui.year)ui.year=y;commit([y]);toast(`Pagamento di ${MESI[m].toLowerCase()} ${y} registrato: ${eur(a)} dal fondo tasse`,doUndo)};
+ $('#main').addEventListener('click',e=>{const b=e.target.closest('button[data-paym],button[data-paydel]');if(!b)return;
+  if(b.dataset.paym){f.m.value=b.dataset.paym;f.y.value=ui.year==='all'?CY:ui.year;f.scrollIntoView({behavior:'smooth',block:'center'});f.amt.focus({preventScroll:true});return}
+  const o=findTx(b.dataset.paydel);if(!o)return;snap();S.years[o.y].splice(o.i,1);commit([o.y]);toast('Pagamento eliminato',doUndo)});
  $('#trate').onchange=e=>{const v=parseAmt(e.target.value);if(!(v>0&&v<100)){toast('Percentuale non valida');e.target.value=String(t.rate).replace('.',',');return}snap();t.rate=v;commit(['settings'])};
  $('#tpay').onchange=e=>{const v=norm(e.target.value);if(!v)return;snap();t.payCat=v;commit(['settings'])};
  $('#main').addEventListener('change',e=>{const c=e.target.dataset?.tc;if(c==null)return;snap();const cur=new Set(taxCats().map(low));if(e.target.checked)cur.add(low(c));else cur.delete(low(c));t.cats=incomeCats().filter(x=>cur.has(low(x)));commit(['settings'])});
