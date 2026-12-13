@@ -173,6 +173,7 @@ main a>button:not(.pri){color:var(--ink)}
 .taxrow{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--accS)}
 .chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px;font-weight:600}
 .chk input{width:20px;height:20px;min-height:0;accent-color:var(--ink)}
+.sdc{font-weight:700;padding:1px 8px;border-radius:8px}.sdc.pos{background:#edf9f1;color:#137a40}.sdc.neg{background:#fff1f1;color:#c4262c}.sdc.even{background:#fff4e6;color:#b35f00}
 .due{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 </style>
@@ -775,6 +776,29 @@ function taxFund(Y){
  for(const y in S.years)for(const r of S.years[y]){const t=taxOf(r),p=isTaxPay(r)?+r.amt||0:0;acc+=t;paid+=p;if(+y===+Y){accY+=t;paidY+=p;am[r.m]+=t;pm[r.m]+=p}}
  return {acc,paid,now:acc-paid,accY,paidY,am,pm};
 }
+const TK={saldo:'saldo',acc1:'1° acconto',acc2:'2° acconto',altro:'altro'};
+function taxYears(){
+ const acc=new Map(),gross=new Map(),paid=new Map(),parts=new Map();let loose=0;
+ for(const y in S.years)for(const r of S.years[y]){const t=taxOf(r);if(t){acc.set(+y,(acc.get(+y)||0)+t);gross.set(+y,(gross.get(+y)||0)+r.amt+t)}
+  if(isTaxPay(r)){if(r.ty==null){loose++;continue}paid.set(r.ty,(paid.get(r.ty)||0)+r.amt);const p=parts.get(r.ty)||{};p[r.tk||'altro']=(p[r.tk||'altro']||0)+r.amt;parts.set(r.ty,p)}}
+ const due=TX().due||{};
+ const ys=[...new Set([...acc.keys(),...paid.keys(),...Object.keys(due).map(Number)])].sort((a,b)=>b-a);
+ return {ys,acc,gross,paid,parts,due,loose};
+}
+function vConfronto(){
+ const T=taxYears(),rate=String(TX().rate).replace('.',',');
+ if(!T.ys.length)return '';
+ const rows=T.ys.map(y=>{const a=T.acc.get(y)||0,g=T.gross.get(y)||0,pd=T.paid.get(y)||0,du=+T.due[y]||0,pt=T.parts.get(y)||{};
+  const eff=a?(du||pd):0,hasSaldo=!!pt.saldo,final=du>0||hasSaldo,diff=a-eff;
+  const st=!eff?'':final?(Math.abs(diff)<=Math.max(20,a*0.02)?'even':diff>0?'pos':'neg'):'';
+  const note=!a?`nessuna entrata con quota tasse nel ${y}: non posso confrontare`:du?'dovute secondo il commercialista':hasSaldo?(pt.acc1||pt.acc2?'acconti e saldo pagati':'saldo pagato'):pd?`provvisorio: manca il saldo di giugno ${y+1}`:(CY>y+1||CY===y+1&&CM>5)?`nessun F24 registrato per il ${y}`:`il saldo si paga a giugno ${y+1}`;
+  const det=Object.entries(pt).map(([k,v])=>`${TK[k]||k} ${eur0(v)}`).join(' · ');
+  return `<tr><td><b>${y}</b><span class="tag" style="max-width:13em">${note}</span></td><td class="num">${g?eur(g):'—'}</td><td class="num">${eur(a)}</td><td class="num">${pd?eur(pd):'—'}${det?`<span class="tag">${det}</span>`:''}</td><td style="min-width:8em"><input data-due="${y}" inputmode="decimal" value="${du?String(du).replace('.',','):''}" placeholder="—" aria-label="Tasse dovute ${y}" style="min-height:38px;text-align:end"></td><td class="num">${eff?`<span class="sdc ${st}">${diff>=0?'+':'−'}${eur(Math.abs(diff))}</span><span class="tag">${st==='pos'?'il '+rate+'% è bastato, avanza':st==='neg'?'il '+rate+'% non è bastato':st==='even'?'quasi preciso':'per ora'}</span>`:'—'}</td><td class="num">${eff&&g?(eff/g*100).toFixed(1).replace('.',',')+'%':'—'}</td></tr>`}).join('');
+ return `<section class="card"><div class="ch"><h2>Il ${rate}% è stato giusto?</h2><span class="small mut">Messo da parte contro tasse effettive, anno per anno</span></div>
+ <p class="mut" style="margin:6px 0 12px">Le tasse di un anno si pagano in tre volte: 1° acconto a giugno e 2° acconto a novembre dello stesso anno, saldo a giugno dell'anno dopo. Il confronto è definitivo quando registri il saldo, oppure se scrivi nella colonna «Dovute» il totale che ti dà il commercialista (tasse + INPS dell'anno).</p>
+ ${T.loose?`<p class="taxrow" style="display:block;margin:0 0 12px"><b>${T.loose} pagamenti F24 non dicono a quale anno si riferiscono.</b> Indicalo nell'elenco «Pagamenti registrati» qui sotto.</p>`:''}
+ <div class="scroll"><table class="stack"><thead><tr><th>Anno</th><th class="num">Incassato lordo</th><th class="num">Messo da parte</th><th class="num">Pagate per l'anno</th><th class="num">Dovute<span class="tag">dal commercialista</span></th><th class="num">Differenza</th><th class="num">Aliquota reale</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
 function vTasse(){
  const t=TX(),Y=ui.year==='all'?CY:ui.year,F=taxFund(Y),cats=taxCats(),ic=incomeCats();
  const miss=allRows().filter(r=>r.type==='in'&&!taxOf(r)&&inTaxCat(r.cat));
@@ -787,13 +811,13 @@ function vTasse(){
  <p class="mut" style="margin:6px 0 0">Le entrate restano registrate al netto, quello che ti resta davvero: è il numero che conta nel saldo del mese. La quota per le tasse va qui. Quando paghi l'F24 a giugno e a novembre, registralo qui sotto: esce dal fondo e non fa diventare rosso il mese.</p>
  <div class="kpis"><div class="kpi acc"><span>Nel fondo adesso</span><b>${eur(F.now)}</b><small>messo da parte meno già pagato</small></div><div class="kpi"><span>Messo da parte nel ${Y}</span><b>${eur(F.accY)}</b><small>${String(t.rate).replace('.',',')}% delle entrate</small></div><div class="kpi"><span>Pagato nel ${Y}</span><b>${eur(F.paidY)}</b><small>categoria «${esc(t.payCat)}»</small></div><div class="kpi dk"><span>Prossima scadenza</span><b>30 ${MESI[nextM].toLowerCase()} ${nextY}</b><small>${nextM===5?'saldo e 1° acconto':'2° acconto'}</small></div></div>
  <div class="due">${due.map(([m,n,w])=>{const p=F.pm[m];return `<div class="kpi ${p?'sdk pos':''}"><span>${n} ${Y} · ${w}</span><b>${p?eur(p):'—'}</b><small>${p?'pagato':(+Y<CY||(+Y===CY&&CM>m)?'nessun pagamento registrato':'da pagare')}</small>${p?'':`<div class="row" style="margin-top:10px"><button type="button" class="sm pri" data-paym="${m}">Registra il pagamento di ${n.toLowerCase()}</button></div>`}</div>`}).join('')}</div></section>
+ ${vConfronto()}
  <div class="two"><section class="card"><h2>Registra un pagamento F24</h2><form id="tf" autocomplete="off"><div class="grid">
-  <label>Importo €<input name="amt" inputmode="decimal" required placeholder="0,00"></label>
   <label>Mese<select name="m">${MESI.map((x,k)=>`<option value="${k}"${k===defM?' selected':''}>${x}</option>`).join('')}</select></label>
   <label>Anno<input name="y" type="number" value="${defY}" required></label>
-  <label class="w2">Descrizione<input name="desc" placeholder="es. F24 saldo e 1° acconto"></label>
- </div><div class="row"><button class="pri">Registra pagamento</button></div></form>
- ${pays.length?`<h2 style="margin-top:28px">Pagamenti registrati nel ${Y}</h2><div class="scroll"><table><tbody>${pays.map(r=>`<tr><td>${MESI[r.m]}</td><td>${esc(r.desc)}</td><td class="num">${eur(r.amt)}</td><td class="act"><button type="button" data-paydel="${esc(r.id)}">Elimina</button></td></tr>`).join('')}</tbody></table></div>`:''}
+  <label class="w2">Descrizione<input name="desc" placeholder="facoltativa"></label>
+ </div><div class="grid" id="tparts" style="margin-top:12px"></div><p class="small mut" id="thint" style="margin:8px 0 0"></p><div class="row"><button class="pri">Registra pagamento</button></div></form>
+ ${pays.length?`<h2 style="margin-top:28px">Pagamenti registrati nel ${Y}</h2><div class="scroll"><table><tbody>${pays.map(r=>`<tr><td>${MESI[r.m]}</td><td>${esc(r.desc)}</td><td class="num">${eur(r.amt)}</td><td><select data-ty="${esc(r.id)}" aria-label="Anno a cui si riferisce" style="min-height:36px;padding:4px 10px;font-size:14px;min-width:8.5em">${r.ty==null?'<option value="">per quale anno?</option>':''}${[+Y-2,+Y-1,+Y,+Y+1].map(k=>`<option value="${k}"${r.ty===k?' selected':''}>per il ${k}</option>`).join('')}</select></td><td class="act"><button type="button" data-paydel="${esc(r.id)}">Elimina</button></td></tr>`).join('')}</tbody></table></div>`:''}
  <h2 style="margin-top:28px">Mese per mese ${Y}</h2>${rows?`<div class="scroll"><table><thead><tr><th>Mese</th><th class="num">Messo da parte</th><th class="num">Pagato</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="mut">Nessun movimento del fondo in questo anno.</p>'}</section>
  <section class="card"><h2>Impostazioni</h2><div class="grid">
   <label>Percentuale da mettere da parte<input id="trate" inputmode="decimal" value="${String(t.rate).replace('.',',')}"></label>
@@ -805,10 +829,22 @@ function vTasse(){
 }
 function setupTasse(){
  const t=TX(),f=$('#tf');
- f.onsubmit=e=>{e.preventDefault();const a=parseAmt(f.amt.value),y=+f.y.value;if(!(a>0)){toast('Importo non valido');return}if(!(y>=2000&&y<=2100)){toast('Anno non valido');return}
-  snap();const m=+f.m.value;(S.years[y]||=[]).push({id:uid(),m,d:null,type:'out',macro:'PRIMARI',cat:t.payCat,desc:norm(f.desc.value)||(m===5?'F24 saldo e 1° acconto':m===10?'F24 2° acconto':'F24'),amt:Math.round(a*100)/100});if(y!==+ui.year)ui.year=y;commit([y]);toast(`Pagamento di ${MESI[m].toLowerCase()} ${y} registrato: ${eur(a)} dal fondo tasse`,doUndo)};
+ const inp=(n,l,ph)=>`<label>${l}<input name="${n}" inputmode="decimal" placeholder="${ph||'0,00'}"></label>`;
+ const parts=()=>{const m=+f.m.value,y=+f.y.value||CY;
+  $('#tparts').innerHTML=m===5?inp('saldo',`Saldo ${y-1} €`)+inp('acc1',`1° acconto ${y} €`):m===10?inp('acc2',`2° acconto ${y} €`):inp('altro','Importo €')+`<label>Si riferisce al<input name="ty" type="number" value="${y}"></label>`;
+  $('#thint').textContent=m===5?`Sull'F24 di giugno il saldo ${y-1} e il 1° acconto ${y} sono righe separate (anche per l'INPS): scrivili divisi, così il confronto sa a quale anno vanno. Se non lo sai, metti tutto nel saldo e correggi dopo.`:m===10?`Il 2° acconto di novembre conta per le tasse del ${y}.`:''};
+ parts();f.m.addEventListener('change',parts);f.y.addEventListener('change',parts);
+ f.onsubmit=e=>{e.preventDefault();const y=+f.y.value,m=+f.m.value;if(!(y>=2000&&y<=2100)){toast('Anno non valido');return}
+  const ps=[];for(const k of ['saldo','acc1','acc2','altro']){const el=f.querySelector(`[name=${k}]`);if(!el||!norm(el.value))continue;const a=parseAmt(el.value);if(!(a>0)){toast('Importo non valido');el.focus();return}ps.push([k,Math.round(a*100)/100])}
+  if(!ps.length){toast('Scrivi almeno un importo');f.querySelector('#tparts input').focus();return}
+  const tyAlt=+(f.querySelector('[name=ty]')||{}).value||y;
+  snap();for(const [k,a] of ps){const ty=k==='saldo'?y-1:k==='altro'?tyAlt:y;(S.years[y]||=[]).push({id:uid(),m,d:null,type:'out',macro:'PRIMARI',cat:t.payCat,desc:norm(f.desc.value)||`F24 ${TK[k]==='altro'?'':TK[k]+' '}${ty}`.replace('  ',' '),amt:a,ty,tk:k})}
+  const tot=ps.reduce((s,x)=>s+x[1],0);if(y!==+ui.year)ui.year=y;commit([y]);toast(`Pagamento di ${MESI[m].toLowerCase()} ${y} registrato: ${eur(tot)} dal fondo tasse`,doUndo)};
+ $('#main').addEventListener('change',e=>{const el=e.target;
+  if(el.dataset.ty){const o=findTx(el.dataset.ty);if(!o||!el.value)return;snap();o.r.ty=+el.value;if(!o.r.tk)o.r.tk=+el.value<+o.y?'saldo':'altro';commit([o.y]);toast('Pagamento attribuito al '+el.value,doUndo);return}
+  if(el.dataset.due){const v=norm(el.value)?parseAmt(el.value):0;if(!(v>=0)){toast('Importo non valido');return}snap();const d=(t.due||={});if(v>0)d[el.dataset.due]=Math.round(v*100)/100;else delete d[el.dataset.due];commit(['settings'])}});
  $('#main').addEventListener('click',e=>{const b=e.target.closest('button[data-paym],button[data-paydel]');if(!b)return;
-  if(b.dataset.paym){f.m.value=b.dataset.paym;f.y.value=ui.year==='all'?CY:ui.year;f.scrollIntoView({behavior:'smooth',block:'center'});f.amt.focus({preventScroll:true});return}
+  if(b.dataset.paym){f.m.value=b.dataset.paym;f.y.value=ui.year==='all'?CY:ui.year;parts();f.scrollIntoView({behavior:'smooth',block:'center'});f.querySelector('#tparts input').focus({preventScroll:true});return}
   const o=findTx(b.dataset.paydel);if(!o)return;snap();S.years[o.y].splice(o.i,1);commit([o.y]);toast('Pagamento eliminato',doUndo)});
  $('#trate').onchange=e=>{const v=parseAmt(e.target.value);if(!(v>0&&v<100)){toast('Percentuale non valida');e.target.value=String(t.rate).replace('.',',');return}snap();t.rate=v;commit(['settings'])};
  $('#tpay').onchange=e=>{const v=norm(e.target.value);if(!v)return;snap();t.payCat=v;commit(['settings'])};
