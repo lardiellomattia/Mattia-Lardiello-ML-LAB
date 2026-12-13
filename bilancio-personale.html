@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bilancio personale</title>
-<meta name="claude:search" content="Web app per il bilancio personale: registra spese ed entrate per mese e categoria, guarda dove vanno i soldi anno per anno, imposta un budget mensile per categoria e tieni traccia delle spese ricorrenti. Importa ed esporta il foglio spese in CSV, oppure trascina uno screenshot della banca, la foto di uno scontrino o un PDF dell'estratto conto e Claude propone i movimenti da aggiungere. Grafica bianca e nera con accenti gialli: schede arrotondate con le cifre principali, grafico mensile delle uscite e pannello nero con le spese più grandi; simile a un foglio Excel di spese o a un'app di budgeting.">
+<meta name="claude:search" content="Web app per il bilancio personale: registra spese ed entrate per mese e categoria, guarda dove vanno i soldi anno per anno, registra le fatture con numerazione progressiva collegate alle entrate (importa anche il foglio fatture Excel), metti da parte il 25% per le tasse e tieni traccia delle spese ricorrenti. Importa ed esporta il foglio spese in CSV, oppure trascina uno screenshot della banca, la foto di uno scontrino o un PDF dell'estratto conto e Claude propone i movimenti da aggiungere. Grafica bianca e nera con accenti gialli: schede arrotondate con le cifre principali, grafico mensile delle uscite e pannello nero con le spese più grandi; simile a un foglio Excel di spese o a un'app di budgeting.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -179,16 +179,16 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <header class="wrap">
-  <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>Bilancio personale</h1><small>Spese, entrate e budget</small></div><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
+  <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>Bilancio personale</h1><small>Spese, entrate e fatture</small></div><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,.xlsx,.xls,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
   <div class="navrow">
-   <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#panoramica">Panoramica</a><a href="#movimenti">Movimenti</a><a href="#budget">Budget</a><a href="#tasse">Fondo tasse</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
+   <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#panoramica">Panoramica</a><a href="#movimenti">Movimenti</a><a href="#fatture">Fatture</a><a href="#tasse">Fondo tasse</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
    <div id="years" class="scroll chips" aria-label="Anno"></div>
   </div>
   <div id="hero"></div>
 </header>
 <main class="wrap" id="main"><p class="mut">Caricamento…</p></main>
-<datalist id="dl-cat"></datalist><datalist id="dl-macro"></datalist><datalist id="dl-desc"></datalist>
-<div id="dropov" hidden><div><b>Rilascia qui</b><span>CSV per importare · screenshot, foto di scontrini o PDF dell'estratto conto per leggere le spese</span></div></div>
+<datalist id="dl-cat"></datalist><datalist id="dl-macro"></datalist><datalist id="dl-desc"></datalist><datalist id="dl-cli"></datalist><datalist id="dl-serv"></datalist><datalist id="dl-pay"></datalist>
+<div id="dropov" hidden><div><b>Rilascia qui</b><span>CSV o foglio fatture .xlsx per importare · screenshot, foto di scontrini o PDF dell'estratto conto per leggere le spese</span></div></div>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sheet"><div class="ch"><h2 id="shT">Lettura in corso</h2><button type="button" id="shX" class="sm">Chiudi</button></div><div id="shB"></div></div></div>
 <div id="toast" role="status" hidden><span id="tmsg"></span><button id="tbtn" type="button" hidden>Annulla</button></div>
 <script>
@@ -196,7 +196,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const MACRO_DEF=['PRIMARI','DISCREZIONALI','DUREVOLI'];
 const PAL=['#0d0d0d','#ffbf00','#9a9a96','#ffdf80','#4a4a48','#d4d4d0','#ffefbf'];
-const TABS=['panoramica','movimenti','budget','tasse','ricorrenti','categorie','dati'];
+const TABS=['panoramica','movimenti','fatture','tasse','ricorrenti','categorie','dati'];
 const LS='mlfin.v1',LSU='mlfin.ui';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -210,13 +210,15 @@ const norm=s=>String(s??'').replace(/\s+/g,' ').trim();
 const low=s=>norm(s).toLowerCase();
 
 /* ---------- stato ---------- */
-let S={years:{},settings:{budgets:{},recurring:[]}};
+let S={years:{},settings:{budgets:{},recurring:[]},inv:{}};
 try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.years)S=j}catch(e){}
-S.settings||={};S.settings.budgets||={};S.settings.recurring||=[];
-let ui={year:null,f:{m:'',cat:'',macro:'',type:'',q:''},bm:null,limit:300,edit:null};
+S.settings||={};S.settings.budgets||={};S.settings.recurring||=[];S.inv||={};
+let ui={year:null,f:{m:'',cat:'',macro:'',type:'',q:''},limit:300,edit:null,fm:'',fq:'',fedit:null};
 try{const u=JSON.parse(localStorage.getItem(LSU));if(u){ui.year=u.year??null;ui.f={...ui.f,...(u.f||{})}}}catch(e){}
 let tab='panoramica';
 
+const invYears=()=>Object.keys(S.inv||{}).filter(y=>S.inv[y]?.length).map(Number);
+const allKeys=()=>[...Object.keys(S.years),...Object.keys(S.inv||{}).map(y=>'inv:'+y),'settings'];
 const yearsWithData=()=>Object.keys(S.years).filter(y=>S.years[y]?.length).map(Number).sort((a,b)=>a-b);
 function defYear(){const ys=yearsWithData();if(ui.year==='all')return 'all';if(ui.year&&(ys.includes(+ui.year)||+ui.year===CY))return +ui.year;return ys.includes(CY)||!ys.length?CY:ys[ys.length-1]}
 const rowsOf=y=>(S.years[y]||[]).map(r=>({...r,y:+y}));
@@ -252,6 +254,7 @@ async function flush(){
   while(dirty.size){const k=[...dirty][0];dirty.delete(k);
    try{
     if(k==='settings')await db.doc(base+'/settings').set({kind:'settings',budgets:S.settings.budgets,recurring:S.settings.recurring,imports:S.settings.imports||[],tax:S.settings.tax||null});
+    else if(k.startsWith('inv:')){const y=k.slice(4);await db.doc(base+'/f'+y).set({kind:'inv',year:+y,rows:S.inv[y]||[]})}
     else await db.doc(base+'/y'+k).set({kind:'year',year:+k,rows:S.years[k]||[]});
    }catch(e){dirty.add(k);throw e}
   }
@@ -260,14 +263,14 @@ async function flush(){
  busy=false;if(dirty.size)flush();
 }
 function applyRemote(qs){
- const years={};let settings=null;
- for(const d of qs.docs){const v=d.data();if(!v)continue;if(v.kind==='settings')settings=v;else if(v.kind==='year')years[v.year]=v.rows||[]}
- const empty=!settings&&!Object.values(years).some(r=>r.length);
+ const years={},inv={};let settings=null;
+ for(const d of qs.docs){const v=d.data();if(!v)continue;if(v.kind==='settings')settings=v;else if(v.kind==='year')years[v.year]=v.rows||[];else if(v.kind==='inv')inv[v.year]=v.rows||[]}
+ const empty=!settings&&!Object.values(years).some(r=>r.length)&&!Object.values(inv).some(r=>r.length);
  if(!ready){ready=true;
-  if(empty){if(yearsWithData().length||S.settings.recurring.length||Object.keys(S.settings.budgets).length){for(const y of Object.keys(S.years))dirty.add(y);dirty.add('settings');flush()}else status('Sincronizzato tra dispositivi');return}
+  if(empty){if(yearsWithData().length||invYears().length||S.settings.recurring.length){for(const k of allKeys())dirty.add(k);flush()}else status('Sincronizzato tra dispositivi');return}
  }
- const keep={};for(const k of dirty)if(k!=='settings')keep[k]=S.years[k];
- const ns={years:{...years,...keep},settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null}};
+ const keep={},keepI={};for(const k of dirty)if(k.startsWith('inv:'))keepI[k.slice(4)]=S.inv[k.slice(4)];else if(k!=='settings')keep[k]=S.years[k];
+ const ns={years:{...years,...keep},inv:{...inv,...keepI},settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null}};
  if(JSON.stringify(ns)===JSON.stringify(S)){if(!dirty.size)status('Sincronizzato tra dispositivi');return}
  S=ns;saveLocal();if(!dirty.size)status('Sincronizzato tra dispositivi');
  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('#main').contains(a)){pendingRender=true;return}
@@ -295,7 +298,7 @@ async function initSync(){
 let tt=null,tact=null;
 function toast(msg,act){$('#tmsg').textContent=msg;tact=act||null;$('#tbtn').hidden=!act;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,act?7000:3500)}
 $('#tbtn').onclick=()=>{$('#toast').hidden=true;tact&&tact()};
-function doUndo(){if(!undo.length){toast('Niente da annullare');return}S=JSON.parse(undo.pop());commit([...Object.keys(S.years),'settings']);toast('Modifica annullata')}
+function doUndo(){if(!undo.length){toast('Niente da annullare');return}const prev=allKeys();S=JSON.parse(undo.pop());commit([...new Set([...prev,...allKeys()])]);toast('Modifica annullata')}
 
 /* ---------- viste ---------- */
 function bars(list,total,opt={}){
@@ -337,11 +340,9 @@ function vPanoramica(){
  const big=[...o].sort((a,b)=>b.amt-a.amt).slice(0,8);
  let alerts='';
  if(ui.year!=='all'){
-  const Y=ui.year,M=+Y===CY?CM:lastMonth(Y);const bud=S.settings.budgets;
-  const spent=group(o.filter(r=>r.m===M),r=>norm(r.cat));
-  const overs=spent.filter(([c,v])=>bud[c]&&v>bud[c]);
+  const Y=ui.year,M=+Y===CY?CM:lastMonth(Y);
   const recMiss=S.settings.recurring.filter(r=>!recDone(r,Y,M));
-  if(overs.length||recMiss.length)alerts=`<section class="card" style="border-color:var(--acc);background:#fffaeb"><h2>Da guardare in ${MESI[M]}</h2>${overs.map(([c,v])=>`<p class="over">${esc(c)}: ${eur0(v)} su un budget di ${eur0(bud[c])}</p>`).join('')}${recMiss.length?`<p>${recMiss.length} spese ricorrenti non ancora registrate: ${recMiss.map(r=>esc(r.desc)).join(', ')}.</p><button type="button" class="pri" data-reg="${Y}-${M}">Registrale ora</button>`:''}</section>`;
+  if(recMiss.length)alerts=`<section class="card" style="border-color:var(--acc);background:#fffaeb"><h2>Da guardare in ${MESI[M]}</h2>${recMiss.length?`<p>${recMiss.length} spese ricorrenti non ancora registrate: ${recMiss.map(r=>esc(r.desc)).join(', ')}.</p><button type="button" class="pri" data-reg="${Y}-${M}">Registrale ora</button>`:''}</section>`;
  }
  return `${alerts}<div class="two">
  <section class="card"><h2>Dove vanno i soldi</h2>${bars(top,tot,{click:'cat'})}</section>
@@ -392,11 +393,11 @@ function renderStrip(){
  const Y=ui.year,rs=rowsOf(Y),o=Array(12).fill(0),i=Array(12).fill(0);
  for(const r of rs){if(isTaxPay(r))continue;(r.type==='in'?i:o)[r.m]+=+r.amt||0}
  const oT=o.reduce((a,v)=>a+v,0),iT=i.reduce((a,v)=>a+v,0);
- const max=Math.max(...o,1),sel=ui.f.m===''?null:+ui.f.m,bud=Object.values(S.settings.budgets).reduce((a,v)=>a+(+v||0),0);
+ const max=Math.max(...o,1),sel=ui.f.m===''?null:+ui.f.m;
  let det='';
  if(sel!=null){
   const mr=rs.filter(r=>r.m===sel),top=group(outs(mr),r=>norm(r.cat)||'Senza categoria').slice(0,4);
-  det=`<div class="mdet"><div class="kpi acc"><span>Uscite di ${MESI[sel]}</span><b>${eur(o[sel])}</b><small>${nMov(mr.filter(r=>r.type!=='in').length)}${bud?' · budget '+eur0(bud):''}</small></div><div class="kpi"><span>Entrate</span><b>${eur(i[sel])}</b><small>${nMov(mr.filter(r=>r.type==='in').length)}</small></div><div class="kpi sdk ${stato(o[sel],i[sel])}"><span>Saldo del mese</span><b>${eur(i[sel]-o[sel])}</b><small>${{neg:'in negativo',pos:'in positivo',even:'in pari'}[stato(o[sel],i[sel])]||'nessun movimento'} · entrate meno uscite</small></div>
+  det=`<div class="mdet"><div class="kpi acc"><span>Uscite di ${MESI[sel]}</span><b>${eur(o[sel])}</b><small>${nMov(mr.filter(r=>r.type!=='in').length)}</small></div><div class="kpi"><span>Entrate</span><b>${eur(i[sel])}</b><small>${nMov(mr.filter(r=>r.type==='in').length)}</small></div><div class="kpi sdk ${stato(o[sel],i[sel])}"><span>Saldo del mese</span><b>${eur(i[sel]-o[sel])}</b><small>${{neg:'in negativo',pos:'in positivo',even:'in pari'}[stato(o[sel],i[sel])]||'nessun movimento'} · entrate meno uscite</small></div>
   <div class="kpi"><span>Dove sono andati</span>${top.length?top.map(([c,v])=>`<div class="mtop"><button class="n" type="button" data-go-cat="${esc(c)}">${esc(c)}</button><em>${eur0(v)}</em></div>`).join(''):'<small>nessuna uscita</small>'}</div></div>`;
  }
  el.innerHTML=`<div class="ch"><h2>Mese per mese ${Y}</h2><span class="leg small"><span style="--c:var(--neg)">In negativo</span><span style="--c:var(--even)">In pari</span><span style="--c:var(--pos)">In positivo</span></span></div><p class="small mut" style="margin:6px 0 0">Il colore guarda il saldo del mese (entrate meno uscite). Tocca un mese per vedere solo quel mese e inserire lì le spese.</p>
@@ -405,7 +406,7 @@ function renderStrip(){
 function renderList(){
  renderStrip();
  const el=$('#list');if(!el)return;
- const idx=new Map();for(const y in S.years)S.years[y].forEach((r,i)=>idx.set(r.id,i));
+ const idx=new Map();for(const y in S.years)S.years[y].forEach((r,i)=>idx.set(r.id,i));const invN=new Map();for(const y in S.inv)for(const v of S.inv[y])invN.set(v.id,v.n);
  const rs=filtered().sort((a,b)=>b.y-a.y||b.m-a.m||(b.d||0)-(a.d||0)||idx.get(b.id)-idx.get(a.id));
  const o=sum(outs(rs)),i=sum(rs.filter(r=>r.type==='in')),tp=sum(rs.filter(isTaxPay));
  const active=ui.f.q||ui.f.m!==''||ui.f.cat||ui.f.macro||ui.f.type;
@@ -414,7 +415,7 @@ function renderList(){
  const shown=rs.slice(0,ui.limit);const mt=new Map();for(const r of rs){const k=r.y*12+r.m;mt.set(k,(mt.get(k)||0)+(r.type==='in'?0:+r.amt))}
  let last=null,body='';
  for(const r of shown){const k=r.y*12+r.m;if(k!==last){last=k;body+=`<tr class="mh"><td colspan="5">${MESI[r.m]} ${r.y}<span class="num"> ${eur(mt.get(k))}</span></td></tr>`}
-  body+=`<tr${ui.edit===r.id?' class="edit"':''}><td>${r.d?r.d+' '+MESI[r.m].slice(0,3).toLowerCase():''}</td><td>${esc(r.cat)}${r.macro?`<span class="tag">${esc(r.macro)}</span>`:''}</td><td>${esc(r.desc)}</td><td class="num${r.type==='in'?' inc':''}">${r.type==='in'?'+':''}${eur(r.amt)}${taxOf(r)?`<span class="tag">+${eur(r.tax)} al fondo tasse</span>`:''}${isTaxPay(r)?'<span class="tag">pagato dal fondo tasse</span>':''}</td><td class="act"><button type="button" data-ed="${esc(r.id)}">Modifica</button><button type="button" data-del="${esc(r.id)}">Elimina</button></td></tr>`}
+  body+=`<tr${ui.edit===r.id?' class="edit"':''}><td>${r.d?r.d+' '+MESI[r.m].slice(0,3).toLowerCase():''}</td><td>${esc(r.cat)}${r.macro?`<span class="tag">${esc(r.macro)}</span>`:''}</td><td>${esc(r.desc)}${r.inv&&invN.has(r.inv)?`<span class="tag">Fattura n° ${esc(invN.get(r.inv))}</span>`:''}</td><td class="num${r.type==='in'?' inc':''}">${r.type==='in'?'+':''}${eur(r.amt)}${taxOf(r)?`<span class="tag">+${eur(r.tax)} al fondo tasse</span>`:''}${isTaxPay(r)?'<span class="tag">pagato dal fondo tasse</span>':''}</td><td class="act"><button type="button" data-ed="${esc(r.id)}">Modifica</button><button type="button" data-del="${esc(r.id)}">Elimina</button></td></tr>`}
  h+=`<div class="scroll"><table class="stack"><thead><tr><th>Giorno</th><th>Categoria</th><th>Descrizione</th><th class="num">Importo</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${body}</tbody></table></div>`;
  if(rs.length>shown.length)h+=`<div class="row"><button type="button" id="more">Mostra altri (${rs.length-shown.length})</button></div>`;
  el.innerHTML=h;
@@ -440,7 +441,7 @@ function setupForm(){
   const r={id:ui.edit||uid(),m:+f.m.value,d:+f.d.value||null,type:f.type.value,macro:fix('macro',f.macro.value),cat:fix('cat',f.cat.value),desc:norm(f.desc.value),amt:Math.round(amt*100)/100};
   if(r.type==='in'&&f.tx.checked){const t=Math.round(amt*TX().rate)/100;r.tax=t;r.amt=Math.round((amt-t)*100)/100}
   snap();const keys=[y];
-  if(ui.edit){const o=findTx(ui.edit);if(o){const old=o.r;S.years[o.y].splice(o.i,1);keys.push(o.y);if(old.rid)r.rid=old.rid}}
+  if(ui.edit){const o=findTx(ui.edit);if(o){const old=o.r;S.years[o.y].splice(o.i,1);keys.push(o.y);if(old.rid)r.rid=old.rid;if(old.imp)r.imp=old.imp;if(old.inv)r.inv=old.inv}}
   (S.years[y]||=[]).push(r);
   const was=ui.edit;ui.edit=null;commit(keys,false);
   if(was){exitEdit();toast('Movimento aggiornato',doUndo)}else{if(r.tax)toast(`Entrata ${eur(r.amt)} · ${eur(r.tax)} nel fondo tasse`,doUndo);f.desc.value='';f.amt.value='';f.amt.placeholder='0,00';f.d.value='';f.cat.value='';f.macro.value='';f.desc.focus();renderList();if(!r.tax)toast('Aggiunto: '+(r.desc||r.cat)+' · '+eur(r.amt),doUndo);taxUi()}
@@ -464,31 +465,6 @@ function setupForm(){
    $('#ftitle').textContent='Modifica movimento';$('#fsave').textContent='Salva modifiche';$('#fcancel').hidden=false;renderList();$('#fcard').scrollIntoView({behavior:'smooth',block:'start'});f.amt.focus({preventScroll:true})}
  };
  renderList();
-}
-
-/* budget */
-function avg12(endY,endM){
- const end=endY*12+endM,start=end-11;const rs=outs(allRows()).filter(r=>{const k=r.y*12+r.m;return k>=start&&k<=end});
- const months=new Set(rs.map(r=>r.y*12+r.m)).size||1;const g=new Map(),cm=new Map();for(const r of rs){const c=norm(r.cat)||'Senza categoria';g.set(c,(g.get(c)||0)+r.amt);(cm.get(c)||cm.set(c,new Set()).get(c)).add(r.y*12+r.m)}
- for(const [c,v] of g)g.set(c,v/months);g.freq=cm;return g;
-}
-function vBudget(){
- const Y=ui.year==='all'?CY:ui.year;if(ui.bm==null||ui.bm>11)ui.bm=+Y===CY?CM:lastMonth(Y);const M=ui.bm;
- const bud=S.settings.budgets;const spent=new Map(group(outs(rowsOf(Y)).filter(r=>r.m===M),r=>norm(r.cat)||'Senza categoria'));
- const av=avg12(Y,M);
- const cats=[...new Set([...Object.keys(bud),...spent.keys(),...[...av].filter(x=>x[1]>=5).map(x=>x[0])])].sort((a,b)=>(spent.get(b)||0)-(spent.get(a)||0)||(bud[b]||0)-(bud[a]||0)||(av.get(b)||0)-(av.get(a)||0));
- const tb=Object.values(bud).reduce((a,v)=>a+(+v||0),0),ts=[...spent.values()].reduce((a,v)=>a+v,0);
- const rows=cats.map(c=>{const s=spent.get(c)||0,b=+bud[c]||0,p=b?Math.min(s/b*100,100):0;return `<tr><td>${esc(c)}</td><td class="num">${eur(s)}</td><td style="width:min(170px,30vw)"><input type="text" inputmode="decimal" data-bud="${esc(c)}" value="${b?String(b).replace('.',','):''}" placeholder="—" aria-label="Budget ${esc(c)}"></td><td style="min-width:120px">${b?`<div class="trk"><i class="${s>b?'over':''}" style="width:${p.toFixed(1)}%"></i></div><span class="small ${s>b?'over':'mut'}">${s>b?'oltre di '+eur0(s-b):'restano '+eur0(b-s)}</span>`:''}</td><td class="num mut">${eur0(av.get(c)||0)}</td></tr>`}).join('');
- return `<section class="card"><div class="row" style="margin:0 0 6px;justify-content:space-between"><h2 style="margin:0">Budget di ${MESI[M]} ${Y}</h2><label style="flex-direction:row;align-items:center;gap:8px">Mese<select id="bm" style="width:auto">${MESI.map((x,i)=>`<option value="${i}"${i===M?' selected':''}>${x}</option>`).join('')}</select></label></div>
- <div class="kpis"><div class="kpi"><span>Spesi nel mese</span><b>${eur0(ts)}</b><small>${MESI[M]} ${Y}</small></div><div class="kpi"><span>Budget totale</span><b>${tb?eur0(tb):'—'}</b><small>somma delle categorie</small></div><div class="kpi ${tb&&ts>tb?'dk':'acc'}"><span>${tb&&ts>tb?'Oltre il budget':'Ancora disponibili'}</span><b>${tb?eur0(Math.abs(tb-ts)):'—'}</b><small>${tb?Math.round(ts/tb*100)+'% usato':'imposta un budget qui sotto'}</small></div></div>
- <p class="small mut">Scrivi il budget mensile di ogni categoria; si salva quando esci dal campo. La media guarda gli ultimi 12 mesi con dati.</p>
- <div class="row"><button type="button" id="bavg">Proponi i budget dalla media</button></div>
- <div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th>Categoria</th><th class="num">Speso</th><th>Budget</th><th>Andamento</th><th class="num">Media 12 mesi</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="empty">Nessuna categoria ancora.</td></tr>'}</tbody></table></div></section>`;
-}
-function setupBudget(){
- $('#bm').onchange=e=>{ui.bm=+e.target.value;render()};
- $('#main').addEventListener('change',e=>{const c=e.target.dataset?.bud;if(c==null)return;const v=parseAmt(e.target.value);snap();if(v>0)S.settings.budgets[c]=Math.round(v*100)/100;else delete S.settings.budgets[c];commit(['settings'])});
- $('#bavg').onclick=()=>{const Y=ui.year==='all'?CY:ui.year;const av=avg12(Y,ui.bm);let n=0;snap();for(const [c,v] of av)if(!S.settings.budgets[c]&&v>=5&&av.freq.get(c).size>=3){S.settings.budgets[c]=Math.ceil(v/10)*10;n++}commit(['settings']);toast(n?n+' budget proposti dalla media (solo categorie presenti in almeno 3 mesi)':'Nessuna categoria da proporre',n?doUndo:null)};
 }
 
 /* ricorrenti */
@@ -556,13 +532,13 @@ function vDati(){
  const n=allRows().length;
  return `<div class="two"><section class="card"><h2>Importa dal foglio Excel</h2>
  <p class="mut">Esporta il foglio spese in CSV e caricalo qui. Colonne lette: anno e mese (oppure una data), macro categorie, categoria, descrizione e importo; anche giorno, tipo (Entrata/Uscita) o colonne separate Entrate e Uscite. Entrate o uscite: se c'è una colonna TIPO (Entrata/Uscita) la segue, altrimenti decidi tu come leggere gli importi negativi; le categorie scritte in modi diversi (EXTRA, Extra) vengono unite.</p>
- <div class="drop" id="drop"><p>Trascina qui il CSV, uno screenshot o un PDF, oppure</p><label style="display:inline-flex;color:var(--ink)"><input type="file" id="file" multiple accept=".csv,text/csv,.txt,image/*,.pdf,application/pdf" style="max-width:260px"></label></div>
+ <div class="drop" id="drop"><p>Trascina qui il CSV, il foglio fatture (.xlsx), uno screenshot o un PDF, oppure</p><label style="display:inline-flex;color:var(--ink)"><input type="file" id="file" multiple accept=".csv,text/csv,.txt,.xlsx,.xls,image/*,.pdf,application/pdf" style="max-width:260px"></label></div>
  <div id="prev"></div></section>
- <section class="card"><h2>Esporta e backup</h2><p class="mut">${n} movimenti salvati. Il CSV si riapre in Excel o Numbers; il backup JSON contiene anche budget e ricorrenti.</p>
+ <section class="card"><h2>Esporta e backup</h2><p class="mut">${n} movimenti salvati. Il CSV si riapre in Excel o Numbers; il backup JSON contiene anche fatture, ricorrenti e impostazioni.</p>
  <div class="row"><button type="button" class="pri" id="xcsv">Scarica CSV</button><button type="button" id="xjson">Scarica backup JSON</button><button type="button" id="ccsv">Copia CSV</button></div>
- ${(S.settings.imports||[]).length?`<h2 style="margin-top:32px">Ultime importazioni</h2><p class="mut">Se un'importazione è andata storta, eliminala: tolgo solo i movimenti che ha aggiunto.</p><div class="hb" style="grid-template-columns:minmax(0,1fr) auto auto">${S.settings.imports.map(m=>{const n=allRows().filter(r=>r.imp===m.id).length;return `<span class="n" title="${esc(m.name)}">${esc(m.name)}</span><span class="small mut">${new Date(m.at).toLocaleDateString('it-IT')} · ${n} movimenti</span><button type="button" class="sm" data-unimp="${esc(m.id)}"${n?'':' disabled'}>Elimina</button>`}).join('')}</div>`:''}
+ ${(S.settings.imports||[]).length?`<h2 style="margin-top:32px">Ultime importazioni</h2><p class="mut">Se un'importazione è andata storta, eliminala: tolgo solo i movimenti che ha aggiunto.</p><div class="hb" style="grid-template-columns:minmax(0,1fr) auto auto">${S.settings.imports.map(m=>{const n=allRows().filter(r=>r.imp===m.id).length+Object.values(S.inv).flat().filter(v=>v.imp===m.id).length;return `<span class="n" title="${esc(m.name)}">${esc(m.name)}</span><span class="small mut">${new Date(m.at).toLocaleDateString('it-IT')} · ${n} ${m.kind==='inv'?'fatture e movimenti':'movimenti'}</span><button type="button" class="sm" data-unimp="${esc(m.id)}"${n?'':' disabled'}>Elimina</button>`}).join('')}</div>`:''}
  <h2 style="margin-top:32px">Ripristina un backup</h2><p class="mut">Sostituisce tutti i dati con quelli del file JSON.</p><input type="file" id="jfile" accept=".json,application/json">
- <h2 style="margin-top:32px">Cancella tutto</h2><p class="mut">Elimina movimenti, budget e ricorrenti. Puoi annullare subito dopo.</p><button type="button" class="danger" id="wipe">Cancella tutti i dati</button>
+ <h2 style="margin-top:32px">Cancella tutto</h2><p class="mut">Elimina movimenti, fatture e ricorrenti. Puoi annullare subito dopo.</p><button type="button" class="danger" id="wipe">Cancella tutti i dati</button>
  </section></div>`;
 }
 function parseCSV(t){
@@ -665,24 +641,26 @@ function setupDati(){
  $('#xcsv').onclick=()=>saveFile(`bilancio-personale-${stamp}.csv`,'\ufeff'+csvOut(),'text/csv');
  $('#xjson').onclick=()=>saveFile(`bilancio-personale-backup-${stamp}.json`,JSON.stringify({app:'bilancio-personale',v:1,...S}),'application/json');
  $('#ccsv').onclick=async()=>{try{await navigator.clipboard.writeText(csvOut());toast('CSV copiato: incollalo in Excel')}catch(e){toast('Copia non consentita in questa finestra')}};
- $('#jfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await readFile(f));if(!j.years)throw 0;snap();const old=Object.keys(S.years);S={years:j.years,settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[],imports:j.settings?.imports||[],tax:j.settings?.tax||null}};for(const y of old)S.years[y]||=[];commit([...Object.keys(S.years),'settings']);toast('Backup ripristinato',doUndo)}catch(err){toast('File di backup non valido')}};
- $('#main').addEventListener('click',e=>{const b=e.target.closest('button[data-unimp]');if(!b)return;const id=b.dataset.unimp;snap();const keys=new Set();let n=0;for(const y in S.years){const before=S.years[y].length;S.years[y]=S.years[y].filter(r=>r.imp!==id);if(S.years[y].length!==before){n+=before-S.years[y].length;keys.add(y)}}S.settings.imports=(S.settings.imports||[]).filter(m=>m.id!==id);keys.add('settings');commit([...keys]);toast(n+' movimenti importati eliminati',doUndo)});
- let armed=false;$('#wipe').onclick=e=>{if(!armed){armed=true;e.target.textContent='Conferma: cancella tutto';setTimeout(()=>{armed=false;if(e.target.isConnected)e.target.textContent='Cancella tutti i dati'},5000);return}snap();for(const y in S.years)S.years[y]=[];S.settings={budgets:{},recurring:[]};commit([...Object.keys(S.years),'settings']);toast('Dati cancellati',doUndo)};
+ $('#jfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await readFile(f));if(!j.years)throw 0;snap();const old=Object.keys(S.years);const oldK=allKeys();S={years:j.years,inv:j.inv||{},settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[],imports:j.settings?.imports||[],tax:j.settings?.tax||null}};for(const y of old)S.years[y]||=[];for(const k of oldK)if(k.startsWith('inv:'))S.inv[k.slice(4)]||=[];commit([...new Set([...oldK,...allKeys()])]);toast('Backup ripristinato',doUndo)}catch(err){toast('File di backup non valido')}};
+ $('#main').addEventListener('click',e=>{const b=e.target.closest('button[data-unimp]');if(!b)return;const id=b.dataset.unimp;snap();const keys=new Set();let n=0;for(const y in S.years){const before=S.years[y].length;S.years[y]=S.years[y].filter(r=>r.imp!==id);if(S.years[y].length!==before){n+=before-S.years[y].length;keys.add(y)}}let nf=0;for(const y in S.inv){const b=S.inv[y].length;S.inv[y]=S.inv[y].filter(v=>v.imp!==id);if(S.inv[y].length!==b){nf+=b-S.inv[y].length;keys.add('inv:'+y)}}S.settings.imports=(S.settings.imports||[]).filter(m=>m.id!==id);keys.add('settings');commit([...keys]);toast(n+' movimenti'+(nf?' e '+nf+' fatture':'')+' importati eliminati',doUndo)});
+ let armed=false;$('#wipe').onclick=e=>{if(!armed){armed=true;e.target.textContent='Conferma: cancella tutto';setTimeout(()=>{armed=false;if(e.target.isConnected)e.target.textContent='Cancella tutti i dati'},5000);return}snap();for(const y in S.years)S.years[y]=[];for(const y in S.inv)S.inv[y]=[];S.settings={budgets:{},recurring:[]};commit(allKeys());toast('Dati cancellati',doUndo)};
 }
 
 /* ---------- file e screenshot ---------- */
 const isImg=f=>/^image\/(png|jpe?g|webp|gif)$/i.test(f.type)||/\.(png|jpe?g|webp|gif)$/i.test(f.name||'');
 const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
+const isXlsx=f=>/\.(xlsx|xlsm|xls)$/i.test(f.name||'')||/spreadsheetml|ms-excel/.test(f.type);
 const isCsv=f=>/csv|text\/plain/.test(f.type)||/\.(csv|txt)$/i.test(f.name||'');
 function handleFiles(files){
  files=[...files].filter(Boolean);if(!files.length)return;
+ const xl=files.find(isXlsx);if(xl){importXlsx(xl);return}
  const csv=files.find(isCsv);
  if(csv){if(tab!=='dati'){location.hash='#dati';setTimeout(()=>loadCSV(csv),80)}else loadCSV(csv);return}
  const media=files.filter(f=>isImg(f)||isPdf(f));
  if(media.length){scan(media);return}
  if(files.some(f=>/\.json$/i.test(f.name||'')))toast('Per un backup JSON usa “Ripristina un backup” in Importa / esporta');
  else if(files.some(f=>/heic|heif/i.test(f.type+f.name)))toast('Foto HEIC non supportata: esportala in JPEG o fai uno screenshot');
- else toast('Formato non supportato: usa CSV, PNG, JPEG o PDF');
+ else toast('Formato non supportato: usa CSV, XLSX, PNG, JPEG o PDF');
 }
 let pdfLib=null;
 function loadPdfLib(){
@@ -787,7 +765,7 @@ document.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefaul
 document.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
 document.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragN=Math.max(0,dragN-1);if(!dragN)$('#dropov').hidden=true});
 document.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();hideOv();handleFiles([...e.dataTransfer.files])});
-document.addEventListener('paste',e=>{const fs=[...((e.clipboardData&&e.clipboardData.files)||[])].filter(f=>isImg(f)||isPdf(f)||isCsv(f));if(!fs.length)return;e.preventDefault();handleFiles(fs)});
+document.addEventListener('paste',e=>{const fs=[...((e.clipboardData&&e.clipboardData.files)||[])].filter(f=>isImg(f)||isPdf(f)||isCsv(f)||isXlsx(f));if(!fs.length)return;e.preventDefault();handleFiles(fs)});
 $('#upl').onclick=()=>$('#uplf').click();
 $('#uplf').onchange=e=>{handleFiles([...e.target.files]);e.target.value=''};
 
@@ -832,11 +810,217 @@ function setupTasse(){
  const b=$('#tfill');if(b)b.onclick=()=>{snap();const keys=new Set();let n=0,tot=0;for(const y in S.years)for(const r of S.years[y])if(r.type==='in'&&!taxOf(r)&&inTaxCat(r.cat)){r.tax=Math.round(r.amt*t.rate/(100-t.rate)*100)/100;tot+=r.tax;n++;keys.add(y)}commit([...keys]);toast(`${n} entrate aggiornate: ${eur(tot)} nel fondo tasse`,doUndo)};
 }
 
+/* fatture */
+const PAYS=['Bancomat','Contanti','Link','Pay by link','Bonifico','Welfare','Satispay','PayPal','Carta'];
+const SERV_DEF=['Pacchetto 10 PT','Pacchetto 10 PT coppia','Pacchetto 5 PT','Pacchetto 1 PT','Pacchetto 1 PT coppia','Pacchetto Training','Pacchetto Vip','Pacchetto online','Consulenza','Visita antropometrica'];
+const invY=()=>ui.year==='all'?CY:+ui.year;
+const invOf=y=>S.inv[y]||[];
+const allInv=()=>Object.keys(S.inv).flatMap(y=>S.inv[y].map(v=>({...v,y:+y})));
+function findInv(id){for(const y in S.inv){const i=S.inv[y].findIndex(v=>v.id===id);if(i>=0)return {y,i,v:S.inv[y][i]}}return null}
+const nextN=y=>invOf(y).reduce((a,v)=>Math.max(a,+v.n||0),0)+1;
+const txGross=r=>Math.round((+r.amt+(+r.tax||0))*100)/100;
+const offAmt=(v,r)=>Math.abs(txGross(r)-v.amt)>0.6;
+const invTax=v=>v.tx===false?0:Math.round(v.amt*TX().rate)/100;
+const splitG=(g,on)=>{if(!on)return {amt:Math.round(g*100)/100,tax:0};const t=Math.round(g*TX().rate)/100;return {amt:Math.round((g-t)*100)/100,tax:t}};
+function payOf(note){const t=low(note);if(/pay ?by ?link/.test(t))return 'Pay by link';if(/bancomat|\bpos\b/.test(t))return 'Bancomat';if(/contant/.test(t))return 'Contanti';if(/bonific/.test(t))return 'Bonifico';if(/welfare/.test(t))return 'Welfare';if(/satispay/.test(t))return 'Satispay';if(/paypal/.test(t))return 'PayPal';if(/link/.test(t))return 'Link';if(/carta/.test(t))return 'Carta';return ''}
+function guessCat(serv){
+ const s=low(serv);if(!s)return '';
+ const prev=allInv().filter(v=>low(v.serv)===s&&v.cat).sort((a,b)=>b.y-a.y||b.m-a.m)[0];if(prev)return prev.cat;
+ const ic=incomeCats(),pick=(re,def)=>ic.find(c=>re.test(c))||def;
+ if(/coppia|grupp/.test(s))return pick(/grupp/i,'SEDUTE GRUPPO');
+ if(/training|protocollo|allenament/.test(s))return pick(/training/i,'COACHING TRAINING');
+ if(/vip|360/.test(s))return pick(/360/,'COACHING 360°');
+ if(/consul|visita|antropo|consigl/.test(s))return pick(/consul/i,'CONSULENZE');
+ if(/online/.test(s))return pick(/online/i,pick(/training/i,'COACHING TRAINING'));
+ return pick(/individ/i,'SEDUTE INDIVIDUALI');
+}
+const txDesc=v=>[norm(v.serv),norm(v.client)].filter(Boolean).join(' - ')||'Fattura n° '+v.n;
+/* crea o aggiorna l'entrata collegata alla fattura */
+function syncTx(Y,v,keys){
+ const sp=splitG(+v.amt,v.tx!==false),o=v.txId&&findTx(v.txId);
+ const b={m:v.m,d:v.d||null,type:'in',cat:v.cat||guessCat(v.serv)||'Fatture',amt:sp.amt,inv:v.id};
+ if(o){const r=o.r;if(+o.y!==+Y){S.years[o.y].splice(o.i,1);keys.add(String(o.y));(S.years[Y]||=[]).push(r)}Object.assign(r,b);if(sp.tax)r.tax=sp.tax;else delete r.tax;keys.add(String(Y));return}
+ const r={id:uid(),...b,macro:'',desc:txDesc(v)};if(sp.tax)r.tax=sp.tax;if(v.imp)r.imp=v.imp;(S.years[Y]||=[]).push(r);v.txId=r.id;keys.add(String(Y));
+}
+const isoD=(y,m,d)=>`${y}-${String(m+1).padStart(2,'0')}-${String(d||1).padStart(2,'0')}`;
+function vFatture(){
+ const Y=invY(),all=invOf(Y),sel=ui.fm===''?null:+ui.fm,rate=String(TX().rate).replace('.',',');
+ const g=sum(all),tax=all.reduce((a,v)=>a+invTax(v),0);
+ const by=Array(12).fill(0),cn=Array(12).fill(0),bt=Array(12).fill(0);for(const v of all){by[v.m]+=+v.amt||0;cn[v.m]++;bt[v.m]+=invTax(v)}
+ const max=Math.max(...by,1),ed=ui.fedit&&findInv(ui.fedit),e=ed?ed.v:null;
+ const lastM=all.length?Math.max(...all.map(v=>v.m)):0;
+ const dt=e?isoD(ed.y,e.m,e.d):(Y===CY&&(sel==null||sel===CM))?isoD(CY,CM,now.getDate()):isoD(Y,sel??lastM,1);
+ const cl=group(all,v=>norm(v.client)||'Senza nome').slice(0,8),sv=group(all,v=>norm(v.serv)||'Altro').slice(0,8);
+ const missing=all.filter(v=>!(v.txId&&findTx(v.txId))).length,diff=all.filter(v=>{const t=v.txId&&findTx(v.txId);return t&&offAmt(v,t.r)});
+ const mrows=MESI.map((m,k)=>cn[k]?`<tr><td>${m}</td><td class="num">${eur(by[k])}</td><td class="num">${eur(by[k]-bt[k])}</td><td class="num">${eur(bt[k])}</td></tr>`:'').join('');
+ return `<section class="card"><div class="ch"><h2>Fatture ${Y}</h2><span class="row" style="margin:0"><button type="button" class="sm" id="ixl">Importa il foglio fatture (.xlsx)</button><input type="file" id="ixf" accept=".xlsx,.xlsm,.xls" hidden></span></div>
+ <p class="mut" style="margin:6px 0 0">Ogni fattura è collegata a un'entrata in Movimenti: entra al netto per te e il ${rate}% va nel fondo tasse. Se modifichi o elimini la fattura, l'entrata segue.</p>
+ <div class="kpis"><div class="kpi acc"><span>Fatturato ${Y}</span><b>${eur(g)}</b><small>lordo, ${all.length} fatture</small></div><div class="kpi dk"><span>Netto per te</span><b>${eur(g-tax)}</b><small>${100-TX().rate}% del fatturato</small></div><div class="kpi"><span>Tasse e INPS</span><b>${eur(tax)}</b><small>${rate}% nel fondo tasse</small></div><div class="kpi"><span>Prossima fattura</span><b>n° ${nextN(Y)}</b><small>${all.length?'media '+eur0(g/all.length)+' a fattura':'nessuna fattura ancora'}</small></div></div>
+ ${missing?`<p class="taxrow" style="display:block;margin:0 0 4px"><b>${missing} fatture senza entrata collegata.</b> Usa «Crea entrata» nella lista per aggiungerla ai movimenti.</p>`:''}
+ ${diff.length?`<div class="taxrow" style="margin:0 0 4px"><span><b>${diff.length} fatture hanno un importo diverso dalla loro entrata</b> (di solito un errore di copia nel foglio entrate). «Allinea» porta l'entrata all'importo della fattura: ${100-TX().rate}% a te e ${String(TX().rate).replace('.',',')}% al fondo tasse.</span><button type="button" class="sm" id="fsyncall">Allinea tutte (${diff.length})</button><button type="button" class="sm" id="fshowdiff">Mostrale</button></div>`:''}
+ <div class="mstrip scroll" id="istrip">${MESI.map((m,k)=>`<button type="button" class="mc${sel===k?' on':''}${Y===CY&&k===CM?' now':''}${Y===CY&&k>CM?' fut':''}" data-fm="${k}" aria-pressed="${sel===k}"><span class="mn">${m.slice(0,3)}</span><b>${by[k]?eur0(by[k]):'—'}</b><span class="mb"><i style="width:${(by[k]/max*100).toFixed(1)}%"></i></span><small>${cn[k]?cn[k]+(cn[k]===1?' fattura':' fatture'):'&nbsp;'}</small></button>`).join('')}<button type="button" class="mc all${sel==null?' on':''}" data-fm=""><span class="mn">Anno</span><b>${eur0(g)}</b><span class="mb"><i style="width:100%"></i></span><small>${all.length} fatture</small></button></div></section>
+ <div class="two"><section class="card" id="ifcard"><h2>${e?'Modifica fattura n° '+esc(e.n):'Nuova fattura'}</h2>
+ <form id="if" autocomplete="off"><div class="grid">
+  <label>Fattura n°<input name="n" inputmode="numeric" required value="${esc(e?e.n:nextN(Y))}"></label>
+  <label>Data<input name="dt" type="date" required value="${dt}"></label>
+  <label class="w2">Cliente<input name="client" list="dl-cli" required value="${esc(e?.client)}"></label>
+  <label class="w2">Servizio<input name="serv" list="dl-serv" value="${esc(e?.serv)}" placeholder="es. Pacchetto 10 PT"></label>
+  <label>Importo totale €<input name="amt" inputmode="decimal" required placeholder="0,00" value="${e?String(e.amt).replace('.',','):''}"></label>
+  <label>Pagamento<input name="pay" list="dl-pay" value="${esc(e?.pay)}" placeholder="Bancomat, Link…"></label>
+  <label class="w2">Note<input name="note" value="${esc(e?.note)}" placeholder="es. rata 2/4"></label>
+  <label class="w2">Categoria dell'entrata<input name="cat" list="dl-cat" value="${esc(e?.cat)}" placeholder="scelta dal servizio"></label>
+ </div>
+ <div class="taxrow"><label class="chk"><input type="checkbox" name="tx"${e&&e.tx===false?'':' checked'}> Metti da parte il ${rate}% per le tasse</label><span class="small mut" id="ifh"></span></div>
+ <div class="row"><button class="pri">${e?'Salva modifiche':'Salva fattura'}</button>${e?'<button type="button" id="ifx">Annulla modifica</button>':''}</div></form></section>
+ <section class="card"><h2>Clienti principali ${Y}</h2>${cl.length?bars(cl,g):'<p class="mut">Ancora nessuna fattura.</p>'}${sv.length?`<h2 style="margin-top:28px">Servizi</h2>${bars(sv,g)}`:''}</section></div>
+ <section class="card"><div class="filters" style="grid-template-columns:minmax(0,1fr)"><label>Cerca<input id="fq" type="search" placeholder="cliente, servizio, numero o note" value="${esc(ui.fq)}"></label></div><div id="ilist"></div></section>
+ ${mrows?`<section class="card"><h2>Bilancio mensile ${Y}</h2><div class="scroll"><table class="stack"><thead><tr><th>Mese</th><th class="num">Incassi</th><th class="num">Netto ${100-TX().rate}%</th><th class="num">Tasse ${rate}%</th></tr></thead><tbody>${mrows}<tr class="mh"><td>Totale</td><td class="num">${eur(g)}</td><td class="num">${eur(g-tax)}</td><td class="num">${eur(tax)}</td></tr></tbody></table></div></section>`:''}`;
+}
+function renderInvList(){
+ const el=$('#ilist');if(!el)return;
+ const Y=invY(),sel=ui.fm===''?null:+ui.fm,q=low(ui.fq);
+ const rs=invOf(Y).filter(v=>(!ui.fdiff||(()=>{const t=v.txId&&findTx(v.txId);return t&&offAmt(v,t.r)})())&&(sel==null||v.m===sel)&&(!q||low([v.n,v.client,v.serv,v.note,v.pay].join(' ')).includes(q))).sort((a,b)=>b.m-a.m||(b.d||0)-(a.d||0)||(+b.n||0)-(+a.n||0));
+ if(!rs.length){el.innerHTML=`<p class="empty">${invOf(Y).length?'Nessuna fattura con questi filtri.':'Nessuna fattura nel '+Y+'. Aggiungila qui sopra o importa il foglio Excel delle fatture.'}</p>`;return}
+ const mt=new Map();for(const v of rs)mt.set(v.m,(mt.get(v.m)||0)+v.amt);
+ let last=null,body='';
+ for(const v of rs){if(v.m!==last){last=v.m;body+=`<tr class="mh"><td colspan="7">${MESI[v.m]} ${Y}<span class="num"> ${eur(mt.get(v.m))}</span></td></tr>`}
+  const t=v.txId&&findTx(v.txId);
+  body+=`<tr${ui.fedit===v.id?' class="edit"':''}><td><b>${esc(v.n)}</b></td><td style="white-space:nowrap">${v.d?v.d+' '+MESI[v.m].slice(0,3).toLowerCase():''}</td><td>${esc(v.client)}${v.note&&low(v.note)!==low(v.pay)?`<span class="tag">${esc(v.note)}</span>`:''}</td><td>${esc(v.serv)}${v.cat?`<span class="tag">${esc(v.cat)}</span>`:''}</td><td>${esc(v.pay)}</td><td class="num">${eur(v.amt)}${t?`<span class="tag${offAmt(v,t.r)?' over':''}">entrata ${eur(t.r.amt)}${taxOf(t.r)?' + fondo '+eur(t.r.tax):''}${offAmt(v,t.r)?' · importo diverso':''}</span>`:'<span class="tag over">senza entrata</span>'}</td><td class="act">${t?(offAmt(v,t.r)?`<button type="button" data-fsync="${esc(v.id)}" title="Porta l'entrata all'importo della fattura">Allinea</button>`:''):`<button type="button" data-frel="${esc(v.id)}">Crea entrata</button>`}<button type="button" data-fed="${esc(v.id)}">Modifica</button><button type="button" data-fdel="${esc(v.id)}">Elimina</button></td></tr>`}
+ el.innerHTML=`<div class="sum"><span>${rs.length} fatture</span><span>Totale <b>${eur(sum(rs))}</b></span>${ui.fdiff?'<span class="pill">solo importi diversi</span>':''}${ui.fq||sel!=null||ui.fdiff?'<button type="button" class="sm" id="fclr">Togli i filtri</button>':''}</div><div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Data</th><th>Cliente</th><th>Servizio</th><th>Pagamento</th><th class="num">Importo</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function setupFatture(){
+ const f=$('#if');
+ const hint=()=>{const a=parseAmt(f.amt.value),sp=splitG(a>0?a:0,f.tx.checked);$('#ifh').textContent=a>0?(f.tx.checked?`${eur(sp.amt)} a te in Movimenti, ${eur(sp.tax)} nel fondo tasse`:`${eur(a)} tutti a te, niente al fondo tasse`):'L\'importo è il totale della fattura.'};
+ hint();f.amt.addEventListener('input',hint);f.tx.addEventListener('change',hint);
+ f.cat.addEventListener('input',()=>delete f.cat.dataset.auto);
+ f.serv.addEventListener('change',()=>{const s=low(f.serv.value);if(!s)return;if(!f.cat.value||f.cat.dataset.auto){f.cat.value=guessCat(f.serv.value);f.cat.dataset.auto='1'}
+  const p=allInv().filter(v=>low(v.serv)===s).sort((a,b)=>b.y-a.y||b.m-a.m||(b.d||0)-(a.d||0))[0];if(p)f.amt.placeholder=String(p.amt).replace('.',',')});
+ f.client.addEventListener('change',()=>{const c=low(f.client.value);if(!c||f.serv.value)return;const p=allInv().filter(v=>low(v.client)===c).sort((a,b)=>b.y-a.y||b.m-a.m)[0];if(p){f.serv.value=p.serv||'';if(!f.pay.value)f.pay.value=p.pay||'';f.serv.dispatchEvent(new Event('change'))}});
+ if(!ui.fedit&&!f.cat.value)f.cat.dataset.auto='1';
+ f.onsubmit=ev=>{ev.preventDefault();
+  const amt=parseAmt(f.amt.value);if(!(amt>0)){toast('Scrivi un importo valido, ad esempio 330');f.amt.focus();return}
+  const dm=f.dt.value.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!dm||+dm[1]<2000||+dm[1]>2100){toast('Data non valida');f.dt.focus();return}
+  const y=+dm[1],m=+dm[2]-1,d=+dm[3];
+  const nr=norm(f.n.value);if(!nr){toast('Scrivi il numero della fattura');f.n.focus();return}const n=/^\d+$/.test(nr)?+nr:nr;
+  if(invOf(y).some(v=>String(v.n)===String(n)&&v.id!==ui.fedit)){toast(`La fattura n° ${n} del ${y} esiste già`);f.n.focus();return}
+  if(!norm(f.client.value)){toast('Scrivi il cliente');f.client.focus();return}
+  const cm=canonMap(),cat0=norm(f.cat.value)||guessCat(f.serv.value)||'Fatture';
+  snap();const keys=new Set(),ed=ui.fedit&&findInv(ui.fedit);let v;
+  if(ed){v=ed.v;if(+ed.y!==y){S.inv[ed.y].splice(ed.i,1);keys.add('inv:'+ed.y);(S.inv[y]||=[]).push(v)}}
+  else{v={id:uid()};(S.inv[y]||=[]).push(v)}
+  Object.assign(v,{n,m,d,client:norm(f.client.value),serv:norm(f.serv.value),amt:Math.round(amt*100)/100,pay:norm(f.pay.value),note:norm(f.note.value),cat:cm.get('cat'+low(cat0))||cat0,tx:f.tx.checked});
+  keys.add('inv:'+y);syncTx(y,v,keys);
+  ui.fedit=null;if(y!==invY())ui.year=y;
+  commit([...keys]);
+  toast(`${ed?'Fattura aggiornata':'Fattura n° '+n+' salvata'} · entrata ${eur(splitG(v.amt,v.tx).amt)} in ${MESI[m]}`,doUndo);
+  if(!ed){const nf=$('#if');nf&&nf.client.focus()}
+ };
+ const x=$('#ifx');if(x)x.onclick=()=>{ui.fedit=null;render()};
+ $('#ixl').onclick=()=>$('#ixf').click();
+ $('#ixf').onchange=e=>{const fl=e.target.files[0];e.target.value='';if(fl)importXlsx(fl)};
+ const sa=$('#fsyncall');if(sa)sa.onclick=()=>{const Y=invY();snap();const keys=new Set(['inv:'+Y]);let n=0;for(const v of invOf(Y)){const t=v.txId&&findTx(v.txId);if(t&&offAmt(v,t.r)){syncTx(Y,v,keys);n++}}commit([...keys]);toast(n+' entrate allineate alle fatture',doUndo)};
+ const sd=$('#fshowdiff');if(sd)sd.onclick=()=>{ui.fq='';ui.fm='';ui.fdiff=true;render();$('#ilist').scrollIntoView({behavior:'smooth'})};
+ $('#istrip').onclick=e=>{const b=e.target.closest('button[data-fm]');if(!b)return;ui.fm=b.dataset.fm;ui.fdiff=false;render()};
+ $('#fq').oninput=e=>{ui.fq=e.target.value;renderInvList()};
+ $('#ilist').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='fclr'){ui.fq='';ui.fm='';ui.fdiff=false;render();return}
+  if(b.dataset.fed){ui.fedit=b.dataset.fed;render();$('#ifcard').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(b.dataset.frel){const o=findInv(b.dataset.frel);if(!o)return;snap();const keys=new Set(['inv:'+o.y]);o.v.txId=null;syncTx(+o.y,o.v,keys);commit([...keys]);toast('Entrata creata in '+MESI[o.v.m],doUndo);return}
+  if(b.dataset.fsync){const o=findInv(b.dataset.fsync);if(!o)return;snap();const keys=new Set(['inv:'+o.y]);syncTx(+o.y,o.v,keys);commit([...keys]);toast('Entrata allineata alla fattura n° '+o.v.n,doUndo);return}
+  if(b.dataset.fdel){const o=findInv(b.dataset.fdel);if(!o)return;snap();const keys=new Set(['inv:'+o.y]);S.inv[o.y].splice(o.i,1);const t=o.v.txId&&findTx(o.v.txId);if(t){S.years[t.y].splice(t.i,1);keys.add(String(t.y))}if(ui.fedit===o.v.id)ui.fedit=null;commit([...keys]);toast(`Fattura n° ${o.v.n} eliminata${t?' con la sua entrata':''}`,doUndo)}
+ };
+ renderInvList();
+}
+function fillInvLists(){
+ const iv=allInv(),u=k=>{const m=new Map();for(const v of iv){const x=norm(v[k]);if(x&&!m.has(low(x)))m.set(low(x),x)}return m};
+ const sv=u('serv');for(const s of SERV_DEF)if(!sv.has(low(s)))sv.set(low(s),s);const py=u('pay');for(const p of PAYS)if(!py.has(low(p)))py.set(low(p),p);
+ const op=m=>[...m.values()].map(c=>`<option value="${esc(c)}">`).join('');
+ $('#dl-cli').innerHTML=op(u('client'));$('#dl-serv').innerHTML=op(sv);$('#dl-pay').innerHTML=op(py);
+}
+/* import del foglio fatture Excel */
+let xlsxLib=null;
+function loadXlsx(){
+ if(xlsxLib)return xlsxLib;
+ xlsxLib=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>window.XLSX?ok(window.XLSX):ko(new Error('xlsx'));sc.onerror=()=>{xlsxLib=null;ko(new Error('xlsx'))};document.head.appendChild(sc)});
+ return xlsxLib;
+}
+function parseInvBook(XL,wb){
+ const out=[];let noN=0,sheets=0;const yrs=new Map();
+ for(const name of wb.SheetNames){
+  const rows=XL.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null});
+  const hi=rows.findIndex(r=>r&&r.some(c=>typeof c==='string'&&/fattura/i.test(c))&&r.some(c=>typeof c==='string'&&/importo|totale/i.test(c)));if(hi<0)continue;
+  const h=rows[hi].map(low),fi=re=>h.findIndex(x=>re.test(x));
+  const C={n:fi(/fattura|^n[°º.]?$|numero/),c:fi(/client/),dt:fi(/data/),a:fi(/importo|totale|prezzo/),s:fi(/serviz|prodott|descr/),no:fi(/note|pagament/)};
+  if(C.n<0||C.a<0)continue;
+  const sm=monthIdx(norm(name).split(' ')[0]);let got=0;
+  for(const r of rows.slice(hi+1)){if(!r)continue;
+   const a=typeof r[C.a]==='number'?r[C.a]:parseAmt(r[C.a]);if(!(a>0))continue;
+   const nv=r[C.n],ns=norm(nv);const n=typeof nv==='number'?nv:/^\d+$/.test(ns)?+ns:ns;
+   if(n===''||n==null){noN++;continue}
+   let y=NaN,m=-1,d=null;const dv=C.dt>=0?r[C.dt]:null;
+   if(typeof dv==='number'){const p=XL.SSF.parse_date_code(dv);if(p){y=p.y;m=p.m-1;d=p.d}}
+   else if(dv){const p=parseDate(dv);if(p){y=p.y;m=p.m;d=p.d}}
+   if(!(m>=0&&m<=11))m=sm;if(m<0)continue;
+   out.push({y,m,d,n,client:norm(C.c>=0?r[C.c]:''),amt:Math.round(a*100)/100,serv:norm(C.s>=0?r[C.s]:''),note:norm(C.no>=0?r[C.no]:'')});got++;
+   if(y>=1990&&y<=2100)yrs.set(y,(yrs.get(y)||0)+1)}
+  if(got)sheets++;
+ }
+ const domY=[...yrs].sort((a,b)=>b[1]-a[1])[0]?.[0]||CY;
+ for(const x of out){if(!(x.y>=1990&&x.y<=2100))x.y=domY;x.pay=payOf(x.note)}
+ return {out,noN,sheets};
+}
+/* collega ogni fattura a un'entrata già registrata: stesso mese, stesso importo (lordo o netto + quota tasse), nome del cliente nella descrizione */
+function matchInv(list){
+ const rate=TX().rate/100,seen=new Set(),used=new Set();
+ for(const y in S.inv)for(const v of S.inv[y]){seen.add(y+'|'+v.n);if(v.txId)used.add(v.txId)}
+ const near=(r,g)=>{const t=+r.tax||0;return Math.abs(r.amt+t-g)<=0.6||(!t&&Math.abs(r.amt/(1-rate)-g)<=0.6)||(!t&&Math.abs(r.amt-g)<=0.01)};
+ const cand=(x,dm,any)=>(S.years[x.y]||[]).filter(r=>r.type==='in'&&Math.abs(r.m-x.m)<=dm&&!r.inv&&!used.has(r.id)&&(any||near(r,x.amt)));
+ const toks=x=>low(x.client).split(/[^a-zà-ÿ]+/).filter(t=>t.length>=3);
+ for(const x of list){const k=x.y+'|'+x.n;x.dup=seen.has(k);seen.add(k);x.tx=null}
+ const todo=list.filter(x=>!x.dup);
+ for(const dm of [0,1])for(const x of todo){if(x.tx)continue;const tk=toks(x);if(!tk.length)continue;const c=cand(x,dm).filter(r=>tk.some(t=>low(r.desc).includes(t))).sort((a,b)=>Math.abs(a.m-x.m)-Math.abs(b.m-x.m));if(c[0]){x.tx=c[0].id;used.add(c[0].id)}}
+ for(const x of todo){if(x.tx)continue;const c=cand(x,0);const p=c.find(r=>r.d&&r.d===x.d)||c[0];if(p){x.tx=p.id;used.add(p.id)}}
+ /* stesso cliente, importo diverso: collega lo stesso e segnala la differenza */
+ for(const dm of [0,1])for(const x of todo){if(x.tx)continue;const tk=toks(x);if(!tk.length)continue;const c=cand(x,dm,true).filter(r=>tk.some(t=>low(r.desc).includes(t))).sort((a,b)=>Math.abs(a.m-x.m)-Math.abs(b.m-x.m)||Math.abs(a.amt+(+a.tax||0)-x.amt)-Math.abs(b.amt+(+b.tax||0)-x.amt));if(c[0]){x.tx=c[0].id;x.diff=true;used.add(c[0].id)}}
+}
+async function importXlsx(file){
+ openSheet('Leggo il foglio fatture','<p><span class="spin"></span>Apro il file Excel…</p>');
+ let res;
+ try{const XL=await loadXlsx();const wb=XL.read(await file.arrayBuffer(),{type:'array'});res=parseInvBook(XL,wb)}
+ catch(e){openSheet('File non leggibile','<p>Non riesco ad aprire questo file Excel qui. Controlla la connessione e riprova, oppure salva il foglio come .xlsx.</p>');return}
+ if(!res.out.length){openSheet('Nessuna fattura trovata','<p>Cerco una riga di intestazione con «Fattura n°» e «Importo» (come nel tuo foglio mensile), poi le righe con il numero della fattura. In questo file non ne ho trovate.</p>');return}
+ const list=res.out;matchInv(list);
+ const nw=list.filter(x=>!x.dup),lk=nw.filter(x=>x.tx),nd=nw.filter(x=>x.diff).length,un=nw.filter(x=>!x.tx),dups=list.length-nw.length;
+ const by=new Map();for(const x of nw){const v=by.get(x.y)||{n:0,t:0};v.n++;v.t+=x.amt;by.set(x.y,v)}
+ const rad=(val,chk,txt)=>`<label style="flex-direction:row;gap:8px;color:var(--ink);font-size:15px"><input type="radio" name="icr" value="${val}"${chk?' checked':''} style="width:auto;min-height:0"> ${txt}</label>`;
+ openSheet(`${nw.length} fatture da importare`,`<p class="mut">${res.sheets} fogli letti${dups?` · ${dups} fatture già nell'app (stesso numero e anno) saltate`:''}${res.noN?` · ${res.noN} righe senza numero (totali, note) saltate`:''}.</p>
+ ${nw.length?`<div class="hb">${[...by].sort((a,b)=>a[0]-b[0]).map(([y,v])=>`<span class="n">${y}</span><span class="small mut">${v.n} fatture</span><span class="a">${eur(v.t)}</span>`).join('')}</div>
+ <p style="margin-top:16px"><span class="ok">${lk.length} collegate a entrate che hai già</span><br><span class="small mut">Stesso mese e stesso importo (lordo, o netto più quota tasse), di solito anche il nome del cliente: non le duplico.${nd?` ${nd} sono dello stesso cliente e mese ma con importo diverso: le segno, e dopo puoi allinearle.`:''}</span></p>
+ ${un.length?`<div style="margin-top:12px"><b>${un.length} senza un'entrata corrispondente</b><p class="small mut" style="margin:4px 0 8px">${eur(sum(un))} in totale. Posso creare l'entrata per ognuna (netto in Movimenti, ${String(TX().rate).replace('.',',')}% nel fondo tasse).</p>
+ <fieldset style="border:0;padding:0;margin:0;display:grid;gap:8px">${rad('y',true,'Crea le entrate mancanti')+rad('n',false,'Importa solo le fatture: le entrate le aggiungo io')}</fieldset>
+ <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>N°</th><th>Data</th><th>Cliente</th><th>Servizio</th><th class="num">Importo</th></tr></thead><tbody>${un.slice(0,40).map(x=>`<tr><td>${esc(x.n)}</td><td>${x.d?x.d+' ':''}${MESI[x.m].slice(0,3).toLowerCase()} ${x.y}</td><td>${esc(x.client)}</td><td>${esc(x.serv)}</td><td class="num">${eur(x.amt)}</td></tr>`).join('')}</tbody></table></div>${un.length>40?`<p class="small mut">…e altre ${un.length-40}.</p>`:''}</div>`:''}
+ <div class="row"><button type="button" class="pri" id="ixDo">Importa ${nw.length} fatture</button><button type="button" id="ixNo">Annulla</button></div>`:'<div class="row"><button type="button" id="ixNo">Chiudi</button></div>'}`);
+ $('#ixNo').onclick=closeSheet;
+ const go=$('#ixDo');if(!go)return;
+ go.onclick=()=>{const create=(document.querySelector('[name=icr]:checked')||{value:'y'}).value==='y';
+  snap();const keys=new Set(['settings']),imp=uid();let nl=0,nc=0;
+  for(const x of nw){const v={id:uid(),n:x.n,m:x.m,d:x.d,client:x.client,serv:x.serv,amt:x.amt,pay:x.pay,note:x.note,imp};
+   const t=x.tx&&findTx(x.tx);
+   if(t){v.txId=t.r.id;t.r.inv=v.id;v.cat=t.r.cat;v.tx=!!taxOf(t.r);keys.add(String(t.y));nl++}
+   else{v.cat=guessCat(x.serv)||'Fatture';v.tx=true;if(create){syncTx(x.y,v,keys);nc++}}
+   (S.inv[x.y]||=[]).push(v);keys.add('inv:'+x.y)}
+  (S.settings.imports||=[]).unshift({id:imp,name:file.name||'fatture.xlsx',at:Date.now(),n:nw.length,kind:'inv'});S.settings.imports=S.settings.imports.slice(0,10);
+  const ys=[...by.keys()];ui.year=ys.length===1?ys[0]:null;ui.fm='';ui.fq='';ui.fedit=null;saveUi();
+  closeSheet();commit([...keys],false);if(location.hash!=='#fatture')location.hash='#fatture';else render();
+  toast(`${nw.length} fatture importate · ${nl} collegate${nc?' · '+nc+' entrate create':''}`,doUndo)};
+}
+
 /* ---------- render ---------- */
 function updateLists(){
  $('#dl-cat').innerHTML=catList().map(c=>`<option value="${esc(c)}">`).join('');
  $('#dl-macro').innerHTML=macroList().map(c=>`<option value="${esc(c)}">`).join('');
  const ds=new Map();for(const r of allRows()){const d=norm(r.desc);if(d)ds.set(low(d),d)}
+ fillInvLists();
  $('#dl-desc').innerHTML=[...ds.values()].slice(-400).map(c=>`<option value="${esc(c)}">`).join('');
 }
 function render(){
@@ -847,9 +1031,9 @@ function render(){
  $('#hero').innerHTML=tab==='panoramica'&&allRows().length?(ui.year==='all'?heroAll():heroYear(ui.year)):'';
  const main=$('#main');main.onclick=null;
  const mainNew=main.cloneNode(false);main.replaceWith(mainNew);
- const V={panoramica:vPanoramica,movimenti:vMovimenti,budget:vBudget,tasse:vTasse,ricorrenti:vRicorrenti,categorie:vCategorie,dati:vDati};
+ const V={panoramica:vPanoramica,movimenti:vMovimenti,fatture:vFatture,tasse:vTasse,ricorrenti:vRicorrenti,categorie:vCategorie,dati:vDati};
  mainNew.innerHTML=V[tab]();
- ({movimenti:setupForm,budget:setupBudget,tasse:setupTasse,ricorrenti:setupRicorrenti,categorie:setupCategorie,dati:setupDati})[tab]?.();
+ ({movimenti:setupForm,fatture:setupFatture,tasse:setupTasse,ricorrenti:setupRicorrenti,categorie:setupCategorie,dati:setupDati})[tab]?.();
  mainNew.addEventListener('click',goClick);
  updateLists();
 }
@@ -860,7 +1044,7 @@ function goClick(e){
 }
 document.querySelector('header').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.y){ui.year=b.dataset.y==='all'?'all':+b.dataset.y;ui.bm=null;ui.limit=300;saveUi();render();return}
+ if(b.dataset.y){ui.year=b.dataset.y==='all'?'all':+b.dataset.y;ui.fm='';ui.fedit=null;ui.limit=300;saveUi();render();return}
  if(b.dataset.m!=null){ui.f={m:b.dataset.m,cat:'',macro:'',type:'',q:''};saveUi();location.hash='#movimenti';return}
 });
 function route(){const h=location.hash.slice(1);tab=TABS.includes(h)?h:'panoramica';ui.edit=null;render();}
