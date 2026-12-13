@@ -175,6 +175,19 @@ main a>button:not(.pri){color:var(--ink)}
 .chk input{width:20px;height:20px;min-height:0;accent-color:var(--ink)}
 .sdc{font-weight:700;padding:1px 8px;border-radius:8px}.sdc.pos{background:#edf9f1;color:#137a40}.sdc.neg{background:#fff1f1;color:#c4262c}.sdc.even{background:#fff4e6;color:#b35f00}
 .due{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+button,input,select,textarea{font:inherit}
+.alog{display:flex;flex-direction:column;gap:12px;margin:16px 0 12px;max-height:min(62vh,640px);min-height:200px;overflow:auto;padding:4px 2px}
+.amsg{max-width:min(760px,92%);padding:12px 16px;border-radius:18px;line-height:1.5;font-size:15px}
+.amsg.u{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:6px}
+.amsg.a{align-self:flex-start;background:var(--soft);border-bottom-left-radius:6px}
+.amsg p{margin:0 0 8px}.amsg p:last-child{margin-bottom:0}.amsg ul{margin:4px 0 8px;padding-inline-start:20px}.amsg .mdh{font-weight:700;margin-top:6px}
+.mdt{font-size:14px;margin:6px 0 10px;background:#fff;border-radius:10px}.mdt th,.mdt td{padding:6px 8px}
+.aprop{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:10px;padding:10px 12px;border-radius:14px;background:#fff;border:2px solid var(--acc)}
+.aprop.done{border-color:var(--pos)}.aprop.no,.aprop.expired{border-color:var(--line);opacity:.7}
+.asug{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.aform{display:flex;gap:8px;align-items:flex-end}
+.aform textarea{flex:1;min-height:48px;max-height:180px;resize:vertical;padding:12px 14px;border-radius:16px;border:1px solid var(--line);font-size:16px;color:var(--ink)}
+.aform textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -182,7 +195,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 <header class="wrap">
   <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>Bilancio personale</h1><small>Spese, entrate e fatture</small></div><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,.xlsx,.xls,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
   <div class="navrow">
-   <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#panoramica">Panoramica</a><a href="#movimenti">Movimenti</a><a href="#fatture">Fatture</a><a href="#tasse">Fondo tasse</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
+   <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#panoramica">Panoramica</a><a href="#assistente">Assistente</a><a href="#movimenti">Movimenti</a><a href="#fatture">Fatture</a><a href="#tasse">Fondo tasse</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
    <div id="years" class="scroll chips" aria-label="Anno"></div>
   </div>
   <div id="hero"></div>
@@ -197,7 +210,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const MACRO_DEF=['PRIMARI','DISCREZIONALI','DUREVOLI'];
 const PAL=['#0d0d0d','#ffbf00','#9a9a96','#ffdf80','#4a4a48','#d4d4d0','#ffefbf'];
-const TABS=['panoramica','movimenti','fatture','tasse','ricorrenti','categorie','dati'];
+const TABS=['panoramica','assistente','movimenti','fatture','tasse','ricorrenti','categorie','dati'];
 const LS='mlfin.v1',LSU='mlfin.ui';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -274,11 +287,11 @@ function applyRemote(qs){
  const ns={years:{...years,...keep},inv:{...inv,...keepI},settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null}};
  if(JSON.stringify(ns)===JSON.stringify(S)){if(!dirty.size)status('Sincronizzato tra dispositivi');return}
  S=ns;saveLocal();if(!dirty.size)status('Sincronizzato tra dispositivi');
- const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('#main').contains(a)){pendingRender=true;return}
+ const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&$('#main').contains(a)){pendingRender=true;return}
  render();
 }
 let pendingRender=false;
-document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(()=>{const a=document.activeElement;if(pendingRender&&!(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'))){pendingRender=false;render()}},50)});
+document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(()=>{const a=document.activeElement;if(pendingRender&&!(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA'))){pendingRender=false;render()}},50)});
 async function initSync(){
  try{
   if(!window.claude||typeof window.claude.use!=='function')return;
@@ -1057,6 +1070,120 @@ async function importXlsx(file){
   toast(`${nw.length} fatture importate · ${nl} collegate${nc?' · '+nc+' entrate create':''}`,doUndo)};
 }
 
+/* assistente */
+let chat=[],chatBusy=false,chatCtl=null,props=new Map();
+try{const c=JSON.parse(localStorage.getItem('mlfin.chat'));if(Array.isArray(c))chat=c.filter(m=>m&&m.role&&typeof m.content==='string').slice(-30)}catch(e){}
+const saveChat=()=>{try{localStorage.setItem('mlfin.chat',JSON.stringify(chat.slice(-30).map(m=>({role:m.role,content:m.content,props:(m.props||[]).map(p=>({id:p.id,label:p.label,state:p.state==='pending'?'expired':p.state}))}))))}catch(e){}};
+const SUGG=['Fammi un\'analisi del 2026','Dove posso risparmiare?','Il 25% per le tasse è stato giusto?','Confronta 2025 e 2026','Quali clienti mi hanno portato di più?','Quali spese ricorrenti ho?'];
+function mdLite(t){
+ const lines=esc(t).split('\n');let h='',list=false,tbl=[];
+ const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/`([^`]+)`/g,'<b>$1</b>');
+ const flushT=()=>{if(!tbl.length)return;const rows=tbl.filter(r=>!/^\|?\s*:?-{2,}/.test(r)).map(r=>r.replace(/^\||\|$/g,'').split('|').map(c=>inl(c.trim())));h+=`<div class="scroll"><table class="mdt"><thead><tr>${rows[0].map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;tbl=[]};
+ for(const l of lines){
+  if(/^\s*\|.*\|\s*$/.test(l)){if(list){h+='</ul>';list=false}tbl.push(l.trim());continue}flushT();
+  const li=l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/);
+  if(li){if(!list){h+='<ul>';list=true}h+=`<li>${inl(li[1])}</li>`;continue}
+  if(list){h+='</ul>';list=false}
+  const hd=l.match(/^\s*#{1,4}\s+(.*)$/);if(hd){h+=`<p class="mdh">${inl(hd[1])}</p>`;continue}
+  if(!l.trim()){continue}
+  h+=`<p>${inl(l)}</p>`;
+ }
+ flushT();if(list)h+='</ul>';return h;
+}
+function ctxData(){
+ const r2=v=>Math.round(v*100)/100,out={oggi:`${now.getDate()} ${MESI[CM]} ${CY}`,anno_selezionato:ui.year,percentuale_tasse:TX().rate,categoria_pagamenti_tasse:TX().payCat,anni:{}};
+ for(const y of yearsWithData()){const rs=rowsOf(y),o=outs(rs),inc=rs.filter(r=>r.type==='in');
+  const mo=MESI.map((m,k)=>({mese:m.slice(0,3),uscite:r2(sum(o.filter(r=>r.m===k))),entrate_nette:r2(sum(inc.filter(r=>r.m===k))),tasse_accantonate:r2(inc.filter(r=>r.m===k).reduce((a,r)=>a+taxOf(r),0))})).filter(x=>x.uscite||x.entrate_nette);
+  out.anni[y]={movimenti:rs.length,uscite:r2(sum(o)),entrate_nette:r2(sum(inc)),tasse_accantonate:r2(inc.reduce((a,r)=>a+taxOf(r),0)),tasse_pagate_f24:r2(sum(rs.filter(isTaxPay))),mesi:mo,
+   uscite_per_categoria:group(o,r=>norm(r.cat)||'Senza categoria').slice(0,15).map(([c,v])=>[c,r2(v)]),uscite_per_macro:group(o,r=>norm(r.macro)||'Non classificate').map(([c,v])=>[c,r2(v)]),entrate_per_categoria:group(inc,r=>norm(r.cat)||'Senza categoria').map(([c,v])=>[c,r2(v)])}}
+ const iv=allInv();if(iv.length){const by={};for(const v of iv){const b=by[v.y]||={n:0,lordo:0};b.n++;b.lordo=r2(b.lordo+v.amt)}out.fatture=by}
+ const T=taxYears();out.confronto_tasse=T.ys.map(y=>({anno:y,messo_da_parte:r2(T.acc.get(y)||0),pagate_per_anno:r2(T.paid.get(y)||0),dovute_commercialista:+T.due[y]||null,parti:T.parts.get(y)||{}}));
+ out.fondo_tasse_adesso=r2(taxFund(CY).now);
+ out.ricorrenti=S.settings.recurring.map(r=>({desc:r.desc,cat:r.cat,importo:r.amt}));
+ return out;
+}
+const AS_SYS=`Sei l'assistente finanziario personale dentro l'app "Bilancio personale" di un personal trainer / coach con partita IVA (attività ML LAB, regime con circa il 25% da accantonare per tasse e INPS). Rispondi in italiano, in modo chiaro, concreto e breve; usa elenchi puntati e tabelle Markdown quando aiutano; importi in euro con la virgola (es. 1.234,50 €).
+Come sono fatti i dati:
+- Movimenti: uscite (type out) ed entrate (type in). Le entrate da lavoro sono registrate AL NETTO: il campo quota_tasse è il 25% del lordo messo da parte nel fondo tasse (lordo = importo + quota_tasse).
+- Le uscite nella categoria dei pagamenti tasse sono F24 pagati dal fondo e non contano come spese del mese.
+- Fatture: numerate per anno, importo lordo, collegate a un'entrata.
+- Le tasse di un anno si pagano con 1° acconto (giugno), 2° acconto (novembre) e saldo a giugno dell'anno dopo.
+Hai strumenti per leggere i dettagli (usali invece di inventare numeri) e strumenti per proporre modifiche. Le modifiche NON vengono applicate subito: l'utente vede una scheda e preme Conferma. Proponi modifiche solo se l'utente le chiede o se gliele suggerisci e lui accetta; dopo averle proposte, digli di confermarle nella chat. Per modificare o eliminare usa gli id presi da cerca_movimenti.
+Non dare consulenza fiscale vincolante: per scelte fiscali suggerisci di verificare con il commercialista.`;
+function txOut(r){return {id:r.id,anno:r.y,mese:r.m+1,giorno:r.d,tipo:r.type==='in'?'entrata':'uscita',categoria:r.cat,macro:r.macro||undefined,descrizione:r.desc,importo:r.amt,quota_tasse:taxOf(r)||undefined,fattura:r.inv?true:undefined}}
+function propose(label,apply){const id=uid();const p={id,label,apply,state:'pending'};props.set(id,p);const last=chat[chat.length-1];if(last&&last.role==='assistant')(last.props||=[]).push(p);renderChat();return {proposta:id,riepilogo:label,stato:"In attesa: l'utente deve premere Conferma nella chat."}}
+const cmF=(k,v)=>{v=norm(v);return canonMap().get(k+low(v))||v};
+const AS_TOOLS=[
+ {name:'cerca_movimenti',description:'Cerca movimenti (uscite ed entrate) con filtri. Restituisce al massimo "limite" righe (default 60) ordinate per importo decrescente, più il totale.',inputSchema:{type:'object',properties:{anno:{type:'integer'},mese:{type:'integer',description:'1-12'},tipo:{type:'string',enum:['uscita','entrata']},categoria:{type:'string'},testo:{type:'string',description:'cerca nella descrizione, categoria o macro'},min_importo:{type:'number'},limite:{type:'integer'}}},
+  execute(i){let rs=i.anno?rowsOf(i.anno):allRows();if(i.mese)rs=rs.filter(r=>r.m===i.mese-1);if(i.tipo)rs=rs.filter(r=>(r.type==='in'?'entrata':'uscita')===i.tipo);if(i.categoria)rs=rs.filter(r=>low(r.cat)===low(i.categoria));if(i.testo){const q=low(i.testo);rs=rs.filter(r=>low(r.desc+' '+r.cat+' '+r.macro).includes(q))}if(i.min_importo)rs=rs.filter(r=>r.amt>=i.min_importo);
+   const tot=Math.round(sum(rs)*100)/100;rs=rs.sort((a,b)=>b.amt-a.amt).slice(0,Math.min(i.limite||60,150));return {trovati:rs.length,totale_importi:tot,righe:rs.map(txOut)}}},
+ {name:'cerca_fatture',description:'Elenco delle fatture, filtrabile per anno, mese (1-12) e cliente.',inputSchema:{type:'object',properties:{anno:{type:'integer'},mese:{type:'integer'},cliente:{type:'string'},limite:{type:'integer'}}},
+  execute(i){let v=allInv();if(i.anno)v=v.filter(x=>x.y===+i.anno);if(i.mese)v=v.filter(x=>x.m===i.mese-1);if(i.cliente){const q=low(i.cliente);v=v.filter(x=>low(x.client).includes(q))}const tot=sum(v);return {trovate:v.length,totale_lordo:Math.round(tot*100)/100,fatture:v.slice(0,Math.min(i.limite||80,150)).map(x=>({id:x.id,anno:x.y,numero:x.n,mese:x.m+1,giorno:x.d,cliente:x.client,servizio:x.serv,importo_lordo:x.amt,pagamento:x.pay,note:x.note||undefined}))}}},
+ {name:'proponi_nuovo_movimento',description:"Propone di aggiungere un movimento. Per un'entrata da lavoro con quota_tasse=true l'importo è il LORDO e l'app mette da parte la percentuale tasse.",inputSchema:{type:'object',required:['anno','mese','tipo','categoria','importo'],properties:{anno:{type:'integer'},mese:{type:'integer'},giorno:{type:'integer'},tipo:{type:'string',enum:['uscita','entrata']},categoria:{type:'string'},macro:{type:'string'},descrizione:{type:'string'},importo:{type:'number'},quota_tasse:{type:'boolean'}}},
+  execute(i){const a=+i.importo,y=+i.anno,m=+i.mese-1;if(!(a>0)||!(y>=2000&&y<=2100)||!(m>=0&&m<=11))throw new Error('dati non validi');
+   const r={id:uid(),m,d:i.giorno>=1&&i.giorno<=31?+i.giorno:null,type:i.tipo==='entrata'?'in':'out',macro:cmF('macro',i.macro||''),cat:cmF('cat',i.categoria)||'Senza categoria',desc:norm(i.descrizione),amt:Math.round(a*100)/100};
+   if(r.type==='in'&&i.quota_tasse){const t=Math.round(a*TX().rate)/100;r.tax=t;r.amt=Math.round((a-t)*100)/100}
+   return propose(`Aggiungi ${r.type==='in'?'entrata':'uscita'} ${eur(a)} · ${r.cat}${r.desc?' · '+r.desc:''} · ${MESI[m]} ${y}${r.tax?' (25% al fondo tasse)':''}`,()=>{(S.years[y]||=[]).push(r);return [y]})}},
+ {name:'proponi_modifica_movimenti',description:'Propone di modificare uno o più movimenti esistenti (stessa modifica per tutti), per id. Campi modificabili: categoria, macro, descrizione, importo, mese, giorno, tipo.',inputSchema:{type:'object',required:['ids','modifiche'],properties:{ids:{type:'array',items:{type:'string'}},modifiche:{type:'object',properties:{categoria:{type:'string'},macro:{type:'string'},descrizione:{type:'string'},importo:{type:'number'},mese:{type:'integer'},giorno:{type:'integer'},tipo:{type:'string',enum:['uscita','entrata']}}},motivo:{type:'string'}}},
+  execute(i){const found=(i.ids||[]).map(findTx).filter(Boolean);if(!found.length)throw new Error('nessun movimento con questi id');const c=i.modifiche||{};
+   const what=Object.entries(c).map(([k,v])=>`${k}: ${v}`).join(', ');
+   return propose(`Modifica ${found.length} moviment${found.length===1?'o':'i'} (${what})${i.motivo?' · '+i.motivo:''}`,()=>{const keys=new Set();for(const id of i.ids){const o=findTx(id);if(!o)continue;const r=o.r;
+    if(c.categoria)r.cat=cmF('cat',c.categoria);if(c.macro!=null)r.macro=cmF('macro',c.macro);if(c.descrizione!=null)r.desc=norm(c.descrizione);if(+c.importo>0)r.amt=Math.round(c.importo*100)/100;if(c.mese>=1&&c.mese<=12)r.m=c.mese-1;if(c.giorno>=1&&c.giorno<=31)r.d=+c.giorno;if(c.tipo)r.type=c.tipo==='entrata'?'in':'out';keys.add(o.y)}return [...keys]})}},
+ {name:'proponi_elimina_movimenti',description:'Propone di eliminare movimenti per id (ad esempio doppioni).',inputSchema:{type:'object',required:['ids'],properties:{ids:{type:'array',items:{type:'string'}},motivo:{type:'string'}}},
+  execute(i){const found=(i.ids||[]).map(findTx).filter(Boolean);if(!found.length)throw new Error('nessun movimento con questi id');const tot=found.reduce((a,o)=>a+o.r.amt,0);
+   return propose(`Elimina ${found.length} moviment${found.length===1?'o':'i'} (${eur(tot)})${i.motivo?' · '+i.motivo:''}: ${found.slice(0,4).map(o=>o.r.desc||o.r.cat).join(', ')}${found.length>4?'…':''}`,()=>{const ids=new Set(i.ids),keys=new Set();for(const y in S.years){const n=S.years[y].length;S.years[y]=S.years[y].filter(r=>!ids.has(r.id));if(S.years[y].length!==n)keys.add(y)}return [...keys]})}},
+ {name:'proponi_nuova_fattura',description:"Propone una nuova fattura (importo lordo). Crea anche l'entrata collegata con il 25% nel fondo tasse. Il numero, se omesso, è il successivo dell'anno.",inputSchema:{type:'object',required:['anno','mese','cliente','importo'],properties:{anno:{type:'integer'},mese:{type:'integer'},giorno:{type:'integer'},numero:{type:'integer'},cliente:{type:'string'},servizio:{type:'string'},importo:{type:'number'},pagamento:{type:'string'},note:{type:'string'}}},
+  execute(i){const y=+i.anno,m=+i.mese-1,a=+i.importo;if(!(a>0)||!(y>=2000&&y<=2100)||!(m>=0&&m<=11))throw new Error('dati non validi');const n=+i.numero||nextN(y);if(invOf(y).some(v=>String(v.n)===String(n)))throw new Error(`la fattura n° ${n} del ${y} esiste già`);
+   return propose(`Nuova fattura n° ${n} del ${y} · ${norm(i.cliente)} · ${norm(i.servizio)||'servizio'} · ${eur(a)} lordi`,()=>{const v={id:uid(),n,m,d:i.giorno>=1&&i.giorno<=31?+i.giorno:null,client:norm(i.cliente),serv:norm(i.servizio),amt:Math.round(a*100)/100,pay:norm(i.pagamento),note:norm(i.note),tx:true};v.cat=guessCat(v.serv)||'Fatture';(S.inv[y]||=[]).push(v);const keys=new Set(['inv:'+y]);syncTx(y,v,keys);return [...keys]})}},
+ {name:'proponi_pagamento_f24',description:"Propone di registrare un pagamento F24 dal fondo tasse. parte: saldo (dell'anno prima, a giugno), acc1 (1° acconto, giugno), acc2 (2° acconto, novembre), altro.",inputSchema:{type:'object',required:['anno','mese','importo','parte'],properties:{anno:{type:'integer',description:'anno del pagamento'},mese:{type:'integer'},importo:{type:'number'},parte:{type:'string',enum:['saldo','acc1','acc2','altro']},anno_riferimento:{type:'integer'}}},
+  execute(i){const y=+i.anno,m=+i.mese-1,a=+i.importo;if(!(a>0)||!(m>=0&&m<=11))throw new Error('dati non validi');const ty=+i.anno_riferimento||(i.parte==='saldo'?y-1:y);
+   return propose(`Registra F24 ${TK[i.parte]||''} ${ty}: ${eur(a)} pagato a ${MESI[m].toLowerCase()} ${y}`,()=>{(S.years[y]||=[]).push({id:uid(),m,d:null,type:'out',macro:'PRIMARI',cat:TX().payCat,desc:`F24 ${i.parte==='altro'?'':TK[i.parte]+' '}${ty}`,amt:Math.round(a*100)/100,ty,tk:i.parte});return [y]})}}
+];
+function vAssistente(){
+ return `<section class="card achat"><div class="ch"><h2>Assistente</h2><span class="row" style="margin:0"><button type="button" class="sm" id="anew">Nuova chat</button></span></div>
+ <p class="small mut" style="margin:6px 0 0">Fai domande sui tuoi conti o chiedi di sistemare qualcosa. Usa Claude con i dati di questa app; le modifiche le propone e si applicano solo quando premi «Conferma».</p>
+ <div id="alog" class="alog" aria-live="polite"></div>
+ <div id="asug" class="asug"></div>
+ <form id="af" class="aform" autocomplete="off"><textarea id="ain" rows="2" placeholder="Es. quanto ho speso per lo studio quest'anno?" aria-label="Messaggio"></textarea><button class="pri" id="asend">Invia</button><button type="button" id="astop" hidden>Ferma</button></form></section>`;
+}
+function renderChat(){
+ const el=$('#alog');if(!el)return;
+ if(!chat.length)el.innerHTML='<div class="amsg a"><p>Ciao! Posso analizzare entrate, uscite, fatture e fondo tasse, trovare doppioni o spese da tagliare, e aggiungere o correggere movimenti per te. Cosa vuoi sapere?</p></div>';
+ else el.innerHTML=chat.map((m,i)=>m.role==='user'?`<div class="amsg u">${esc(m.content).replace(/\n/g,'<br>')}</div>`:`<div class="amsg a">${m.content?mdLite(m.content):(chatBusy&&i===chat.length-1?`<p class="mut"><span class="spin"></span>${esc(m.status||'Sto guardando i tuoi dati…')}</p>`:'')}${(m.props||[]).map(p=>`<div class="aprop ${p.state}"><span>${esc(p.label)}</span>${p.state==='pending'?`<span class="row" style="margin:0"><button type="button" class="sm pri" data-pok="${esc(p.id)}">Conferma</button><button type="button" class="sm" data-pno="${esc(p.id)}">Annulla</button></span>`:`<b class="small">${p.state==='done'?'Fatto':p.state==='no'?'Annullata':'Non più valida'}</b>`}</div>`).join('')}</div>`).join('');
+ el.scrollTop=el.scrollHeight;
+ const sg=$('#asug');if(sg)sg.innerHTML=chat.length?'':SUGG.map(s=>`<button type="button" class="sm" data-sug="${esc(s)}">${esc(s)}</button>`).join('');
+ const st=$('#astop'),sd=$('#asend');if(st){st.hidden=!chatBusy;sd.disabled=chatBusy}
+}
+async function askAssistant(text){
+ text=norm(text);if(!text||chatBusy)return;
+ let sample=null;try{sample=window.claude&&await window.claude.use('sample')}catch(e){}
+ if(!sample){chat.push({role:'user',content:text},{role:'assistant',content:"L'assistente funziona solo aprendo l'app su claude.ai (o dall'app desktop di Claude)."});renderChat();return}
+ chat.push({role:'user',content:text});const ans={role:'assistant',content:'',props:[]};chat.push(ans);chatBusy=true;renderChat();
+ const hist=chat.slice(0,-1).filter(m=>m.content).slice(-12).map(m=>({role:m.role,content:m.content}));
+ while(hist.length&&hist[0].role!=='user')hist.shift();
+ hist[hist.length-1]={role:'user',content:`${AS_SYS}\n\nRiepilogo aggiornato dei dati (JSON):\n${JSON.stringify(ctxData())}\n\nMessaggio dell'utente:\n${text}`};
+ chatCtl=new AbortController();const ctl=chatCtl;
+ const tools=AS_TOOLS.map(t=>({...t,execute:async inp=>{ans.status=t.name.startsWith('proponi')?'Preparo la modifica…':'Cerco nei tuoi dati…';if(!ans.content)renderChat();return t.execute(inp||{})}}));
+ try{const res=await sample(hist,{tools,modelTier:'default',cache:false,signal:ctl.signal,onText:({text})=>{ans.content=text;renderChat()}});ans.content=res.text||ans.content||'(nessuna risposta)';if(res.truncated)ans.content+='\n\n*(risposta interrotta: chiedimi di continuare)*'}
+ catch(e){if(e&&e.code==='cancelled'||ctl.signal.aborted){ans.content=(ans.content||'')+'\n\n*(fermato)*'}else{const msg={not_granted:'Non hai consentito a questa app di usare Claude.',rate_limited:'Troppe richieste in poco tempo: riprova tra qualche minuto.',sampling_disabled:'Claude non è disponibile per questo account.',session_expired:'Accedi di nuovo a Claude e riprova.'}[e&&e.code];ans.content=(e&&e.text?e.text+'\n\n':'')+(msg||'Qualcosa è andato storto: riprova tra poco.')}}
+ chatBusy=false;chatCtl=null;saveChat();renderChat();
+}
+function setupAssistente(){
+ renderChat();
+ const f=$('#af'),inp=$('#ain');
+ f.onsubmit=e=>{e.preventDefault();const t=inp.value;inp.value='';askAssistant(t)};
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});
+ $('#astop').onclick=()=>chatCtl&&chatCtl.abort();
+ $('#anew').onclick=()=>{if(chatBusy)chatCtl&&chatCtl.abort();chat=[];props.clear();saveChat();renderChat();inp.focus()};
+ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sug){askAssistant(b.dataset.sug);return}
+  const id=b.dataset.pok||b.dataset.pno;if(!id)return;const p=props.get(id);if(!p||p.state!=='pending'){toast('Questa proposta non è più valida: chiedi di nuovo');return}
+  if(b.dataset.pno){p.state='no';saveChat();renderChat();return}
+  try{snap();const keys=p.apply();p.state='done';commit(keys,false);saveChat();renderChat();updateLists();toast('Modifica applicata',doUndo)}catch(err){p.state='expired';renderChat();toast('Non sono riuscito ad applicarla: chiedi di nuovo')}
+ });
+ if(!chatBusy)inp.focus({preventScroll:true});
+}
+
 /* ---------- render ---------- */
 function updateLists(){
  $('#dl-cat').innerHTML=catList().map(c=>`<option value="${esc(c)}">`).join('');
@@ -1073,9 +1200,9 @@ function render(){
  $('#hero').innerHTML=tab==='panoramica'&&allRows().length?(ui.year==='all'?heroAll():heroYear(ui.year)):'';
  const main=$('#main');main.onclick=null;
  const mainNew=main.cloneNode(false);main.replaceWith(mainNew);
- const V={panoramica:vPanoramica,movimenti:vMovimenti,fatture:vFatture,tasse:vTasse,ricorrenti:vRicorrenti,categorie:vCategorie,dati:vDati};
+ const V={panoramica:vPanoramica,assistente:vAssistente,movimenti:vMovimenti,fatture:vFatture,tasse:vTasse,ricorrenti:vRicorrenti,categorie:vCategorie,dati:vDati};
  mainNew.innerHTML=V[tab]();
- ({movimenti:setupForm,fatture:setupFatture,tasse:setupTasse,ricorrenti:setupRicorrenti,categorie:setupCategorie,dati:setupDati})[tab]?.();
+ ({assistente:setupAssistente,movimenti:setupForm,fatture:setupFatture,tasse:setupTasse,ricorrenti:setupRicorrenti,categorie:setupCategorie,dati:setupDati})[tab]?.();
  mainNew.addEventListener('click',goClick);
  updateLists();
 }
