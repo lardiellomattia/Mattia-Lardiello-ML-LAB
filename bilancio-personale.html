@@ -147,16 +147,26 @@ main a>button:not(.pri){color:var(--ink)}
 .rv tr.off td:not(:first-child){opacity:.45}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid var(--accS);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-inline-end:8px}
 @keyframes sp{to{transform:rotate(360deg)}}
-.mstrip{display:grid;grid-template-columns:repeat(13,minmax(84px,1fr));gap:8px;margin-top:14px;padding-bottom:4px}
+.mstrip{display:grid;grid-template-columns:repeat(13,minmax(96px,1fr));gap:8px;margin-top:14px;padding-bottom:4px}
 .mc{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:start;padding:12px;border-radius:16px;min-height:0;height:auto;border:1px solid var(--line);background:#fff;font-weight:500}
 .mc .mn{font-size:13px;color:var(--mut);font-weight:600}
 .mc b{font-size:15px;white-space:nowrap}
-.mc small{font-size:12px;color:var(--mut);white-space:nowrap}
+.mc small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc .mb{height:6px;background:var(--soft);border-radius:3px;overflow:hidden}.mc .mb i{display:block;height:100%;background:var(--acc)}
 .mc.now{border-color:var(--ink)}
 .mc.fut{opacity:.45}
 .mc.on{background:var(--acc);border-color:var(--acc)}.mc.on .mn,.mc.on small{color:var(--ink)}.mc.on .mb{background:#ffffff80}.mc.on .mb i{background:var(--ink)}
 .mc.all{background:var(--soft)}.mc.all.on{background:var(--ink);color:#fff;border-color:var(--ink)}.mc.all.on .mn,.mc.all.on small{color:#fff}
+:root{--neg:#e5484d;--pos:#1f9d55;--even:#ff8a00}
+.mc.neg{box-shadow:inset 0 0 0 2px var(--neg);background:#fff1f1}.mc.neg .sd{color:#c4262c;font-weight:700}
+.mc.pos{box-shadow:inset 0 0 0 2px var(--pos);background:#edf9f1}.mc.pos .sd{color:#137a40;font-weight:700}
+.mc.even{box-shadow:inset 0 0 0 2px var(--even);background:#fff4e6}.mc.even .sd{color:#b35f00;font-weight:700}
+.mc.on.neg,.mc.on.pos,.mc.on.even{background:var(--acc);box-shadow:inset 0 0 0 3px var(--c2,#000)}
+.mc.on.neg{--c2:var(--neg)}.mc.on.pos{--c2:var(--pos)}.mc.on.even{--c2:var(--even)}
+.mc.all.on .sd{color:#fff}
+.mc.neg .mn::after,.mc.pos .mn::after,.mc.even .mn::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-start:6px;vertical-align:1px}
+.mc.neg .mn::after{background:var(--neg)}.mc.pos .mn::after{background:var(--pos)}.mc.even .mn::after{background:var(--even)}
+.kpi.sdk.neg{border-color:var(--neg);background:#fff1f1}.kpi.sdk.neg b{color:#c4262c}.kpi.sdk.pos{border-color:var(--pos);background:#edf9f1}.kpi.sdk.pos b{color:#137a40}.kpi.sdk.even{border-color:var(--even);background:#fff4e6}.kpi.sdk.even b{color:#b35f00}
 .mdet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:14px}
 .mdet .kpi b{font-size:24px}
 .mtop{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:6px}.mtop em{font-style:normal;font-weight:600;white-space:nowrap}
@@ -361,21 +371,24 @@ function filtered(){
  const f=ui.f,q=low(f.q);
  return selRows().filter(r=>(f.m===''||r.m===+f.m)&&(!f.cat||(norm(r.cat)||'Senza categoria')===f.cat)&&(!f.macro||(norm(r.macro)||'Non classificate')===f.macro)&&(!f.type||(r.type||'out')===f.type)&&(!q||low(r.desc+' '+r.cat+' '+r.macro).includes(q)))
 }
+const stato=(o,i)=>{if(!o&&!i)return '';const d=i-o;return Math.abs(d)<=Math.max(5,Math.max(o,i)*0.02)?'even':d>0?'pos':'neg'};
+const sdLine=(o,i)=>{if(!o&&!i)return '<small>&nbsp;</small>';const d=i-o;return `<small class="sd" title="Saldo del mese">${stato(o,i)==='even'?'in pari':(d>0?'+':'−')+eur0(Math.abs(d))}</small>`};
 const nMov=n=>n+(n===1?' movimento':' movimenti');
 function renderStrip(){
  const el=$('#mstrip');if(!el)return;
  if(ui.year==='all'){el.hidden=true;return}el.hidden=false;
  const Y=ui.year,rs=rowsOf(Y),o=Array(12).fill(0),i=Array(12).fill(0);
  for(const r of rs)(r.type==='in'?i:o)[r.m]+=+r.amt||0;
+ const oT=o.reduce((a,v)=>a+v,0),iT=i.reduce((a,v)=>a+v,0);
  const max=Math.max(...o,1),sel=ui.f.m===''?null:+ui.f.m,bud=Object.values(S.settings.budgets).reduce((a,v)=>a+(+v||0),0);
  let det='';
  if(sel!=null){
   const mr=rs.filter(r=>r.m===sel),top=group(outs(mr),r=>norm(r.cat)||'Senza categoria').slice(0,4);
-  det=`<div class="mdet"><div class="kpi acc"><span>Uscite di ${MESI[sel]}</span><b>${eur(o[sel])}</b><small>${nMov(mr.filter(r=>r.type!=='in').length)}${bud?' · budget '+eur0(bud):''}</small></div><div class="kpi"><span>Entrate</span><b>${eur(i[sel])}</b><small>${nMov(mr.filter(r=>r.type==='in').length)}</small></div><div class="kpi ${i[sel]-o[sel]<0?'dk':''}"><span>Saldo del mese</span><b>${eur(i[sel]-o[sel])}</b><small>entrate meno uscite</small></div>
+  det=`<div class="mdet"><div class="kpi acc"><span>Uscite di ${MESI[sel]}</span><b>${eur(o[sel])}</b><small>${nMov(mr.filter(r=>r.type!=='in').length)}${bud?' · budget '+eur0(bud):''}</small></div><div class="kpi"><span>Entrate</span><b>${eur(i[sel])}</b><small>${nMov(mr.filter(r=>r.type==='in').length)}</small></div><div class="kpi sdk ${stato(o[sel],i[sel])}"><span>Saldo del mese</span><b>${eur(i[sel]-o[sel])}</b><small>${{neg:'in negativo',pos:'in positivo',even:'in pari'}[stato(o[sel],i[sel])]||'nessun movimento'} · entrate meno uscite</small></div>
   <div class="kpi"><span>Dove sono andati</span>${top.length?top.map(([c,v])=>`<div class="mtop"><button class="n" type="button" data-go-cat="${esc(c)}">${esc(c)}</button><em>${eur0(v)}</em></div>`).join(''):'<small>nessuna uscita</small>'}</div></div>`;
  }
- el.innerHTML=`<div class="ch"><h2>Mese per mese ${Y}</h2><span class="small mut">Tocca un mese per vedere solo quel mese e inserire lì le spese</span></div>
- <div class="mstrip scroll">${MESI.map((m,k)=>`<button type="button" class="mc${sel===k?' on':''}${+Y===CY&&k===CM?' now':''}${+Y===CY&&k>CM?' fut':''}" data-mm="${k}" aria-pressed="${sel===k}"><span class="mn">${m.slice(0,3)}</span><b>${o[k]?eur0(o[k]):'—'}</b><span class="mb"><i style="width:${(o[k]/max*100).toFixed(1)}%"></i></span><small>${i[k]?'+'+eur0(i[k]):'&nbsp;'}</small></button>`).join('')}<button type="button" class="mc all${sel==null?' on':''}" data-mm=""><span class="mn">Anno</span><b>${eur0(o.reduce((a,v)=>a+v,0))}</b><span class="mb"><i style="width:100%"></i></span><small>${i.some(v=>v)?'+'+eur0(i.reduce((a,v)=>a+v,0)):'&nbsp;'}</small></button></div>${det}`;
+ el.innerHTML=`<div class="ch"><h2>Mese per mese ${Y}</h2><span class="leg small"><span style="--c:var(--neg)">In negativo</span><span style="--c:var(--even)">In pari</span><span style="--c:var(--pos)">In positivo</span></span></div><p class="small mut" style="margin:6px 0 0">Il colore guarda il saldo del mese (entrate meno uscite). Tocca un mese per vedere solo quel mese e inserire lì le spese.</p>
+ <div class="mstrip scroll">${MESI.map((m,k)=>`<button type="button" class="mc ${stato(o[k],i[k])}${sel===k?' on':''}${+Y===CY&&k===CM?' now':''}${+Y===CY&&k>CM?' fut':''}" data-mm="${k}" aria-pressed="${sel===k}"><span class="mn">${m.slice(0,3)}</span><b>${o[k]?eur0(o[k]):'—'}</b><span class="mb"><i style="width:${(o[k]/max*100).toFixed(1)}%"></i></span>${sdLine(o[k],i[k])}</button>`).join('')}<button type="button" class="mc all ${stato(oT,iT)}${sel==null?' on':''}" data-mm=""><span class="mn">Anno</span><b>${eur0(oT)}</b><span class="mb"><i style="width:100%"></i></span>${sdLine(oT,iT)}</button></div>${det}`;
 }
 function renderList(){
  renderStrip();
