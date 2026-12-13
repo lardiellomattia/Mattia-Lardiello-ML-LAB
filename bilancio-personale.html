@@ -537,7 +537,7 @@ function setupCategorie(){
 function vDati(){
  const n=allRows().length;
  return `<div class="two"><section class="card"><h2>Importa dal foglio Excel</h2>
- <p class="mut">Esporta il foglio spese in CSV e caricalo qui. Colonne lette: anno, mese, macro categorie, categoria, descrizione, spesa (anche giorno e tipo, se ci sono). Gli importi negativi diventano entrate; le categorie scritte in modi diversi (EXTRA, Extra) vengono unite.</p>
+ <p class="mut">Esporta il foglio spese in CSV e caricalo qui. Colonne lette: anno, mese, macro categorie, categoria, descrizione, spesa (anche giorno e tipo, se ci sono). Entrate o uscite: se c'è una colonna TIPO (Entrata/Uscita) la segue, altrimenti decidi tu come leggere gli importi negativi; le categorie scritte in modi diversi (EXTRA, Extra) vengono unite.</p>
  <div class="drop" id="drop"><p>Trascina qui il CSV, uno screenshot o un PDF, oppure</p><label style="display:inline-flex;color:var(--ink)"><input type="file" id="file" multiple accept=".csv,text/csv,.txt,image/*,.pdf,application/pdf" style="max-width:260px"></label></div>
  <div id="prev"></div></section>
  <section class="card"><h2>Esporta e backup</h2><p class="mut">${n} movimenti salvati. Il CSV si riapre in Excel o Numbers; il backup JSON contiene anche budget e ricorrenti.</p>
@@ -566,9 +566,10 @@ function interpret(text){
   const y=parseInt(r[C.y]),m=monthIdx(r[C.m]),a=parseAmt(r[C.a]);
   if(!(y>=1990&&y<=2100)||m<0||!isFinite(a)||a===0){bad++;continue}
   const fix=(k,v)=>{v=norm(v);if(!v)return '';const key=k+low(v);if(!cm.has(key))cm.set(key,v);return cm.get(key)};
-  let type=a<0?'in':'out';if(C.t!=null&&r[C.t]!=null&&/entr|in/i.test(r[C.t]))type='in';
+  let tk=null;if(C.t!=null&&r[C.t]!=null){const tv=low(r[C.t]);if(/^(entrat[ae]|in|accredit[oi]|income|incass[oi]|ricav[oi]|\+)$/.test(tv))tk='in';else if(/^(uscit[ae]|out|addebit[oi]|spes[ae]|cost[oi]|expense|-)$/.test(tv))tk='out'}
+  const type=tk||(a<0?'in':'out');
   const d=C.d!=null?parseInt(r[C.d]):NaN;
-  out.push({y,r:{id:uid(),m,d:d>=1&&d<=31?d:null,type,macro:fix('macro',r[C.mc]),cat:fix('cat',r[C.c])||'Senza categoria',desc:norm(r[C.ds]),amt:Math.round(Math.abs(a)*100)/100}});
+  out.push({y,r:{id:uid(),m,d:d>=1&&d<=31?d:null,type,macro:fix('macro',r[C.mc]),cat:fix('cat',r[C.c])||'Senza categoria',desc:norm(r[C.ds]),amt:Math.round(Math.abs(a)*100)/100},neg:!tk&&a<0,typed:!!tk});
  }
  return {out,bad};
 }
@@ -583,12 +584,16 @@ async function loadCSV(file){
  const present=[...by.keys()].filter(y=>S.years[y]?.length);
  el.innerHTML=`<div class="card" style="margin-top:16px"><h3 style="font-size:20px;margin-bottom:8px">${res.out.length} movimenti pronti${res.bad?` <span class="small mut">· ${res.bad} righe saltate</span>`:''}</h3>
  <div class="hb">${[...by].sort((a,b)=>a[0]-b[0]).map(([y,v])=>`<span class="n">${y}</span><span class="small mut">${v.n} movimenti${S.years[y]?.length?' · già presenti '+S.years[y].length:''}</span><span class="a">${eur0(v.t)}</span>`).join('')}</div>
+ ${(()=>{const nNeg=res.out.filter(x=>x.neg).length,nPos=res.out.filter(x=>!x.neg&&!x.typed).length,nT=res.out.filter(x=>x.typed).length;
+  return `<div style="margin:14px 0 0"><b>Entrate o uscite?</b><p class="small mut" style="margin:4px 0 8px">${nT?`${nT} righe hanno la colonna TIPO e la seguono. `:''}${nNeg?`${nNeg} righe hanno l'importo negativo e ${nPos} positivo.`:`Tutti gli importi sono positivi: le righe senza TIPO vengono importate come uscite.`}</p>
+  ${nNeg?`<fieldset style="border:0;padding:0;margin:0;display:grid;gap:8px"><label style="flex-direction:row;gap:8px;color:var(--ink)"><input type="radio" name="ineg" value="in" checked style="width:auto;min-height:0"> Negativi = entrate, positivi = uscite (come nel foglio spese)</label><label style="flex-direction:row;gap:8px;color:var(--ink)"><input type="radio" name="ineg" value="out" style="width:auto;min-height:0"> Negativi = uscite, positivi = entrate (come negli estratti conto)</label></fieldset>`:''}</div>`})()}
  <fieldset style="border:0;padding:0;margin:14px 0 0;display:grid;gap:8px"><label style="flex-direction:row;gap:8px;color:var(--ink)"><input type="radio" name="imode" value="rep" checked style="width:auto;min-height:0"> Sostituisci gli anni presenti nel file${present.length?' ('+present.join(', ')+')':''}</label><label style="flex-direction:row;gap:8px;color:var(--ink)"><input type="radio" name="imode" value="add" style="width:auto;min-height:0"> Aggiungi ai movimenti esistenti</label></fieldset>
  <div class="row"><button type="button" class="pri" id="doimp">Importa</button><button type="button" id="noimp">Annulla</button></div></div>`;
  $('#noimp').onclick=()=>{pending=null;el.innerHTML=''};
  $('#doimp').onclick=()=>{const rep=document.querySelector('[name=imode]:checked').value==='rep';snap();const keys=new Set();
   if(rep)for(const y of by.keys())S.years[y]=[];
-  for(const x of pending){(S.years[x.y]||=[]).push(x.r);keys.add(x.y)}
+  const negIn=(document.querySelector('[name=ineg]:checked')||{value:'in'}).value==='in';
+  for(const x of pending){if(!x.typed)x.r.type=x.neg?(negIn?'in':'out'):(negIn?'out':'in');(S.years[x.y]||=[]).push(x.r);keys.add(x.y)}
   const n=pending.length;pending=null;ui.year=null;ui.f={m:'',cat:'',macro:'',type:'',q:''};saveUi();commit([...keys],false);location.hash='#panoramica';render();toast(n+' movimenti importati',doUndo)};
 }
 function csvOut(){
