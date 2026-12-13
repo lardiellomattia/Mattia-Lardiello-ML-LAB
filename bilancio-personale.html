@@ -569,9 +569,10 @@ function interpret(text){
  const iIn=hasH?find(['entrat','accredit','avere']):-1,iOut=hasH?find(['uscit','addebit','dare']):-1;
  const split=iIn>=0&&iOut>=0&&iIn!==iOut;
  const iDate=hasH?h.findIndex(x=>/^data|date|valuta/.test(x)):-1;
- const C={y:col(['anno','year'],hasH&&iDate>=0?null:0),m:col(['mese','month'],hasH&&iDate>=0?null:1),mc:col(['macro'],hasH?null:2),c:col(['categoria','category'],hasH?null:3),ds:col(['descr','causale','dettaglio','note'],hasH?null:4),a:col(['spesa','importo','amount','entrat','uscit','valore','totale','euro'],hasH?null:5),d:col(['giorno'],null),t:col(['tipo','type'],null)};
+ const C={y:col(['anno','year'],hasH&&iDate>=0?null:0),m:col(['mese','month'],hasH&&iDate>=0?null:1),mc:col(['macro'],hasH?null:2),c:col(['categoria','category'],hasH?null:3),ds:col(['descr','causale','dettaglio','note'],hasH?null:4),a:col(['effettiv','spesa','importo','amount','incassat','ricevut','pagat','netto','entrat','uscit','valore','totale','euro'],hasH?null:5),d:col(['giorno'],null),t:col(['tipo','type'],null)};
  if(C.c!=null&&C.c===C.mc)C.c=h.findIndex((x,i)=>x.includes('categoria')&&i!==C.mc);
  const amtIsIn=hasH&&C.a!=null&&/entrat|incass|ricav|accredit/.test(h[C.a]);
+ const amtName=hasH&&C.a!=null?norm(rows[0][C.a]):'';
  const cm=canonMap();const out=[];let bad=0;
  for(const r of rows.slice(hasH?1:0)){
   let y=C.y!=null?parseInt(r[C.y]):NaN,m=C.m!=null?monthIdx(r[C.m]):-1,d=C.d!=null?parseInt(r[C.d]):NaN;
@@ -579,13 +580,13 @@ function interpret(text){
   let a=NaN,tk=null;
   if(split){const vi=parseAmt(r[iIn]),vo=parseAmt(r[iOut]);if(isFinite(vi)&&vi!==0){a=Math.abs(vi);tk='in'}else if(isFinite(vo)&&vo!==0){a=Math.abs(vo);tk='out'}}
   else if(C.a!=null)a=parseAmt(r[C.a]);
-  if(!(y>=1990&&y<=2100)||!(m>=0&&m<=11)||!isFinite(a)||a===0){bad++;continue}
+  if(!(y>=1990&&y<=2100)||!(m>=0&&m<=11)||!isFinite(a)||a===0){if(norm(C.y!=null?r[C.y]:'')||norm(C.m!=null?r[C.m]:'')||(iDate>=0&&norm(r[iDate])))bad++;continue}
   const fix=(k,v)=>{v=norm(v);if(!v)return '';const key=k+low(v);if(!cm.has(key))cm.set(key,v);return cm.get(key)};
   if(!tk&&C.t!=null&&r[C.t]!=null){const tv=low(r[C.t]);if(/^(entrat[ae]|in|accredit[oi]|income|incass[oi]|ricav[oi]|\+)$/.test(tv))tk='in';else if(/^(uscit[ae]|out|addebit[oi]|spes[ae]|cost[oi]|expense|-)$/.test(tv))tk='out'}
   const cat=C.c!=null?fix('cat',r[C.c]):'';
   out.push({y,r:{id:uid(),m,d:d>=1&&d<=31?d:null,type:tk||'out',macro:C.mc!=null?fix('macro',r[C.mc]):'',cat:cat||'Senza categoria',desc:norm(C.ds!=null?r[C.ds]:''),amt:Math.round(Math.abs(a)*100)/100},neg:!tk&&a<0,typed:!!tk});
  }
- return {out,bad,amtIsIn,cols:hasH?rows[0].map(norm).filter(Boolean).join(', '):''};
+ return {out,bad,amtIsIn,amtName,cols:hasH?rows[0].map(norm).filter(Boolean).join(', '):''};
 }
 const dupKey=(y,r)=>[y,r.m,Math.round(r.amt*100),low(r.desc)].join('|');
 let pending=null;
@@ -597,7 +598,7 @@ async function loadCSV(file){
  if(res.err||!res.out.length){el.innerHTML=`<div class="card" style="margin-top:16px;border-color:var(--neg)"><p class="over">${esc(res.err||'Nessuna riga valida trovata in questo file.')}</p><p class="small">Servono almeno: anno e mese (oppure una colonna Data), e un importo. ${res.cols?'Colonne trovate: '+esc(res.cols)+'.':''} Se il file è un Excel (.xlsx), salvalo prima come CSV.</p></div>`;return}
  pending=res.out;
  const nNeg=res.out.filter(x=>x.neg).length,nPos=res.out.filter(x=>!x.neg&&!x.typed).length,nT=res.out.filter(x=>x.typed).length;
- const guessIn=res.amtIsIn||/entrat|incass|ricav|stipend|income/i.test(file.name||'');
+ const guessIn=res.amtIsIn||/entrat|incass|ricav|stipend|income/i.test(file.name||'')||(nNeg>nPos);
  const ex=new Map();for(const y in S.years)for(const r of S.years[y])ex.set(dupKey(+y,r),r);
  const dups=res.out.filter(x=>ex.has(dupKey(x.y,x.r))).length;
  const by=new Map();for(const x of res.out){const v=by.get(x.y)||{n:0,t:0};v.n++;v.t+=x.r.amt;by.set(x.y,v)}
@@ -606,20 +607,19 @@ async function loadCSV(file){
  const fs=x=>`<fieldset style="border:0;padding:0;margin:0;display:grid;gap:8px">${x}</fieldset>`;
  el.innerHTML=`<div class="card" style="margin-top:16px"><h3 style="font-size:20px;margin-bottom:8px">${res.out.length} movimenti trovati${res.bad?` <span class="small mut">· ${res.bad} righe saltate</span>`:''}</h3>
  <div class="hb">${[...by].sort((a,b)=>a[0]-b[0]).map(([y,v])=>`<span class="n">${y}</span><span class="small mut">${v.n} movimenti${S.years[y]?.length?' · nell\'app già '+S.years[y].length:''}</span><span class="a">${eur0(v.t)}</span>`).join('')}</div>
- <div style="margin:16px 0 0"><b>Sono entrate o uscite?</b><p class="small mut" style="margin:4px 0 8px">${nT?`${nT} righe dicono già se sono entrate o uscite e le seguo. `:''}${nNeg?`${nNeg} righe hanno l'importo negativo e ${nPos} positivo.`:nPos?`${nPos} righe non lo dicono: scegli tu.`:''}</p>
- ${nNeg?fs(rad('ineg','in',true,'Negativi = entrate, positivi = uscite (come nel foglio spese)')+rad('ineg','out',false,'Negativi = uscite, positivi = entrate (come negli estratti conto)')):nPos?fs(rad('ipos','out',!guessIn,'Sono <b>uscite</b> (spese)')+rad('ipos','in',guessIn,'Sono <b>entrate</b> (stipendio, incassi, rimborsi)')):''}</div>
+ <div style="margin:16px 0 0"><b>Sono entrate o uscite?</b><p class="small mut" style="margin:4px 0 8px">${res.amtName?`Importo preso dalla colonna «${esc(res.amtName)}». `:''}${nT?`${nT} righe dicono già se sono entrate o uscite e le seguo. `:''}${nNeg?`${nNeg} righe hanno l'importo negativo: diventano il contrario di quello che scegli qui.`:''}</p>
+ ${nPos||nNeg?fs(rad('ipos','out',!guessIn,`Sono <b>uscite</b> (spese)${nNeg?' · i negativi diventano entrate':''}`)+rad('ipos','in',guessIn,`Sono <b>entrate</b> (stipendio, incassi, rimborsi)${nNeg?' · i negativi diventano uscite':''}`)):''}</div>
  <div style="margin:16px 0 0"><b>Come importarli?</b><p class="small mut" style="margin:4px 0 8px">${dups?`${dups} movimenti sono già nell'app (stesso mese, importo e descrizione): non li duplico, ma se avevano il tipo sbagliato lo correggo.`:'Nessuno di questi movimenti è già nell\'app.'}</p>
  ${fs(rad('imode','add',true,'Aggiungi a quelli che ci sono già')+rad('imode','rep',false,`Sostituisci: cancella prima <b>tutti</b> i movimenti${present.length?' del '+present.join(', '):''}, entrate e uscite`))}</div>
  <div class="row"><button type="button" class="pri" id="doimp">Importa</button><button type="button" id="noimp">Annulla</button></div></div>`;
  $('#noimp').onclick=()=>{pending=null;el.innerHTML=''};
  $('#doimp').onclick=()=>{const rep=document.querySelector('[name=imode]:checked').value==='rep';snap();const keys=new Set();
   if(rep)for(const y of by.keys()){S.years[y]=[];keys.add(y)}
-  const negIn=(document.querySelector('[name=ineg]:checked')||{value:'in'}).value==='in';
   const posIn=(document.querySelector('[name=ipos]:checked')||{value:'out'}).value==='in';
   const ex2=new Map();for(const y in S.years)for(const r of S.years[y])ex2.set(dupKey(+y,r),{y,r});
   const imp=uid();let added=0,fixed=0,skipped=0,nIn=0;
   for(const x of pending){
-   if(!x.typed)x.r.type=x.neg?(negIn?'in':'out'):(nNeg?(negIn?'out':'in'):(posIn?'in':'out'));
+   if(!x.typed)x.r.type=(x.neg?!posIn:posIn)?'in':'out';
    const old=ex2.get(dupKey(x.y,x.r));
    if(old){if(old.r.type!==x.r.type){old.r.type=x.r.type;fixed++;keys.add(old.y)}else skipped++;continue}
    x.r.imp=imp;(S.years[x.y]||=[]).push(x.r);keys.add(x.y);added++;if(x.r.type==='in')nIn++;
