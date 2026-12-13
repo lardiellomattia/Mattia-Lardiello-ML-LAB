@@ -241,7 +241,7 @@ async function flush(){
  try{
   while(dirty.size){const k=[...dirty][0];dirty.delete(k);
    try{
-    if(k==='settings')await db.doc(base+'/settings').set({kind:'settings',budgets:S.settings.budgets,recurring:S.settings.recurring});
+    if(k==='settings')await db.doc(base+'/settings').set({kind:'settings',budgets:S.settings.budgets,recurring:S.settings.recurring,imports:S.settings.imports||[]});
     else await db.doc(base+'/y'+k).set({kind:'year',year:+k,rows:S.years[k]||[]});
    }catch(e){dirty.add(k);throw e}
   }
@@ -257,7 +257,7 @@ function applyRemote(qs){
   if(empty){if(yearsWithData().length||S.settings.recurring.length||Object.keys(S.settings.budgets).length){for(const y of Object.keys(S.years))dirty.add(y);dirty.add('settings');flush()}else status('Sincronizzato tra dispositivi');return}
  }
  const keep={};for(const k of dirty)if(k!=='settings')keep[k]=S.years[k];
- const ns={years:{...years,...keep},settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[]}};
+ const ns={years:{...years,...keep},settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[]}};
  if(JSON.stringify(ns)===JSON.stringify(S)){if(!dirty.size)status('Sincronizzato tra dispositivi');return}
  S=ns;saveLocal();if(!dirty.size)status('Sincronizzato tra dispositivi');
  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('#main').contains(a)){pendingRender=true;return}
@@ -537,11 +537,12 @@ function setupCategorie(){
 function vDati(){
  const n=allRows().length;
  return `<div class="two"><section class="card"><h2>Importa dal foglio Excel</h2>
- <p class="mut">Esporta il foglio spese in CSV e caricalo qui. Colonne lette: anno, mese, macro categorie, categoria, descrizione, spesa (anche giorno e tipo, se ci sono). Entrate o uscite: se c'è una colonna TIPO (Entrata/Uscita) la segue, altrimenti decidi tu come leggere gli importi negativi; le categorie scritte in modi diversi (EXTRA, Extra) vengono unite.</p>
+ <p class="mut">Esporta il foglio spese in CSV e caricalo qui. Colonne lette: anno e mese (oppure una data), macro categorie, categoria, descrizione e importo; anche giorno, tipo (Entrata/Uscita) o colonne separate Entrate e Uscite. Entrate o uscite: se c'è una colonna TIPO (Entrata/Uscita) la segue, altrimenti decidi tu come leggere gli importi negativi; le categorie scritte in modi diversi (EXTRA, Extra) vengono unite.</p>
  <div class="drop" id="drop"><p>Trascina qui il CSV, uno screenshot o un PDF, oppure</p><label style="display:inline-flex;color:var(--ink)"><input type="file" id="file" multiple accept=".csv,text/csv,.txt,image/*,.pdf,application/pdf" style="max-width:260px"></label></div>
  <div id="prev"></div></section>
  <section class="card"><h2>Esporta e backup</h2><p class="mut">${n} movimenti salvati. Il CSV si riapre in Excel o Numbers; il backup JSON contiene anche budget e ricorrenti.</p>
  <div class="row"><button type="button" class="pri" id="xcsv">Scarica CSV</button><button type="button" id="xjson">Scarica backup JSON</button><button type="button" id="ccsv">Copia CSV</button></div>
+ ${(S.settings.imports||[]).length?`<h2 style="margin-top:32px">Ultime importazioni</h2><p class="mut">Se un'importazione è andata storta, eliminala: tolgo solo i movimenti che ha aggiunto.</p><div class="hb" style="grid-template-columns:minmax(0,1fr) auto auto">${S.settings.imports.map(m=>{const n=allRows().filter(r=>r.imp===m.id).length;return `<span class="n" title="${esc(m.name)}">${esc(m.name)}</span><span class="small mut">${new Date(m.at).toLocaleDateString('it-IT')} · ${n} movimenti</span><button type="button" class="sm" data-unimp="${esc(m.id)}"${n?'':' disabled'}>Elimina</button>`}).join('')}</div>`:''}
  <h2 style="margin-top:32px">Ripristina un backup</h2><p class="mut">Sostituisce tutti i dati con quelli del file JSON.</p><input type="file" id="jfile" accept=".json,application/json">
  <h2 style="margin-top:32px">Cancella tutto</h2><p class="mut">Elimina movimenti, budget e ricorrenti. Puoi annullare subito dopo.</p><button type="button" class="danger" id="wipe">Cancella tutti i dati</button>
  </section></div>`;
@@ -556,45 +557,76 @@ function parseCSV(t){
  return rows.filter(r=>r.some(x=>x.trim()));
 }
 function monthIdx(s){s=low(s);if(/^\d{1,2}$/.test(s)){const n=+s;return n>=1&&n<=12?n-1:-1}return MESI.findIndex(m=>s.startsWith(m.slice(0,3).toLowerCase()))}
+function parseDate(v){v=norm(v);let m;
+ if(m=v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))return {y:+m[1],m:+m[2]-1,d:+m[3]};
+ if(m=v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;return {y,m:+m[2]-1,d:+m[1]}}
+ return null}
 function interpret(text){
  const rows=parseCSV(text);if(!rows.length)return {err:'Il file è vuoto.'};
- const h=rows[0].map(low);const hasH=h.some(x=>x.includes('mese'));
- const col=(names,def)=>{if(!hasH)return def;const i=h.findIndex(x=>names.some(n=>x.includes(n)));return i>=0?i:def};
- const C={y:col(['anno','year'],0),m:col(['mese'],1),mc:col(['macro'],2),c:col(['categoria'],3),ds:col(['descr'],4),a:col(['spesa','importo','amount'],5),d:col(['giorno'],null),t:col(['tipo'],null)};
+ const h=rows[0].map(low);const hasH=h.some(x=>/mese|anno|data|importo|descr|categoria|spesa|entrat|uscit|tipo/.test(x));
+ const find=names=>h.findIndex(x=>names.some(n=>x.includes(n)));
+ const col=(names,def)=>{if(!hasH)return def;const i=find(names);return i>=0?i:def};
+ const iIn=hasH?find(['entrat','accredit','avere']):-1,iOut=hasH?find(['uscit','addebit','dare']):-1;
+ const split=iIn>=0&&iOut>=0&&iIn!==iOut;
+ const iDate=hasH?h.findIndex(x=>/^data|date|valuta/.test(x)):-1;
+ const C={y:col(['anno','year'],hasH&&iDate>=0?null:0),m:col(['mese','month'],hasH&&iDate>=0?null:1),mc:col(['macro'],hasH?null:2),c:col(['categoria','category'],hasH?null:3),ds:col(['descr','causale','dettaglio','note'],hasH?null:4),a:col(['spesa','importo','amount','entrat','uscit','valore','totale','euro'],hasH?null:5),d:col(['giorno'],null),t:col(['tipo','type'],null)};
+ if(C.c!=null&&C.c===C.mc)C.c=h.findIndex((x,i)=>x.includes('categoria')&&i!==C.mc);
+ const amtIsIn=hasH&&C.a!=null&&/entrat|incass|ricav|accredit/.test(h[C.a]);
  const cm=canonMap();const out=[];let bad=0;
  for(const r of rows.slice(hasH?1:0)){
-  const y=parseInt(r[C.y]),m=monthIdx(r[C.m]),a=parseAmt(r[C.a]);
-  if(!(y>=1990&&y<=2100)||m<0||!isFinite(a)||a===0){bad++;continue}
+  let y=C.y!=null?parseInt(r[C.y]):NaN,m=C.m!=null?monthIdx(r[C.m]):-1,d=C.d!=null?parseInt(r[C.d]):NaN;
+  if((!(y>=1990)||m<0)&&iDate>=0){const pd=parseDate(r[iDate]);if(pd){if(!(y>=1990))y=pd.y;if(m<0)m=pd.m;if(!(d>=1))d=pd.d}}
+  let a=NaN,tk=null;
+  if(split){const vi=parseAmt(r[iIn]),vo=parseAmt(r[iOut]);if(isFinite(vi)&&vi!==0){a=Math.abs(vi);tk='in'}else if(isFinite(vo)&&vo!==0){a=Math.abs(vo);tk='out'}}
+  else if(C.a!=null)a=parseAmt(r[C.a]);
+  if(!(y>=1990&&y<=2100)||!(m>=0&&m<=11)||!isFinite(a)||a===0){bad++;continue}
   const fix=(k,v)=>{v=norm(v);if(!v)return '';const key=k+low(v);if(!cm.has(key))cm.set(key,v);return cm.get(key)};
-  let tk=null;if(C.t!=null&&r[C.t]!=null){const tv=low(r[C.t]);if(/^(entrat[ae]|in|accredit[oi]|income|incass[oi]|ricav[oi]|\+)$/.test(tv))tk='in';else if(/^(uscit[ae]|out|addebit[oi]|spes[ae]|cost[oi]|expense|-)$/.test(tv))tk='out'}
-  const type=tk||(a<0?'in':'out');
-  const d=C.d!=null?parseInt(r[C.d]):NaN;
-  out.push({y,r:{id:uid(),m,d:d>=1&&d<=31?d:null,type,macro:fix('macro',r[C.mc]),cat:fix('cat',r[C.c])||'Senza categoria',desc:norm(r[C.ds]),amt:Math.round(Math.abs(a)*100)/100},neg:!tk&&a<0,typed:!!tk});
+  if(!tk&&C.t!=null&&r[C.t]!=null){const tv=low(r[C.t]);if(/^(entrat[ae]|in|accredit[oi]|income|incass[oi]|ricav[oi]|\+)$/.test(tv))tk='in';else if(/^(uscit[ae]|out|addebit[oi]|spes[ae]|cost[oi]|expense|-)$/.test(tv))tk='out'}
+  const cat=C.c!=null?fix('cat',r[C.c]):'';
+  out.push({y,r:{id:uid(),m,d:d>=1&&d<=31?d:null,type:tk||'out',macro:C.mc!=null?fix('macro',r[C.mc]):'',cat:cat||'Senza categoria',desc:norm(C.ds!=null?r[C.ds]:''),amt:Math.round(Math.abs(a)*100)/100},neg:!tk&&a<0,typed:!!tk});
  }
- return {out,bad};
+ return {out,bad,amtIsIn,cols:hasH?rows[0].map(norm).filter(Boolean).join(', '):''};
 }
+const dupKey=(y,r)=>[y,r.m,Math.round(r.amt*100),low(r.desc)].join('|');
 let pending=null;
 async function readFile(file){
  const buf=await file.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes(String.fromCharCode(65533)))t=new TextDecoder('windows-1252').decode(buf);return t;
 }
 async function loadCSV(file){
  const res=interpret(await readFile(file));const el=$('#prev');
- if(res.err||!res.out.length){el.innerHTML=`<p class="over">${esc(res.err||'Nessuna riga valida trovata: controlla che le colonne siano anno, mese, categoria, descrizione, spesa.')}</p>`;return}
- pending=res.out;const by=new Map();for(const x of res.out){const v=by.get(x.y)||{n:0,t:0};v.n++;v.t+=x.r.type==='in'?0:x.r.amt;by.set(x.y,v)}
+ if(res.err||!res.out.length){el.innerHTML=`<div class="card" style="margin-top:16px;border-color:var(--neg)"><p class="over">${esc(res.err||'Nessuna riga valida trovata in questo file.')}</p><p class="small">Servono almeno: anno e mese (oppure una colonna Data), e un importo. ${res.cols?'Colonne trovate: '+esc(res.cols)+'.':''} Se il file è un Excel (.xlsx), salvalo prima come CSV.</p></div>`;return}
+ pending=res.out;
+ const nNeg=res.out.filter(x=>x.neg).length,nPos=res.out.filter(x=>!x.neg&&!x.typed).length,nT=res.out.filter(x=>x.typed).length;
+ const guessIn=res.amtIsIn||/entrat|incass|ricav|stipend|income/i.test(file.name||'');
+ const ex=new Map();for(const y in S.years)for(const r of S.years[y])ex.set(dupKey(+y,r),r);
+ const dups=res.out.filter(x=>ex.has(dupKey(x.y,x.r))).length;
+ const by=new Map();for(const x of res.out){const v=by.get(x.y)||{n:0,t:0};v.n++;v.t+=x.r.amt;by.set(x.y,v)}
  const present=[...by.keys()].filter(y=>S.years[y]?.length);
- el.innerHTML=`<div class="card" style="margin-top:16px"><h3 style="font-size:20px;margin-bottom:8px">${res.out.length} movimenti pronti${res.bad?` <span class="small mut">· ${res.bad} righe saltate</span>`:''}</h3>
- <div class="hb">${[...by].sort((a,b)=>a[0]-b[0]).map(([y,v])=>`<span class="n">${y}</span><span class="small mut">${v.n} movimenti${S.years[y]?.length?' · già presenti '+S.years[y].length:''}</span><span class="a">${eur0(v.t)}</span>`).join('')}</div>
- ${(()=>{const nNeg=res.out.filter(x=>x.neg).length,nPos=res.out.filter(x=>!x.neg&&!x.typed).length,nT=res.out.filter(x=>x.typed).length;
-  return `<div style="margin:14px 0 0"><b>Entrate o uscite?</b><p class="small mut" style="margin:4px 0 8px">${nT?`${nT} righe hanno la colonna TIPO e la seguono. `:''}${nNeg?`${nNeg} righe hanno l'importo negativo e ${nPos} positivo.`:`Tutti gli importi sono positivi: le righe senza TIPO vengono importate come uscite.`}</p>
-  ${nNeg?`<fieldset style="border:0;padding:0;margin:0;display:grid;gap:8px"><label style="flex-direction:row;gap:8px;color:var(--ink)"><input type="radio" name="ineg" value="in" checked style="width:auto;min-height:0"> Negativi = entrate, positivi = uscite (come nel foglio spese)</label><label style="flex-direction:row;gap:8px;color:var(--ink)"><input type="radio" name="ineg" value="out" style="width:auto;min-height:0"> Negativi = uscite, positivi = entrate (come negli estratti conto)</label></fieldset>`:''}</div>`})()}
- <fieldset style="border:0;padding:0;margin:14px 0 0;display:grid;gap:8px"><label style="flex-direction:row;gap:8px;color:var(--ink)"><input type="radio" name="imode" value="rep" checked style="width:auto;min-height:0"> Sostituisci gli anni presenti nel file${present.length?' ('+present.join(', ')+')':''}</label><label style="flex-direction:row;gap:8px;color:var(--ink)"><input type="radio" name="imode" value="add" style="width:auto;min-height:0"> Aggiungi ai movimenti esistenti</label></fieldset>
+ const rad=(name,val,chk,txt)=>`<label style="flex-direction:row;gap:8px;color:var(--ink);font-size:15px"><input type="radio" name="${name}" value="${val}"${chk?' checked':''} style="width:auto;min-height:0"> ${txt}</label>`;
+ const fs=x=>`<fieldset style="border:0;padding:0;margin:0;display:grid;gap:8px">${x}</fieldset>`;
+ el.innerHTML=`<div class="card" style="margin-top:16px"><h3 style="font-size:20px;margin-bottom:8px">${res.out.length} movimenti trovati${res.bad?` <span class="small mut">· ${res.bad} righe saltate</span>`:''}</h3>
+ <div class="hb">${[...by].sort((a,b)=>a[0]-b[0]).map(([y,v])=>`<span class="n">${y}</span><span class="small mut">${v.n} movimenti${S.years[y]?.length?' · nell\'app già '+S.years[y].length:''}</span><span class="a">${eur0(v.t)}</span>`).join('')}</div>
+ <div style="margin:16px 0 0"><b>Sono entrate o uscite?</b><p class="small mut" style="margin:4px 0 8px">${nT?`${nT} righe dicono già se sono entrate o uscite e le seguo. `:''}${nNeg?`${nNeg} righe hanno l'importo negativo e ${nPos} positivo.`:nPos?`${nPos} righe non lo dicono: scegli tu.`:''}</p>
+ ${nNeg?fs(rad('ineg','in',true,'Negativi = entrate, positivi = uscite (come nel foglio spese)')+rad('ineg','out',false,'Negativi = uscite, positivi = entrate (come negli estratti conto)')):nPos?fs(rad('ipos','out',!guessIn,'Sono <b>uscite</b> (spese)')+rad('ipos','in',guessIn,'Sono <b>entrate</b> (stipendio, incassi, rimborsi)')):''}</div>
+ <div style="margin:16px 0 0"><b>Come importarli?</b><p class="small mut" style="margin:4px 0 8px">${dups?`${dups} movimenti sono già nell'app (stesso mese, importo e descrizione): non li duplico, ma se avevano il tipo sbagliato lo correggo.`:'Nessuno di questi movimenti è già nell\'app.'}</p>
+ ${fs(rad('imode','add',true,'Aggiungi a quelli che ci sono già')+rad('imode','rep',false,`Sostituisci: cancella prima <b>tutti</b> i movimenti${present.length?' del '+present.join(', '):''}, entrate e uscite`))}</div>
  <div class="row"><button type="button" class="pri" id="doimp">Importa</button><button type="button" id="noimp">Annulla</button></div></div>`;
  $('#noimp').onclick=()=>{pending=null;el.innerHTML=''};
  $('#doimp').onclick=()=>{const rep=document.querySelector('[name=imode]:checked').value==='rep';snap();const keys=new Set();
-  if(rep)for(const y of by.keys())S.years[y]=[];
+  if(rep)for(const y of by.keys()){S.years[y]=[];keys.add(y)}
   const negIn=(document.querySelector('[name=ineg]:checked')||{value:'in'}).value==='in';
-  for(const x of pending){if(!x.typed)x.r.type=x.neg?(negIn?'in':'out'):(negIn?'out':'in');(S.years[x.y]||=[]).push(x.r);keys.add(x.y)}
-  const n=pending.length;pending=null;ui.year=null;ui.f={m:'',cat:'',macro:'',type:'',q:''};saveUi();commit([...keys],false);location.hash='#panoramica';render();toast(n+' movimenti importati',doUndo)};
+  const posIn=(document.querySelector('[name=ipos]:checked')||{value:'out'}).value==='in';
+  const ex2=new Map();for(const y in S.years)for(const r of S.years[y])ex2.set(dupKey(+y,r),{y,r});
+  const imp=uid();let added=0,fixed=0,skipped=0,nIn=0;
+  for(const x of pending){
+   if(!x.typed)x.r.type=x.neg?(negIn?'in':'out'):(nNeg?(negIn?'out':'in'):(posIn?'in':'out'));
+   const old=ex2.get(dupKey(x.y,x.r));
+   if(old){if(old.r.type!==x.r.type){old.r.type=x.r.type;fixed++;keys.add(old.y)}else skipped++;continue}
+   x.r.imp=imp;(S.years[x.y]||=[]).push(x.r);keys.add(x.y);added++;if(x.r.type==='in')nIn++;
+  }
+  (S.settings.imports||=[]).unshift({id:imp,name:file.name||'file',at:Date.now(),n:added});S.settings.imports=S.settings.imports.slice(0,10);keys.add('settings');
+  pending=null;ui.year=null;ui.f={m:'',cat:'',macro:'',type:'',q:''};saveUi();commit([...keys],false);location.hash='#movimenti';render();
+  toast(`${added} aggiunti${nIn?` (${nIn} entrate)`:''}${fixed?` · ${fixed} corretti`:''}${skipped?` · ${skipped} già presenti`:''}`,doUndo)};
 }
 function csvOut(){
  const q=v=>{v=String(v??'');return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -614,6 +646,7 @@ function setupDati(){
  $('#xjson').onclick=()=>saveFile(`bilancio-personale-backup-${stamp}.json`,JSON.stringify({app:'bilancio-personale',v:1,...S}),'application/json');
  $('#ccsv').onclick=async()=>{try{await navigator.clipboard.writeText(csvOut());toast('CSV copiato: incollalo in Excel')}catch(e){toast('Copia non consentita in questa finestra')}};
  $('#jfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await readFile(f));if(!j.years)throw 0;snap();const old=Object.keys(S.years);S={years:j.years,settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[]}};for(const y of old)S.years[y]||=[];commit([...Object.keys(S.years),'settings']);toast('Backup ripristinato',doUndo)}catch(err){toast('File di backup non valido')}};
+ $('#main').addEventListener('click',e=>{const b=e.target.closest('button[data-unimp]');if(!b)return;const id=b.dataset.unimp;snap();const keys=new Set();let n=0;for(const y in S.years){const before=S.years[y].length;S.years[y]=S.years[y].filter(r=>r.imp!==id);if(S.years[y].length!==before){n+=before-S.years[y].length;keys.add(y)}}S.settings.imports=(S.settings.imports||[]).filter(m=>m.id!==id);keys.add('settings');commit([...keys]);toast(n+' movimenti importati eliminati',doUndo)});
  let armed=false;$('#wipe').onclick=e=>{if(!armed){armed=true;e.target.textContent='Conferma: cancella tutto';setTimeout(()=>{armed=false;if(e.target.isConnected)e.target.textContent='Cancella tutti i dati'},5000);return}snap();for(const y in S.years)S.years[y]=[];S.settings={budgets:{},recurring:[]};commit([...Object.keys(S.years),'settings']);toast('Dati cancellati',doUndo)};
 }
 
