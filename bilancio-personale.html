@@ -981,7 +981,7 @@ function matchInv(list){
  for(const dm of [0,1])for(const x of todo){if(x.tx)continue;const tk=toks(x);if(!tk.length)continue;const c=cand(x,dm).filter(r=>tk.some(t=>low(r.desc).includes(t))).sort((a,b)=>Math.abs(a.m-x.m)-Math.abs(b.m-x.m));if(c[0]){x.tx=c[0].id;used.add(c[0].id)}}
  for(const x of todo){if(x.tx)continue;const c=cand(x,0);const p=c.find(r=>r.d&&r.d===x.d)||c[0];if(p){x.tx=p.id;used.add(p.id)}}
  /* stesso cliente, importo diverso: collega lo stesso e segnala la differenza */
- for(const dm of [0,1])for(const x of todo){if(x.tx)continue;const tk=toks(x);if(!tk.length)continue;const c=cand(x,dm,true).filter(r=>tk.some(t=>low(r.desc).includes(t))).sort((a,b)=>Math.abs(a.m-x.m)-Math.abs(b.m-x.m)||Math.abs(a.amt+(+a.tax||0)-x.amt)-Math.abs(b.amt+(+b.tax||0)-x.amt));if(c[0]){x.tx=c[0].id;x.diff=true;used.add(c[0].id)}}
+ for(const x of todo){if(x.tx||/^entrat/i.test(x.serv))continue;const tk=toks(x);if(!tk.length)continue;const ok=r=>{const q=x.amt/(r.amt+(+r.tax||0)),h=tk.filter(t=>low(r.desc).includes(t)).length;return h&&(q>=0.5&&q<=2||h>=2&&q>=0.3&&q<=3.5)};const c=cand(x,0,true).filter(ok).sort((a,b)=>Math.abs(a.amt+(+a.tax||0)-x.amt)-Math.abs(b.amt+(+b.tax||0)-x.amt));if(c[0]){x.tx=c[0].id;x.diff=true;used.add(c[0].id)}}
 }
 async function importXlsx(file){
  openSheet('Leggo il foglio fatture','<p><span class="spin"></span>Apro il file Excel…</p>');
@@ -1006,7 +1006,7 @@ async function importXlsx(file){
   snap();const keys=new Set(['settings']),imp=uid();let nl=0,nc=0;
   for(const x of nw){const v={id:uid(),n:x.n,m:x.m,d:x.d,client:x.client,serv:x.serv,amt:x.amt,pay:x.pay,note:x.note,imp};
    const t=x.tx&&findTx(x.tx);
-   if(t){v.txId=t.r.id;t.r.inv=v.id;v.cat=t.r.cat;v.tx=!!taxOf(t.r);keys.add(String(t.y));nl++}
+   if(t){v.txId=t.r.id;t.r.inv=v.id;v.cat=t.r.cat;if(!taxOf(t.r)&&!x.diff&&Math.abs(t.r.amt-x.amt)>0.01)t.r.tax=Math.round((x.amt-t.r.amt)*100)/100;v.tx=!!taxOf(t.r);keys.add(String(t.y));nl++}
    else{v.cat=guessCat(x.serv)||'Fatture';v.tx=true;if(create){syncTx(x.y,v,keys);nc++}}
    (S.inv[x.y]||=[]).push(v);keys.add('inv:'+x.y)}
   (S.settings.imports||=[]).unshift({id:imp,name:file.name||'fatture.xlsx',at:Date.now(),n:nw.length,kind:'inv'});S.settings.imports=S.settings.imports.slice(0,10);
