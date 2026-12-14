@@ -648,6 +648,11 @@
   .sp-pay-btn:hover, .sp-pay-btn:focus { background: #FFBF00; border-color: #FFBF00; color: #000; filter: brightness(1.05); }
   .sp-set-tariff { background: none; border: none; padding: 0; color: #B26A00; font-weight: 700; font-size: 12.5px; cursor: pointer; text-decoration: underline; }
   .sp-warn { background: #FFF7E3; border: 1px solid #F6DFA6; border-radius: 12px; padding: 9px 14px; font-size: 13px; margin-bottom: 12px; }
+  .cs-pend { margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--line, #ddd); border-radius: 12px; }
+  .cs-pend-title { font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+  .cs-pend-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cs-pend-row label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .cs-pend-row input { width: auto; min-width: 120px; }
   .sp-tar-head, .sp-tar-row { display: grid; grid-template-columns: 1fr 110px 110px; gap: 8px; align-items: center; }
   .sp-tar-head { font-size: 11px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 10px 0 6px; }
   .sp-tar-body { max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
@@ -9630,7 +9635,7 @@
           spMatches.map(function (k) { return '<option value="sp:' + escapeHtml(k) + '">' + escapeHtml(state.sp.clients[k].name) + ' · Sedute personal</option>'; }).join('') +
           matches.concat(state.clients.filter(function (c) { return matches.indexOf(c) === -1; }).sort(function (a, b) { return a.cliente.localeCompare(b.cliente); })).map(function (c) { return '<option value="' + c.id + '">' + escapeHtml(c.cliente) + ' · ' + (clientTab(c) === 'visita' ? 'Solo visite' : 'Percorsi coaching') + '</option>'; }).join('') +
           '<optgroup label="Sedute personal">' + Object.keys(state.sp.clients || {}).filter(function (k) { return !state.sp.clients[k].eliminato && state.sp.clients[k].name && spMatches.indexOf(k) === -1 && k.indexOf('coppia:') !== 0; }).sort(function (a, b) { return state.sp.clients[a].name.localeCompare(state.sp.clients[b].name); }).map(function (k) { return '<option value="sp:' + escapeHtml(k) + '">' + escapeHtml(state.sp.clients[k].name) + ' · Sedute personal</option>'; }).join('') + '</optgroup></select>' +
-          '<button class="btn small nu-new" id="csLinkGo">Collega: ha iniziato questo percorso</button></div>' +
+          '<button class="btn small nu-new" id="csLinkGo">Collega: ha iniziato questo percorso</button><button class="btn small" id="csLinkGoPend" title="Collega e segna che deve ancora pagare (importo e scadenza qui sotto)">⏳ Collega · deve ancora pagare</button></div>' +
         '<label class="ap-check" style="margin-top:6px;"><input type="checkbox" id="csLinkCopy" checked> copia nella cartella anamnesi e check della consulenza (solo i campi ancora vuoti)</label></div>';
       html += conv + linkBox + '<div class="modal-sub" style="margin:14px 0 10px;">Oppure crea una cartella nuova partendo da questa consulenza: nome, anamnesi e check vengono copiati, così non riscrivi nulla. La consulenza resta nell\'elenco.</div>' +
         '<div class="cs-dest">' + [['coaching', '🗂 Percorsi coaching'], ['visita', '🩺 Solo visite'], ['sedute', '🏋️ Sedute personal'], ['riccardo', '🤝 Percorso con Riccardo']].map(function (d, i) { return '<label class="cs-dest-opt"><input type="radio" name="csDest" value="' + d[0] + '"' + (i === 0 ? ' checked' : '') + '> ' + d[1] + '</label>'; }).join('') + '</div>' +
@@ -9638,7 +9643,8 @@
         '<div class="form-grid cols3 cs-opts" data-for="visita" style="display:none;"><div><label>Data della visita</label><input type="date" id="csVisita" value="' + (x.data || today) + '"></div><div><label>Prossima visita tra (settimane)</label><input type="number" id="csVCad" value="7" min="1"></div></div>' +
         '<div class="form-grid cols3 cs-opts" data-for="sedute" style="display:none;"><div><label>Pacchetto</label><select id="csPac" class="form-input"><option value="1">1 PT</option><option value="5">5 PT</option><option value="10" selected>10 PT</option></select></div><div><label>Tariffa</label><input type="text" inputmode="decimal" id="csTar" class="form-input" list="spTarList" placeholder="scegli o scrivi l\'importo" autocomplete="off"></div><div class="full ap-hint">Le sedute compariranno in Sedute personal quando metti in agenda "1a PT ' + escapeHtml(x.nome) + '". Anamnesi e check restano nella sua scheda in Anagrafica.</div></div>' +
         '<div class="cs-opts" data-for="riccardo" style="display:none;"><div class="ap-hint">La persona inizia il percorso con <strong>Riccardo</strong>: la consulenza viene segnata "Percorso con Riccardo" e la persona non sarà più nella tua gestione (niente previsioni, solleciti o pagamenti a tuo carico). Anamnesi e check restano consultabili qui.</div><div style="margin-top:8px;"><label>Note per Riccardo (facoltative)</label><textarea id="csRicNote" class="note-area" style="min-height:60px;"></textarea></div></div>' +
-        '<div style="margin-top:14px;"><button class="btn primary" id="csConvert">Conferma</button></div>';
+        '<div class="cs-pend"><div class="cs-pend-title">⏳ Se deve ancora pagare</div><div class="cs-pend-row"><label>Importo € <input type="text" inputmode="decimal" id="csPendAmt" list="spTarList" placeholder="es. 330" autocomplete="off"></label><label>Da incassare entro <input type="date" id="csPendDue" value="' + toISO(firstFriday(todayMidnight())) + '"></label></div><div class="ap-hint" style="margin:4px 0 0;">Con "Conferma · deve ancora pagare" crea anche il promemoria <strong>Incassare pagamento ' + escapeHtml(x.nome) + '</strong> e, nel coaching, la rata da pagare.</div></div>' +
+        '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn primary" id="csConvert">Conferma</button><button class="btn" id="csConvertPend">⏳ Conferma · deve ancora pagare</button></div>';
     }
     var body = document.getElementById('csFormBody'); body.innerHTML = html;
     body.querySelectorAll('[data-cstab]').forEach(function (b) { b.addEventListener('click', function () { openCsForm(id, b.getAttribute('data-cstab')); }); });
@@ -9647,18 +9653,28 @@
     var form = document.getElementById('csForm');
     if (form) ffWire(form, csTab === 'anamnesi' ? FIELDS_ANAMNESI : FIELDS_CHECK_TPL, csTab === 'anamnesi' ? x.anamnesi.valori : x.check.valori, csTab === 'anamnesi' ? 'csa' : 'csc', function () { saveConsulenze(); });
     body.querySelectorAll('input[name="csDest"]').forEach(function (r) { r.addEventListener('change', function () { body.querySelectorAll('.cs-opts').forEach(function (o) { o.style.display = o.getAttribute('data-for') === r.value ? '' : 'none'; }); }); });
+    var readPend = function () { var due = document.getElementById('csPendDue').value; return { importo: spAmtIn(document.getElementById('csPendAmt').value), entro: fromISO(due) ? due : toISO(firstFriday(todayMidnight())) }; };
     var cb = document.getElementById('csConvert'); if (cb) cb.addEventListener('click', function () { csConvert(x, body.querySelector('input[name="csDest"]:checked').value); });
-    var lg = document.getElementById('csLinkGo'); if (lg) lg.addEventListener('click', function () {
+    var cbp = document.getElementById('csConvertPend'); if (cbp) cbp.addEventListener('click', function () {
+      var dest = body.querySelector('input[name="csDest"]:checked').value;
+      if (dest === 'riccardo') { toast('Con Riccardo il pagamento non è a tuo carico: usa "Conferma"'); return; }
+      csConvert(x, dest, readPend());
+    });
+    var lgp = document.getElementById('csLinkGoPend'); if (lgp) lgp.addEventListener('click', function () { csLinkGoRun(readPend()); });
+    var lg = document.getElementById('csLinkGo'); if (lg) lg.addEventListener('click', function () { csLinkGoRun(null); });
+    function csLinkGoRun(pend) {
       var sv = document.getElementById('csLinkSel').value;
       if (sv.indexOf('sp:') === 0) {
         var n2 = csLinkToSp(x, sv.slice(3), document.getElementById('csLinkCopy').checked);
-        ov.classList.remove('open'); csOpenId = null; toast('🔗 ' + x.nome + ' collegata alle Sedute personal di ' + state.sp.clients[sv.slice(3)].name + (n2 ? ' · anamnesi copiata in Anagrafica' : '')); render(); return;
+        var pd = pend ? csPendApply(x, pend, { spKey: sv.slice(3) }) : '';
+        ov.classList.remove('open'); csOpenId = null; toast('🔗 ' + x.nome + ' collegata alle Sedute personal di ' + state.sp.clients[sv.slice(3)].name + (n2 ? ' · anamnesi copiata in Anagrafica' : '') + pd); render(); return;
       }
       var cl = getClient(sv); if (!cl) { toast('Scegli la cartella'); return; }
       var n = csLinkToClient(x, cl, document.getElementById('csLinkCopy').checked);
+      var pd2 = pend ? csPendApply(x, pend, { client: cl }) : '';
       ov.classList.remove('open'); csOpenId = null;
-      toast('🔗 ' + x.nome + ' collegata a ' + cl.cliente + (n ? ' · copiati ' + n + ' dati' : '')); render();
-    });
+      toast('🔗 ' + x.nome + ' collegata a ' + cl.cliente + (n ? ' · copiati ' + n + ' dati' : '') + pd2); render();
+    }
     ov.classList.add('open');
   }
   function csMatchClients(x) {
@@ -9717,7 +9733,34 @@
     return done;
   }
   function csHasCheck(x) { return x.check && ffCountFilled(FIELDS_CHECK_TPL, x.check.valori) > 0; }
-  function csConvert(x, dest) {
+  // ha confermato il percorso ma deve ancora pagare: promemoria "Incassare pagamento <nome>" alla scadenza
+  // e, se c'è una cartella coaching/visite, la rata (o la visita) da incassare. Ritorna il testo per il toast.
+  function csPendApply(x, pend, where) {
+    var amt = pend.importo, due = pend.entro, cl = where.client, rata = null;
+    if (cl && clientTab(cl) !== 'visita') {
+      if (!cl.pacchetto || cl.pacchetto.tipoPagamento === 'A visita') cl.pacchetto = { tipoPagamento: 'A rate', note: '', rate: (cl.pacchetto && cl.pacchetto.rate) || [] };
+      cl.pacchetto.rate = cl.pacchetto.rate || [];
+      var mx = cl.pacchetto.rate.reduce(function (m, r) { return Math.max(m, r.numero || 0); }, 0);
+      rata = { id: uid(), numero: mx + 1, scadenza: due, importo: amt != null ? amt : '', pagato: false };
+      cl.pacchetto.rate.push(rata);
+    } else if (cl) {
+      var v1 = (cl.checks || []).filter(function (k) { return k.dataEffettiva && !k.pagato; }).sort(function (a, b) { return b.dataEffettiva.localeCompare(a.dataEffettiva); })[0];
+      if (v1 && amt != null) v1.importo = amt;
+    } else if (where.spKey && amt != null) {
+      var sc = state.sp.clients[where.spKey]; if (sc && sc.tariffa == null) { sc.tariffa = amt; saveSp(); }
+    }
+    state.promemoria = state.promemoria || [];
+    var pm = { id: uid(), testo: 'Incassare pagamento ' + x.nome, data: due, nota: 'Ha confermato il percorso, deve ancora pagare' + (amt != null ? ' · € ' + String(amt).replace('.', ',') : ''), prioritario: false, fatto: false, creato: new Date().toISOString() };
+    if (cl) pm.clientId = cl.id;
+    state.promemoria.push(pm); savePromemoria();
+    if (rata) rata.reqPm = [pm.id];   // quando segni la rata pagata il promemoria si spunta da solo
+    if (cl) saveClients();
+    x.daPagare = { importo: amt, entro: due, pm: pm.id };
+    x.convertito = (x.convertito || '') + ' · deve ancora pagare' + (amt != null ? ' € ' + String(amt).replace('.', ',') : '') + ' entro il ' + formatItDataShort(due);
+    saveConsulenze();
+    return ' · ⏳ promemoria incasso ' + formatItDataShort(due);
+  }
+  function csConvert(x, dest, pend) {
     var anam = JSON.parse(JSON.stringify((x.anamnesi && x.anamnesi.valori) || {}));
     var cds = csHasCheck(x) ? [{ id: uid(), dataCreazione: new Date().toISOString(), valori: JSON.parse(JSON.stringify(x.check.valori)) }] : [];
     var existing = state.clients.filter(function (c) { return asNorm(c.cliente) === asNorm(x.nome); })[0];
@@ -9742,8 +9785,9 @@
         noteGenerali: x.note || '', servizio: v('csServ'), dataUltimoContatto: x.data || '', daRicontattare: false, pacchetto: null, tipoCliente: 'coaching', anamnesi: { valori: anam }, checkDettagliati: cds };
       state.clients.push(cl); saveClients();
       x.percorsoIniziato = true; x.percorsoTipo = 'Coaching'; x.convertito = 'Cartella creata in Percorsi coaching il ' + formatItData(toISO(todayMidnight()));
+      var pdc = pend ? csPendApply(x, pend, { client: cl }) : '';
       saveConsulenze(); document.getElementById('csFormOverlay').classList.remove('open'); csOpenId = null;
-      toast('Cartella coaching creata per ' + x.nome); state.activeTab = 'coaching'; addBtnLabel(); render(); openFolder(cl.id);
+      toast('Cartella coaching creata per ' + x.nome + pdc); state.activeTab = 'coaching'; addBtnLabel(); render(); openFolder(cl.id);
     } else if (dest === 'visita') {
       var dv = v('csVisita') || x.data, vc = parseFloat(v('csVCad')) || 7;
       var cl2 = { id: uid(), cliente: x.nome, dataInizioPercorso: dv, dataRinnovo: '', cadenzaSettimane: vc, sequenzaTipi: ['Visita'],
@@ -9751,8 +9795,9 @@
         noteGenerali: x.note || '', servizio: '', dataUltimoContatto: dv, daRicontattare: false, pacchetto: { tipoPagamento: 'A visita', note: '', rate: [] }, tipoCliente: 'visita', anamnesi: { valori: anam }, checkDettagliati: cds };
       state.clients.push(cl2); saveClients();
       x.percorsoIniziato = true; x.percorsoTipo = 'Solo visite'; x.convertito = 'Cartella creata in Solo visite il ' + formatItData(toISO(todayMidnight()));
+      var pdv = pend ? csPendApply(x, pend, { client: cl2 }) : '';
       saveConsulenze(); document.getElementById('csFormOverlay').classList.remove('open'); csOpenId = null;
-      toast('Cartella visite creata per ' + x.nome); state.activeTab = 'visita'; addBtnLabel(); render(); openFolder(cl2.id);
+      toast('Cartella visite creata per ' + x.nome + pdv); state.activeTab = 'visita'; addBtnLabel(); render(); openFolder(cl2.id);
     } else {
       var key = spKeyOfName(x.nome);
       state.sp.clients[key] = Object.assign(state.sp.clients[key] || { name: x.nome, note: '' }, { name: (state.sp.clients[key] && state.sp.clients[key].name) || x.nome, pacchetto: parseInt(v('csPac'), 10), tariffa: spAmtIn(v('csTar')), eliminato: false });
@@ -9764,8 +9809,9 @@
       if ((per.spKeys || []).indexOf(key) === -1) (per.spKeys = per.spKeys || []).push(key);
       saveAn();
       x.percorsoIniziato = true; x.percorsoTipo = 'One to one'; x.convertito = 'Impostato per Sedute personal il ' + formatItData(toISO(todayMidnight()));
+      var pds = pend ? csPendApply(x, pend, { spKey: key }) : '';
       saveConsulenze(); document.getElementById('csFormOverlay').classList.remove('open'); csOpenId = null;
-      toast(x.nome + ' pronto per le Sedute personal (pacchetto e tariffa impostati)'); render();
+      toast(x.nome + ' pronto per le Sedute personal (pacchetto e tariffa impostati)' + pds); render();
     }
   }
 
