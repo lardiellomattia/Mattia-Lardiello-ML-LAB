@@ -405,6 +405,7 @@ function vMovimenti(){
    <label>Importo €<input name="amt" inputmode="decimal" required placeholder="0,00"></label>
   </div>
   <div id="taxrow" class="taxrow" hidden><label class="chk"><input type="checkbox" name="tx"> Metti da parte il <b id="txr">25</b>% per le tasse</label><span class="small mut" id="txh">L'importo che scrivi è il lordo incassato.</span></div>
+  <div id="xorow" class="taxrow"><label class="chk"><input type="checkbox" name="xo"> Spesa straordinaria (una tantum)</label><span class="small mut">Es. notaio, scooter, un acquisto grosso: in Business la vedi a parte, così l'andamento «normale» non viene falsato.</span></div>
   <div class="row"><button class="pri" id="fsave">Aggiungi</button><button type="button" id="fcancel" hidden>Annulla modifica</button></div>
  </form></section>
  <section class="card" id="mstrip"></section>
@@ -453,7 +454,7 @@ function renderList(){
  const shown=rs.slice(0,ui.limit);const mt=new Map();for(const r of rs){const k=r.y*12+r.m;const v=mt.get(k)||{o:0,i:0};if(r.type==='in')v.i+=+r.amt;else v.o+=+r.amt;mt.set(k,v)}
  let last=null,body='';
  for(const r of shown){const k=r.y*12+r.m;if(k!==last){last=k;body+=`<tr class="mh"><td colspan="5">${MESI[r.m]} ${r.y}<span class="num">${(()=>{const v=mt.get(k);return [v.o?'uscite '+eur(v.o):'',v.i?'entrate +'+eur(v.i):''].filter(Boolean).join(' · ')})()}</span></td></tr>`}
-  body+=`<tr${ui.edit===r.id?' class="edit"':''}><td>${r.d?r.d+' '+MESI[r.m].slice(0,3).toLowerCase():''}</td><td>${esc(r.cat)}${r.macro?`<span class="tag">${esc(r.macro)}</span>`:''}</td><td>${esc(r.desc)}${r.inv&&invN.has(r.inv)?`<span class="tag">Fattura n° ${esc(invN.get(r.inv).n)} · ${soldTxt(invN.get(r.inv))}</span>`:''}</td><td class="num${r.type==='in'?' inc':''}">${r.type==='in'?'+':''}${eur(r.amt)}${taxOf(r)?`<span class="tag">+${eur(r.tax)} al fondo tasse</span>`:''}${isTaxPay(r)?'<span class="tag">pagato dal fondo tasse</span>':''}</td><td class="act"><button type="button" data-ed="${esc(r.id)}">Modifica</button><button type="button" data-del="${esc(r.id)}">Elimina</button></td></tr>`}
+  body+=`<tr${ui.edit===r.id?' class="edit"':''}><td>${r.d?r.d+' '+MESI[r.m].slice(0,3).toLowerCase():''}</td><td>${esc(r.cat)}${r.macro?`<span class="tag">${esc(r.macro)}</span>`:''}</td><td>${esc(r.desc)}${r.xo?'<span class="tag">straordinaria</span>':''}${r.inv&&invN.has(r.inv)?`<span class="tag">Fattura n° ${esc(invN.get(r.inv).n)} · ${soldTxt(invN.get(r.inv))}</span>`:''}</td><td class="num${r.type==='in'?' inc':''}">${r.type==='in'?'+':''}${eur(r.amt)}${taxOf(r)?`<span class="tag">+${eur(r.tax)} al fondo tasse</span>`:''}${isTaxPay(r)?'<span class="tag">pagato dal fondo tasse</span>':''}</td><td class="act"><button type="button" data-ed="${esc(r.id)}">Modifica</button><button type="button" data-del="${esc(r.id)}">Elimina</button></td></tr>`}
  h+=`<div class="scroll"><table class="stack"><thead><tr><th>Giorno</th><th>Categoria</th><th>Descrizione</th><th class="num">Importo</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${body}</tbody></table></div>`;
  if(rs.length>shown.length)h+=`<div class="row"><button type="button" id="more">Mostra altri (${rs.length-shown.length})</button></div>`;
  el.innerHTML=h;
@@ -468,7 +469,7 @@ function setupForm(){
  f.desc.addEventListener('change',()=>{const d=low(f.desc.value);if(!d)return;const hit=allRows().filter(r=>low(r.desc)===d).sort((a,b)=>b.y-a.y||b.m-a.m)[0];if(hit){if(!f.cat.value)f.cat.value=hit.cat;if(!f.macro.value)f.macro.value=hit.macro||'';f.amt.placeholder=String(hit.amt).replace('.',',')}});
  f.cat.addEventListener('change',()=>{if(f.macro.value)return;const c=low(f.cat.value);const hit=allRows().reverse().find(r=>low(r.cat)===c&&r.macro);if(hit)f.macro.value=hit.macro});
  const exitEdit=()=>{ui.edit=null;$('#ftitle').textContent='Nuovo movimento';$('#fsave').textContent='Aggiungi';$('#fcancel').hidden=true;f.reset();resetDate();taxUi();renderList()};
- const taxUi=keep=>{const isIn=f.type.value==='in';$('#taxrow').hidden=!isIn;$('#txr').textContent=String(TX().rate).replace('.',',');if(isIn&&!keep)f.tx.checked=inTaxCat(f.cat.value);const a=parseAmt(f.amt.value);$('#txh').textContent=f.tx.checked&&a>0?`Scrivi il lordo: ${eur(a-Math.round(a*TX().rate)/100)} restano a te, ${eur(Math.round(a*TX().rate)/100)} vanno nel fondo tasse.`:f.tx.checked?"L'importo che scrivi è il lordo incassato.":"L'importo che scrivi è quello che ti resta."};
+ const taxUi=keep=>{const isIn=f.type.value==='in';$('#taxrow').hidden=!isIn;$('#xorow').hidden=isIn;$('#txr').textContent=String(TX().rate).replace('.',',');if(isIn&&!keep)f.tx.checked=inTaxCat(f.cat.value);const a=parseAmt(f.amt.value);$('#txh').textContent=f.tx.checked&&a>0?`Scrivi il lordo: ${eur(a-Math.round(a*TX().rate)/100)} restano a te, ${eur(Math.round(a*TX().rate)/100)} vanno nel fondo tasse.`:f.tx.checked?"L'importo che scrivi è il lordo incassato.":"L'importo che scrivi è quello che ti resta."};
  for(const el of f.querySelectorAll('[name=type]'))el.addEventListener('change',()=>taxUi());
  f.cat.addEventListener('change',()=>taxUi());f.amt.addEventListener('input',()=>taxUi(true));f.tx.addEventListener('change',()=>taxUi(true));taxUi();
  $('#fcancel').onclick=exitEdit;
@@ -478,6 +479,7 @@ function setupForm(){
   const fix=(k,v)=>{v=norm(v);return cm.get(k+low(v))||v};
   const r={id:ui.edit||uid(),m:+f.m.value,d:+f.d.value||null,type:f.type.value,macro:fix('macro',f.macro.value),cat:fix('cat',f.cat.value),desc:norm(f.desc.value),amt:Math.round(amt*100)/100};
   if(r.type==='in'&&f.tx.checked){const t=Math.round(amt*TX().rate)/100;r.tax=t;r.amt=Math.round((amt-t)*100)/100}
+  if(r.type!=='in'&&f.xo.checked)r.xo=true;
   snap();const keys=[y];
   if(ui.edit){const o=findTx(ui.edit);if(o){const old=o.r;S.years[o.y].splice(o.i,1);keys.push(o.y);if(old.rid)r.rid=old.rid;if(old.imp)r.imp=old.imp;if(old.inv)r.inv=old.inv}}
   (S.years[y]||=[]).push(r);
@@ -500,7 +502,7 @@ function setupForm(){
   if(b.id==='fclear'){ui.f={m:'',cat:'',macro:'',type:'',q:''};saveUi();render();return}
   if(b.dataset.del){const o=findTx(b.dataset.del);if(!o)return;snap();S.years[o.y].splice(o.i,1);commit([o.y],false);renderList();toast('Eliminato: '+(o.r.desc||o.r.cat),doUndo);return}
   if(b.dataset.ed){const o=findTx(b.dataset.ed);if(!o)return;const r=o.r;ui.edit=r.id;
-   f.type.value=r.type||'out';f.y.value=o.y;f.m.value=r.m;f.d.value=r.d||'';f.desc.value=r.desc||'';f.cat.value=r.cat||'';f.macro.value=r.macro||'';f.amt.value=String(Math.round((r.amt+(taxOf(r)))*100)/100).replace('.',',');f.tx.checked=!!taxOf(r);taxUi(true);
+   f.type.value=r.type||'out';f.y.value=o.y;f.m.value=r.m;f.d.value=r.d||'';f.desc.value=r.desc||'';f.cat.value=r.cat||'';f.macro.value=r.macro||'';f.amt.value=String(Math.round((r.amt+(taxOf(r)))*100)/100).replace('.',',');f.tx.checked=!!taxOf(r);f.xo.checked=!!r.xo;taxUi(true);
    $('#ftitle').textContent='Modifica movimento';$('#fsave').textContent='Salva modifiche';$('#fcancel').hidden=false;renderList();$('#fcard').scrollIntoView({behavior:'smooth',block:'start'});f.amt.focus({preventScroll:true})}
  };
  renderList();
@@ -1230,10 +1232,10 @@ const dShort=x=>x?`${x.d?x.d+' ':''}${MESI[x.m].slice(0,3).toLowerCase()} ${x.y}
 const costCats=B=>Array.isArray(B.costCats)&&B.costCats.length?B.costCats:[B.costCat||'ML LAB'];
 const allCost=B=>B.costMode!=='cats';
 const isCostCat=(B,c)=>costCats(B).some(x=>low(x)===low(c));
-function bizMonths(Y){
+function bizMonths(Y,normal){
  const B=BIZ(),fix=B.fixed.reduce((a,f)=>a+(+f.amt||0),0),rate=TX().rate/100;
  const inv=invOf(Y),rs=rowsOf(Y);
- return MESI.map((_,k)=>{const g=inv.filter(v=>v.m===k).reduce((a,v)=>a+v.amt,0);const cr=outs(rs).filter(r=>r.m===k&&(allCost(B)||isCostCat(B,r.cat)));const cost=sum(cr);return {g,net:g*(1-rate),fix,cost,nc:cr.length,need:cost,res:g*(1-rate)-cost}});
+ return MESI.map((_,k)=>{const g=inv.filter(v=>v.m===k).reduce((a,v)=>a+v.amt,0);const cr0=outs(rs).filter(r=>r.m===k&&(allCost(B)||isCostCat(B,r.cat)));const xo=cr0.filter(r=>r.xo),cx=sum(xo),cr=normal?cr0.filter(r=>!r.xo):cr0;const cost=sum(cr);return {g,net:g*(1-rate),fix,cost,cx,nx:xo.length,nc:cr.length,need:cost,res:g*(1-rate)-cost}});
 }
 /* ---------- richieste nuovi clienti ---------- */
 const LEADS=()=>S.leads||(S.leads=[]);
@@ -1335,8 +1337,8 @@ function vPlanSec(B,P,i){const x=P.secs[i],ed=ui.psEdit;
  <p class="small mut" style="margin:14px 0 0">Fa parte del testo del business plan: l'assistente lo legge quando gli fai domande.</p></section>`}
 function vBusiness(){
  const B=BIZ(),Y=ui.year==='all'?CY:+ui.year,rate=TX().rate;
- const mo=bizMonths(Y),fix=mo[0].fix,last=Y===CY?CM:11,act=mo.slice(0,last+1);
- const gY=act.reduce((a,x)=>a+x.g,0),avgG=gY/(last+1),avgN=avgG*(1-rate/100),ok=act.filter(x=>x.res>=0&&(x.g>0||x.cost>0)).length,actN=act.filter(x=>x.g>0||x.cost>0).length||1,avgC=act.reduce((a,x)=>a+x.cost,0)/(last+1),avgR=act.reduce((a,x)=>a+x.res,0)/(last+1),noC=act.filter(x=>x.g>0&&x.cost===0).length;
+ const bnorm=ui.bxo!=='all',mo=bizMonths(Y,bnorm),fix=mo[0].fix,last=Y===CY?CM:11,act=mo.slice(0,last+1);
+ const gY=act.reduce((a,x)=>a+x.g,0),avgG=gY/(last+1),avgN=avgG*(1-rate/100),ok=act.filter(x=>x.res>=0&&(x.g>0||x.cost>0)).length,actN=act.filter(x=>x.g>0||x.cost>0).length||1,avgC=act.reduce((a,x)=>a+x.cost,0)/(last+1),avgR=act.reduce((a,x)=>a+x.res,0)/(last+1),cxY=act.reduce((a,x)=>a+x.cx,0),nxY=act.reduce((a,x)=>a+x.nx,0),big=outs(rowsOf(Y)).filter(r=>(allCost(B)||isCostCat(B,r.cat))&&(r.xo||r.amt>=800)).sort((a,b)=>b.amt-a.amt).slice(0,10),noC=act.filter(x=>x.g>0&&x.cost===0).length;
  const cs=clientStats(Y),csY=cs.filter(c=>c.n>0).sort((a,b)=>b.y-a.y),val=csY.length?csY.reduce((a,c)=>a+c.y,0)/csY.length:0;
  const recall=cs.filter(c=>c.stato==='da ricontattare').sort((a,b)=>a.days-b.days);
  const showAll=ui.bizAll;const list=showAll?csY:csY.slice(0,15);
@@ -1346,13 +1348,16 @@ function vBusiness(){
  const pe=ui.pedit&&B.prices.find(p=>p.id===ui.pedit);
  const P=planParts(B.plan);let bt=ui.bt||'andamento';if(/^p\d+$/.test(bt)&&!P.secs[+bt.slice(1)])bt='andamento';
  return `${bizNav(bt,P.secs)}${/^p\d+$/.test(bt)?vPlanSec(B,P,+bt.slice(1)):''}${bt==='andamento'?`<section class="card"><div class="ch"><h2>Andamento ${Y}</h2></div>
- <p class="mut" style="margin:6px 0 0">Ogni mese: quanto hai fatturato, meno il ${String(rate).replace('.',',')}% di tasse, meno ${allCost(B)?'tutte le spese del conto':'le spese dello studio'} che hai davvero sostenuto quel mese${allCost(B)?' (le tasse pagate con F24 non contano: sono già nel 25%)':''}.</p>
+ <div class="seg" role="group" aria-label="Spese straordinarie" style="margin:10px 0 0"><label><input type="radio" name="bxo" value="norm"${bnorm?' checked':''}><span>Gestione normale</span></label><label><input type="radio" name="bxo" value="all"${bnorm?'':' checked'}><span>Tutto, con le straordinarie</span></label></div>
+ <p class="mut" style="margin:6px 0 0">${bnorm?`<b>Senza le spese straordinarie</b>${cxY?` (${nxY} nel ${Y}, ${eur0(cxY)} in tutto)`:''}. `:''}Ogni mese: quanto hai fatturato, meno il ${String(rate).replace('.',',')}% di tasse, meno ${allCost(B)?'tutte le spese del conto':'le spese dello studio'} che hai davvero sostenuto quel mese${allCost(B)?' (le tasse pagate con F24 non contano: sono già nel 25%)':''}.</p>
  <div class="kpis"><div class="kpi acc"><span>Fatturato medio al mese</span><b>${eur0(avgG)}</b><small>netto ${eur0(avgN)} dopo il ${String(rate).replace('.',',')}%</small></div>
- <div class="kpi ${avgR>=0?'sdk pos':'sdk neg'}"><span>${allCost(B)?'Spese al mese':'Costi studio al mese'}</span><b>${eur0(avgC)}</b><small>media delle spese vere · ti restano ${eur0(avgR)} al mese · ${ok} mesi su ${actN} in positivo</small></div>
+ <div class="kpi ${avgR>=0?'sdk pos':'sdk neg'}"><span>${allCost(B)?'Spese al mese':'Costi studio al mese'}${bnorm&&cxY?' (normali)':''}</span><b>${eur0(avgC)}</b><small>media delle spese vere · ti restano ${eur0(avgR)} al mese · ${ok} mesi su ${actN} in positivo</small></div>
  <div class="kpi ${val>=B.target?'sdk pos':'dk'}"><span>Valore medio per cliente</span><b>${eur0(val)}</b><small>obiettivo del piano ${eur0(B.target)} · ${csY.length} clienti</small></div>
  <div class="kpi"><span>Da ricontattare</span><b>${recall.length}</b><small>ultimo acquisto tra 2 e 12 mesi fa</small></div></div>
- <div class="mstrip scroll">${mo.map((x,k)=>`<div class="mc ${st(x)}${Y===CY&&k===CM?' now':''}${Y===CY&&k>CM?' fut':''}" title="Fatturato ${eur(x.g)} · netto dopo le tasse ${eur(x.net)} · spese studio ${eur(x.cost)} (${x.nc} movimenti) · resta ${eur(x.res)}"><span class="mn">${MESI[k].slice(0,3)}</span><b>${x.g?eur0(x.g):'—'}</b><span class="mb"><i style="width:${x.net>0?Math.max(0,Math.min(100,x.res/x.net*100)).toFixed(0):0}%"></i></span><small class="sd">${x.g||x.cost?(x.res>=0?'+':'−')+eur0(Math.abs(x.res)):'&nbsp;'}</small><small class="mut" style="display:block;font-size:11px;white-space:nowrap">${x.cost?'costi '+eur0(x.cost).replace(/\s/g,''):x.g&&!(Y===CY&&k>CM)?'costi 0€':'&nbsp;'}</small></div>`).join('')}</div>
- <p class="small mut" style="margin:8px 0 0">In grande il fatturato lordo; in verde quanto resta dopo tasse e spese del mese; la barra è la parte del netto che ti resta. ${allCost(B)?'Contano tutte le uscite del conto (conto unico): lo cambi in «Costi e obiettivi».':`Contano come spese dello studio le categorie: ${costCats(B).map(c=>'«'+esc(c)+'»').join(', ')} (le scegli in «Costi e obiettivi»).`}${noC?` <b>${noC} ${noC>1?'mesi':'mese'} senza spese registrate</b>: se hai pagato qualcosa, inseriscilo in Movimenti, altrimenti il margine di quel mese è più alto del vero.`:''}</p></section>
+ <div class="mstrip scroll">${mo.map((x,k)=>`<div class="mc ${st(x)}${Y===CY&&k===CM?' now':''}${Y===CY&&k>CM?' fut':''}" title="Fatturato ${eur(x.g)} · netto dopo le tasse ${eur(x.net)} · spese studio ${eur(x.cost)} (${x.nc} movimenti) · resta ${eur(x.res)}"><span class="mn">${MESI[k].slice(0,3)}</span><b>${x.g?eur0(x.g):'—'}</b><span class="mb"><i style="width:${x.net>0?Math.max(0,Math.min(100,x.res/x.net*100)).toFixed(0):0}%"></i></span><small class="sd">${x.g||x.cost?(x.res>=0?'+':'−')+eur0(Math.abs(x.res)):'&nbsp;'}</small>${x.cx&&bnorm?`<small style="display:block;font-size:11px;white-space:nowrap;color:var(--mut)">extra ${eur0(x.cx).replace(/\s/g,'')}</small>`:''}<small class="mut" style="display:block;font-size:11px;white-space:nowrap">${x.cost?'costi '+eur0(x.cost).replace(/\s/g,''):x.g&&!(Y===CY&&k>CM)?'costi 0€':'&nbsp;'}</small></div>`).join('')}</div>
+ <p class="small mut" style="margin:8px 0 0">In grande il fatturato lordo; in verde quanto resta dopo tasse e spese del mese; la barra è la parte del netto che ti resta. ${allCost(B)?'Contano tutte le uscite del conto (conto unico): lo cambi in «Costi e obiettivi».':`Contano come spese dello studio le categorie: ${costCats(B).map(c=>'«'+esc(c)+'»').join(', ')} (le scegli in «Costi e obiettivi»).`}${noC?` <b>${noC} ${noC>1?'mesi':'mese'} senza spese registrate</b>: se hai pagato qualcosa, inseriscilo in Movimenti, altrimenti il margine di quel mese è più alto del vero.`:''}</p>
+ ${big.length?`<h3 style="font-size:17px;margin:22px 0 4px">Spese grandi del ${Y}</h3><p class="small mut" style="margin:0 0 10px">Le uscite da 800 € in su: segna come straordinarie quelle una tantum (notaio, acquisti grossi), lascia normali quelle che tornano (affitto, mutuo).</p>
+ <div class="hb" style="grid-template-columns:minmax(0,1fr) auto auto">${big.map(r=>`<span class="n" title="${esc(r.desc||r.cat)}">${esc(r.desc||r.cat)}<span class="small mut"> · ${esc(r.cat)} · ${r.d?r.d+' ':''}${MESI[r.m].slice(0,3).toLowerCase()}</span></span><span class="a">${eur0(r.amt)}</span><button type="button" class="sm${r.xo?' pri':''}" data-xo="${esc(r.id)}" aria-pressed="${!!r.xo}">${r.xo?'✓ Straordinaria':'Segna straordinaria'}</button>`).join('')}</div>`:''}</section>
 `:''}${bt==='listino'?`<section class="card"><div class="ch"><h2>Listino prezzi</h2><span class="small mut">«Servizio in fattura» collega la voce alle fatture: nel ${Y} vedi quante sono a prezzo di listino</span></div>
  <div class="scroll"><table class="stack"><thead><tr><th>Voce</th><th class="num">Prezzo</th><th>Servizio in fattura</th><th class="num">Fatture ${Y}</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${pr}</tbody></table></div>
  <form id="pf" autocomplete="off" style="margin-top:16px"><h3 style="font-size:17px;margin:0 0 10px">${pe?'Modifica voce':'Nuova voce di listino'}</h3><div class="grid">
@@ -1407,6 +1412,7 @@ function setupBusiness(){
  const pk=$('#pkeep');if(pk)pk.onchange=()=>{const pe=B.prices.find(x=>x.id===ui.pedit);if(!pe)return;if(pk.checked){f.oprice.value=String(pe.price).replace('.',',');f.orata.value=pe.rata?String(pe.rata).replace('.',','):'';f.price.focus();f.price.select()}else{f.oprice.value='';f.orata.value=''}};
  const ba=$('#ball');if(ba)ba.onclick=()=>{ui.bizAll=!ui.bizAll;render()};
  $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.xo){const o=findTx(b.dataset.xo);if(!o)return;snap();if(o.r.xo)delete o.r.xo;else o.r.xo=true;commit([o.y]);toast(`${o.r.desc||o.r.cat}: ${o.r.xo?'spesa straordinaria':'spesa normale'}`,doUndo);return}
   if(b.dataset.bt){ui.bt=b.dataset.bt;ui.psEdit=false;ui.pedit=null;render();return}
   if(b.dataset.ped){ui.pedit=b.dataset.ped;render();$('#pf').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(b.dataset.pdel){snap();B.prices=B.prices.filter(p=>p.id!==b.dataset.pdel);commit(['settings']);toast('Voce eliminata',doUndo);return}
@@ -1418,6 +1424,7 @@ function setupBusiness(){
   if(el.dataset.fxn){const x=B.fixed.find(q=>q.id===el.dataset.fxn);if(x){snap();x.name=norm(el.value)||x.name;commit(['settings'])}return}
   if(el.dataset.fxa){const x=B.fixed.find(q=>q.id===el.dataset.fxa);const v=parseAmt(el.value);if(x&&v>=0){snap();x.amt=Math.round(v*100)/100;commit(['settings'])}else toast('Importo non valido');return}
   if(el.id==='btarget'){const v=parseAmt(el.value);if(v>0){snap();B.target=Math.round(v);commit(['settings'])}return}
+  if(el.name==='bxo'){ui.bxo=el.value;render();return}
   if(el.name==='cmode'){snap();B.costMode=el.value;commit(['settings']);toast(el.value==='all'?'Andamento: contano tutte le spese':'Andamento: solo le categorie dello studio',doUndo);return}
   if(el.dataset.ccat!=null){const c=el.dataset.ccat;let a=costCats(B).filter(x=>low(x)!==low(c));if(el.checked)a.push(c);if(!a.length){el.checked=true;toast('Serve almeno una categoria');return}snap();B.costCats=a;B.costCat=a[0];commit(['settings']);toast(el.checked?`«${c}» conta come spesa dello studio`:`«${c}» non conta più`,doUndo)}
  });
@@ -1454,7 +1461,7 @@ function ctxData(){
  const T=taxYears();out.confronto_tasse=T.ys.map(y=>({anno:y,messo_da_parte:r2(T.acc.get(y)||0),pagate_per_anno:r2(T.paid.get(y)||0),dovute_commercialista:+T.due[y]||null,parti:T.parts.get(y)||{}}));
  out.fondo_tasse_adesso=r2(taxFund(CY).now);
  {const B=BIZ(),cl={};for(const y of invYears()){const c=clientStats(y).filter(x=>x.n);cl[y]={clienti:c.length,valore_medio:c.length?Math.round(c.reduce((a,x)=>a+x.y,0)/c.length):0}}
-  out.business={listino:B.prices.map(p=>({voce:p.name,prezzo:p.price,n_rate:p.nr||undefined,rata:p.rata||undefined,prezzo_per_chi_era_gia_cliente:oldPrice(p)?{prezzo:p.old.price,rata:p.old.rata||undefined,clienti_con_fatture_prima_del:p.old.from}:undefined,servizio_in_fattura:p.serv||undefined,note:p.note||undefined})),costi_fissi_mensili:B.fixed.map(f=>[f.name,f.amt]),costi_fissi_previsti_al_mese:B.fixed.reduce((a,f)=>a+(+f.amt||0),0),spese_contate:allCost(B)?'tutte le uscite del conto unico tranne le tasse F24':costCats(B),andamento_mensile_anno_corrente:bizMonths(CY).slice(0,CM+1).map((x,k)=>({mese:MESI[k].slice(0,3),fatturato:Math.round(x.g),netto_dopo_tasse:Math.round(x.net),spese_reali:Math.round(x.cost),resta:Math.round(x.res)})),obiettivo_valore_cliente_annuo:B.target,clienti_per_anno:cl,testo_business_plan:String(B.plan||'').slice(0,9000)}}
+  out.business={listino:B.prices.map(p=>({voce:p.name,prezzo:p.price,n_rate:p.nr||undefined,rata:p.rata||undefined,prezzo_per_chi_era_gia_cliente:oldPrice(p)?{prezzo:p.old.price,rata:p.old.rata||undefined,clienti_con_fatture_prima_del:p.old.from}:undefined,servizio_in_fattura:p.serv||undefined,note:p.note||undefined})),costi_fissi_mensili:B.fixed.map(f=>[f.name,f.amt]),costi_fissi_previsti_al_mese:B.fixed.reduce((a,f)=>a+(+f.amt||0),0),spese_contate:allCost(B)?'tutte le uscite del conto unico tranne le tasse F24':costCats(B),andamento_mensile_anno_corrente:bizMonths(CY).slice(0,CM+1).map((x,k)=>({mese:MESI[k].slice(0,3),fatturato:Math.round(x.g),netto_dopo_tasse:Math.round(x.net),spese_reali:Math.round(x.cost),di_cui_straordinarie:Math.round(x.cx)||undefined,resta:Math.round(x.res),resta_senza_straordinarie:x.cx?Math.round(x.res+x.cx):undefined})),obiettivo_valore_cliente_annuo:B.target,clienti_per_anno:cl,testo_business_plan:String(B.plan||'').slice(0,9000)}}
  {const li=LEADS().map(leadInfo);if(li.length){const yrs={};for(const x of li){const y=String(x.l.dt).slice(0,4);(yrs[y]||=[]).push(x)}
   out.richieste_nuovi_clienti={nota:'stato cliente = ha almeno una fattura dalla richiesta in poi; incassato = fatture da quel momento',per_anno:Object.fromEntries(Object.entries(yrs).map(([y,a])=>[y,{richieste:a.length,diventate_clienti:a.filter(x=>x.st==='cliente').length,perse:a.filter(x=>x.st==='persa').length,aperte:a.filter(x=>isOpen(x.st)).length,incassato:Math.round(a.reduce((s,x)=>s+(x.st==='cliente'?x.rev:0),0))}])),
    per_canale:leadGroup(li,x=>norm(x.l.ch)).map(([k,g])=>({canale:k,richieste:g.n,clienti:g.c,perse:g.p,incassato:Math.round(g.rev)})),per_interesse:leadGroup(li,x=>norm(x.l.serv)).map(([k,g])=>({interesse:k,richieste:g.n,clienti:g.c,perse:g.p})),motivi_perse:leadGroup(li.filter(x=>x.st==='persa'),x=>norm(x.l.why)||'non scritto').map(([k,g])=>[k,g.n]),
