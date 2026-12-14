@@ -414,13 +414,13 @@ function vMovimenti(){
   <label>Mese<select id="fm">${opt('','Tutti')}${MESI.map((x,i)=>opt(i,x,String(ui.f.m)===String(i))).join('')}</select></label>
   <label>Categoria<select id="fc">${opt('','Tutte')}${catList().map(c=>opt(c,c,ui.f.cat===c)).join('')}</select></label>
   <label>Macro<select id="fx">${opt('','Tutte')}${macroList().concat(['Non classificate']).map(c=>opt(c,c,ui.f.macro===c)).join('')}</select></label>
-  <label>Tipo<select id="ft">${opt('','Uscite ed entrate')}${opt('out','Solo uscite',ui.f.type==='out')}${opt('in','Solo entrate',ui.f.type==='in')}</select></label>
+  <label>Tipo<select id="ft">${opt('','Uscite ed entrate')}${opt('out','Solo uscite',ui.f.type==='out')}${opt('in','Solo entrate',ui.f.type==='in')}${opt('xo','Solo straordinarie',ui.f.type==='xo')}</select></label>
  </div>
  <div id="list"></div></section>`;
 }
 function filtered(){
  const f=ui.f,q=low(f.q);
- return selRows().filter(r=>(f.m===''||r.m===+f.m)&&(!f.cat||(norm(r.cat)||'Senza categoria')===f.cat)&&(!f.macro||(norm(r.macro)||'Non classificate')===f.macro)&&(!f.type||(r.type||'out')===f.type)&&(!q||low(r.desc+' '+r.cat+' '+r.macro).includes(q)))
+ return selRows().filter(r=>(f.m===''||r.m===+f.m)&&(!f.cat||(norm(r.cat)||'Senza categoria')===f.cat)&&(!f.macro||(norm(r.macro)||'Non classificate')===f.macro)&&(!f.type||(f.type==='xo'?!!r.xo&&r.type!=='in':(r.type||'out')===f.type))&&(!q||low(r.desc+' '+r.cat+' '+r.macro).includes(q)))
 }
 const stato=(o,i)=>{if(!o&&!i)return '';const d=i-o;return Math.abs(d)<=Math.max(5,Math.max(o,i)*0.02)?'even':d>0?'pos':'neg'};
 const sdLine=(o,i)=>{if(!o&&!i)return '<small>&nbsp;</small>';const d=i-o;return `<small class="sd" title="Saldo del mese">${stato(o,i)==='even'?'in pari':(d>0?'+':'−')+eur0(Math.abs(d))}</small>`};
@@ -448,7 +448,7 @@ function renderList(){
  const rs=filtered().sort((a,b)=>b.y-a.y||b.m-a.m||(b.d||0)-(a.d||0)||idx.get(b.id)-idx.get(a.id));
  const o=sum(outs(rs)),i=sum(rs.filter(r=>r.type==='in')),tp=sum(rs.filter(isTaxPay));
  const active=ui.f.q||ui.f.m!==''||ui.f.cat||ui.f.macro||ui.f.type;
- const tsel=`<div class="seg" role="group" aria-label="Mostra" style="margin:0 0 12px">${[['','Tutti'],['out','Uscite'],['in','Entrate']].map(([v,l])=>`<label><input type="radio" name="qt" value="${v}"${(ui.f.type||'')===v?' checked':''}><span>${l}</span></label>`).join('')}</div>`;
+ const tsel=`<div class="seg" role="group" aria-label="Mostra" style="margin:0 0 12px">${[['','Tutti'],['out','Uscite'],['in','Entrate'],['xo','Straordinarie']].map(([v,l])=>`<label><input type="radio" name="qt" value="${v}"${(ui.f.type||'')===v?' checked':''}><span>${l}</span></label>`).join('')}</div>`;
  let h=tsel+`<div class="sum"><span>${rs.length} movimenti${ui.year==='all'?' in tutti gli anni':' nel '+ui.year}</span><span>Uscite <b>${eur(o)}</b></span>${i?`<span>Entrate <b class="inc">${eur(i)}</b></span>`:''}${tp?`<span>Tasse pagate dal fondo <b>${eur(tp)}</b></span>`:''}${active?'<button type="button" class="sm" id="fclear">Togli i filtri</button>':''}<button type="button" class="sm" id="bulkdel" style="margin-inline-start:auto">Elimina questi ${rs.length} movimenti</button></div>`;
  if(!rs.length){el.innerHTML=h+'<p class="empty">Nessun movimento con questi filtri.</p>';return}
  const shown=rs.slice(0,ui.limit);const mt=new Map();for(const r of rs){const k=r.y*12+r.m;const v=mt.get(k)||{o:0,i:0};if(r.type==='in')v.i+=+r.amt;else v.o+=+r.amt;mt.set(k,v)}
