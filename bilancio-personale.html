@@ -198,7 +198,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 <header class="wrap">
   <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>Bilancio personale</h1><small>Spese, entrate e fatture</small></div><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,.xlsx,.xls,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
   <div class="navrow">
-   <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#panoramica">Panoramica</a><a href="#assistente">Assistente</a><a href="#movimenti">Movimenti</a><a href="#fatture">Fatture</a><a href="#tasse">Fondo tasse</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
+   <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#panoramica">Panoramica</a><a href="#assistente">Assistente</a><a href="#movimenti">Movimenti</a><a href="#fatture">Fatture</a><a href="#business">Business</a><a href="#tasse">Fondo tasse</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
    <div id="years" class="scroll chips" aria-label="Anno"></div>
   </div>
   <div id="hero"></div>
@@ -214,7 +214,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const MACRO_DEF=['PRIMARI','DISCREZIONALI','DUREVOLI'];
 const PAL=['#0d0d0d','#ffbf00','#9a9a96','#ffdf80','#4a4a48','#d4d4d0','#ffefbf'];
-const TABS=['panoramica','assistente','movimenti','fatture','tasse','ricorrenti','categorie','dati'];
+const TABS=['panoramica','assistente','movimenti','fatture','business','tasse','ricorrenti','categorie','dati'];
 const LS='mlfin.v1',LSU='mlfin.ui';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -271,7 +271,7 @@ async function flush(){
  try{
   while(dirty.size){const k=[...dirty][0];dirty.delete(k);
    try{
-    if(k==='settings')await db.doc(base+'/settings').set({kind:'settings',budgets:S.settings.budgets,recurring:S.settings.recurring,imports:S.settings.imports||[],tax:S.settings.tax||null});
+    if(k==='settings')await db.doc(base+'/settings').set({kind:'settings',budgets:S.settings.budgets,recurring:S.settings.recurring,imports:S.settings.imports||[],tax:S.settings.tax||null,biz:S.settings.biz||null});
     else if(k.startsWith('inv:')){const y=k.slice(4);await db.doc(base+'/f'+y).set({kind:'inv',year:+y,rows:S.inv[y]||[]})}
     else await db.doc(base+'/y'+k).set({kind:'year',year:+k,rows:S.years[k]||[]});
    }catch(e){dirty.add(k);throw e}
@@ -288,7 +288,7 @@ function applyRemote(qs){
   if(empty){if(yearsWithData().length||invYears().length||S.settings.recurring.length){for(const k of allKeys())dirty.add(k);flush()}else status('Sincronizzato tra dispositivi');return}
  }
  const keep={},keepI={};for(const k of dirty)if(k.startsWith('inv:'))keepI[k.slice(4)]=S.inv[k.slice(4)];else if(k!=='settings')keep[k]=S.years[k];
- const ns={years:{...years,...keep},inv:{...inv,...keepI},settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null}};
+ const ns={years:{...years,...keep},inv:{...inv,...keepI},settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null,biz:settings.biz||S.settings.biz||null}};
  if(JSON.stringify(ns)===JSON.stringify(S)){if(!dirty.size)status('Sincronizzato tra dispositivi');return}
  S=ns;saveLocal();if(!dirty.size)status('Sincronizzato tra dispositivi');
  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&$('#main').contains(a)){pendingRender=true;return}
@@ -668,7 +668,7 @@ function setupDati(){
  $('#xcsv').onclick=()=>saveFile(`bilancio-personale-${stamp}.csv`,'\ufeff'+csvOut(),'text/csv');
  $('#xjson').onclick=()=>saveFile(`bilancio-personale-backup-${stamp}.json`,JSON.stringify({app:'bilancio-personale',v:1,...S}),'application/json');
  $('#ccsv').onclick=async()=>{try{await navigator.clipboard.writeText(csvOut());toast('CSV copiato: incollalo in Excel')}catch(e){toast('Copia non consentita in questa finestra')}};
- $('#jfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await readFile(f));if(!j.years)throw 0;snap();const old=Object.keys(S.years);const oldK=allKeys();S={years:j.years,inv:j.inv||{},settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[],imports:j.settings?.imports||[],tax:j.settings?.tax||null}};for(const y of old)S.years[y]||=[];for(const k of oldK)if(k.startsWith('inv:'))S.inv[k.slice(4)]||=[];commit([...new Set([...oldK,...allKeys()])]);toast('Backup ripristinato',doUndo)}catch(err){toast('File di backup non valido')}};
+ $('#jfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await readFile(f));if(!j.years)throw 0;snap();const old=Object.keys(S.years);const oldK=allKeys();S={years:j.years,inv:j.inv||{},settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[],imports:j.settings?.imports||[],tax:j.settings?.tax||null,biz:j.settings?.biz||null}};for(const y of old)S.years[y]||=[];for(const k of oldK)if(k.startsWith('inv:'))S.inv[k.slice(4)]||=[];commit([...new Set([...oldK,...allKeys()])]);toast('Backup ripristinato',doUndo)}catch(err){toast('File di backup non valido')}};
  $('#main').addEventListener('click',e=>{const b=e.target.closest('button[data-unimp]');if(!b)return;const id=b.dataset.unimp;snap();const keys=new Set();let n=0;for(const y in S.years){const before=S.years[y].length;S.years[y]=S.years[y].filter(r=>r.imp!==id);if(S.years[y].length!==before){n+=before-S.years[y].length;keys.add(y)}}let nf=0;for(const y in S.inv){const b=S.inv[y].length;S.inv[y]=S.inv[y].filter(v=>v.imp!==id);if(S.inv[y].length!==b){nf+=b-S.inv[y].length;keys.add('inv:'+y)}}S.settings.imports=(S.settings.imports||[]).filter(m=>m.id!==id);keys.add('settings');commit([...keys]);toast(n+' movimenti'+(nf?' e '+nf+' fatture':'')+' importati eliminati',doUndo)});
  let armed=false;$('#wipe').onclick=e=>{if(!armed){armed=true;e.target.textContent='Conferma: cancella tutto';setTimeout(()=>{armed=false;if(e.target.isConnected)e.target.textContent='Cancella tutti i dati'},5000);return}snap();for(const y in S.years)S.years[y]=[];for(const y in S.inv)S.inv[y]=[];S.settings={budgets:{},recurring:[]};commit(allKeys());toast('Dati cancellati',doUndo)};
 }
@@ -962,7 +962,7 @@ function setupFatture(){
  hint();f.amt.addEventListener('input',hint);f.tx.addEventListener('change',hint);
  f.cat.addEventListener('input',()=>delete f.cat.dataset.auto);
  f.serv.addEventListener('change',()=>{const s=low(f.serv.value);if(!s)return;if(!f.cat.value||f.cat.dataset.auto){f.cat.value=guessCat(f.serv.value);f.cat.dataset.auto='1'}
-  const p=allInv().filter(v=>low(v.serv)===s).sort((a,b)=>b.y-a.y||b.m-a.m||(b.d||0)-(a.d||0))[0];if(p)f.amt.placeholder=String(p.amt).replace('.',',')});
+  const p=allInv().filter(v=>low(v.serv)===s).sort((a,b)=>b.y-a.y||b.m-a.m||(b.d||0)-(a.d||0))[0];if(p)f.amt.placeholder=String(p.amt).replace('.',',');const lp=priceFor(f.serv.value);if(lp&&!norm(f.amt.value)&&invoicePrice(lp)>0){f.amt.value=String(invoicePrice(lp)).replace('.',',');hint();toast(`Prezzo di listino: ${lp.name}${lp.nr?' (rata '+eur0(lp.rata)+')':''}`)}});
  f.client.addEventListener('change',()=>{const c=low(f.client.value);if(!c||f.serv.value)return;const p=allInv().filter(v=>low(v.client)===c).sort((a,b)=>b.y-a.y||b.m-a.m)[0];if(p){f.serv.value=p.serv||'';if(!f.pay.value)f.pay.value=p.pay||'';f.serv.dispatchEvent(new Event('change'))}});
  if(!ui.fedit&&!f.cat.value)f.cat.dataset.auto='1';
  f.onsubmit=ev=>{ev.preventDefault();
@@ -1083,11 +1083,128 @@ async function importXlsx(file){
   toast(`${nw.length} fatture importate · ${nl} collegate${nc?' · '+nc+' entrate create':''}`,doUndo)};
 }
 
+/* business plan */
+const BIZ_PLAN=`MISSION E SERVIZI
+Studio ML LAB (via Umberto I 57, Bovolone). Risponde al bisogno di persone che cercano benessere psicofisico e attenzioni che non trovano in altre strutture.
+- Sedute one to one: spiegazione + parte pratica (miglioramento tracciabile degli obiettivi + parte adattata alla giornata e al divertimento).
+- Coaching: percorso su allenamento, alimentazione e stile di vita per instaurare sane abitudini.
+- Riabilitazione: riprodurre i gesti quotidiani senza dolore e senza compensazioni.
+- Programma posturale: test funzionali, test con carico, mobilità, rinforzo, allungamento.
+- Consulenza: conoscitiva prima di un percorso, oppure tecnica.
+Clienti target: riabilitazione/rinforzo, miglioramento fisico ed estetico, miglioramento della prestazione, eventi. Cliente davvero interessato all'attività fisica che vuole migliorarsi mentalmente e fisicamente.
+
+GESTIONE FINANZIARIA
+- Ogni mese va raggiunto il punto di pareggio: affitto 610 €, spese condominiali 15 €, più utenze.
+- Dall'incasso si accantona il 25% per tasse e INPS.
+
+STORIA DEI PREZZI (sintesi)
+- 2021-2022: consulenza 40 €, 10 PT 330 €, PT singola 40 €, online 75 €, Live vip 100 €.
+- Mar-nov 2023: aumenti progressivi; 10 PT 350 → 400 €, PT singola 50 → 60 €, Live vip + check online 120 → 130 €.
+- Gen-mar 2024: Live vip + check online + PT ogni 2-3 rinnovi 150 €; PT singola 70 €; 10 PT 400 € + 100 € alla 6a seduta (500 €); personal di gruppo 1 mese 2 persone 180 € cad, 3 persone 135 € cad. Niente più coaching senza persona.
+- Mag-lug 2024: online 105 € (calcolo: 8 protocolli/anno × 105 € = 840 € / 12 h = 70 €/h); Live vip 180 €; Visita + protocollo 150 €; PT singola 75 €.
+- Dic 2024 - gen 2025: coaching annuale con pagamento nei primi 4 mesi: Coaching 900 € (4 rate da 225 €), Coaching 360 1.120 € (4 rate da 280 €). Consulenza 70 €.
+- Apr 2025: nel coaching aggiunto un check online tra una visita in studio e l'altra (mese 1 visita + PT, mese 2 check online, mese 3 visita, ...).
+- Ago 2025: 10 PT tornate a 400 € (a 500 € si vendevano ma i clienti non rinnovavano, max 2 rinnovi); 5 PT 250 €; 10 PT (coppia) 300 € cad; preparazione agonistica 900 €/anno + iscrizione a carico del cliente. Azione: monitorare le adesioni alle 10 PT da 400 €.
+- Giu 2026: Coaching online 740 € (4 rate da 185 €). Slot noleggio postazione: entrata singola 15 € a persona, solo mercoledì 19:45, max 3 persone, solo clienti con percorso attivo, pagamento a ingresso, dal 1° luglio.
+
+PROCESSO CLIENTE (ago 2026)
+- Vecchio: contatto → incontro conoscitivo → prima visita → 1a PT.
+- Nuovo: contatto → consulenza analisi + proposta commerciale 70 € (con almeno 3 visite di monitoraggio da 50 € l'anno) → 1a PT, coaching o invio a Riccardo.
+- Valore cliente: prima circa 1.920 €/anno (partenza 400 € + rinnovi); con il nuovo processo 1.920 + 70 + 150 = 2.140 €/anno.
+
+GESTIONE COACHING
+- Abbonamento su coachplus con scadenza a 6 settimane e promemoria la 5a settimana; alla scadenza link di pagamento per il rinnovo; ogni venerdì monitoraggio degli allenamenti completati.
+- Rinnovi annotati nelle note e nel file apposito con le date.
+- Punti aperti: quante persone si possono seguire nel coaching; personal di gruppo (orari, abbonamento); preparazione agonistica (almeno 6 mesi insieme, pagamento fisso, contratto).`;
+const BIZ_DEF=()=>({plan:BIZ_PLAN,target:2140,fixed:[{id:uid(),name:'Affitto studio',amt:610},{id:uid(),name:'Spese condominiali',amt:15},{id:uid(),name:'Utenze studio (stima)',amt:0}],costCat:'ML LAB',
+ prices:[['Visita / consulenza',70,0,0,'Consulenza','analisi situazione e proposta commerciale'],['Visita di monitoraggio',50,0,0,'','almeno 3 all\'anno per cliente'],['Coaching (Live vip + check online + PT ogni 2 rinnovi)',900,4,225,'Pacchetto Training','annuale, pagamento nei primi 4 mesi'],['Coaching 360',1120,4,280,'Pacchetto Vip','annuale, 4 rate'],['Coaching online',740,4,185,'Pacchetto online','dal 3 giugno 2026'],['Seduta PT singola 1h',70,0,0,'Pacchetto 1 PT',''],['5 sedute PT',250,0,0,'Pacchetto 5 PT',''],['10 sedute PT',400,0,0,'Pacchetto 10 PT',''],['Seduta PT per 2 persone',80,0,0,'Pacchetto 1 PT coppia','40 € a persona'],['10 PT di coppia (a persona)',300,0,0,'Pacchetto 10 PT coppia',''],['Personal di gruppo 1 mese, 2 persone (a persona)',180,0,0,'','totale 360 €'],['Personal di gruppo 1 mese, 3 persone (a persona)',135,0,0,'','totale 405 €'],['Entrata singola slot mercoledì',15,0,0,'Entrata','max 3 persone, solo clienti attivi'],['Preparazione agonistica',900,0,0,'','annuale + iscrizione a carico del cliente']].map(([name,price,nr,rata,serv,note])=>({id:uid(),name,price,nr,rata,serv,note}))});
+const BIZ=()=>{if(!S.settings.biz){S.settings.biz=BIZ_DEF();saveLocal();dirty.add('settings');clearTimeout(ft);ft=setTimeout(flush,500)}return S.settings.biz};
+const invoicePrice=p=>+p.rata||+p.price||0;
+function priceFor(serv){const s=low(serv);if(!s)return null;return BIZ().prices.find(p=>p.serv&&low(p.serv)===s)||null}
+const cliKey=n=>low(n).split(/[^a-zà-ÿ0-9]+/).filter(Boolean).sort().join(' ');
+function clientStats(Y){
+ const m=new Map();
+ for(const v of allInv()){const k=cliKey(v.client);if(!k)continue;const c=m.get(k)||{names:new Map(),y:0,n:0,tot:0,first:null,last:null,servs:new Map()};
+  c.names.set(norm(v.client),(c.names.get(norm(v.client))||0)+1);const t=v.y*372+v.m*31+(v.d||1);if(!c.first||t<c.first.t)c.first={t,y:v.y,m:v.m,d:v.d};if(!c.last||t>c.last.t)c.last={t,y:v.y,m:v.m,d:v.d,serv:v.serv};
+  if(v.y===+Y){c.n++;c.y+=v.amt;c.servs.set(norm(v.serv)||'—',(c.servs.get(norm(v.serv)||'—')||0)+1)}c.tot+=v.amt;m.set(k,c)}
+ const today=CY*372+CM*31+now.getDate();
+ return [...m.values()].map(c=>{const name=[...c.names].sort((a,b)=>b[1]-a[1])[0][0];const days=Math.round((today-c.last.t)*365/372);return {name,y:c.y,n:c.n,tot:c.tot,first:c.first,last:c.last,days,servs:[...c.servs].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),stato:days<=60?'attivo':days<=365?'da ricontattare':'perso'}});
+}
+const dShort=x=>x?`${x.d?x.d+' ':''}${MESI[x.m].slice(0,3).toLowerCase()} ${x.y}`:'';
+function bizMonths(Y){
+ const B=BIZ(),fix=B.fixed.reduce((a,f)=>a+(+f.amt||0),0),rate=TX().rate/100;
+ const inv=invOf(Y),rs=rowsOf(Y);
+ return MESI.map((_,k)=>{const g=inv.filter(v=>v.m===k).reduce((a,v)=>a+v.amt,0);const cost=sum(outs(rs).filter(r=>r.m===k&&low(r.cat)===low(B.costCat)));return {g,net:g*(1-rate),fix,cost,need:Math.max(fix,cost)}});
+}
+function vBusiness(){
+ const B=BIZ(),Y=ui.year==='all'?CY:+ui.year,rate=TX().rate;
+ const mo=bizMonths(Y),fix=mo[0].fix,last=Y===CY?CM:11,act=mo.slice(0,last+1);
+ const gY=act.reduce((a,x)=>a+x.g,0),avgG=gY/(last+1),avgN=avgG*(1-rate/100),ok=act.filter(x=>x.net>=x.need&&x.g>0).length;
+ const cs=clientStats(Y),csY=cs.filter(c=>c.n>0).sort((a,b)=>b.y-a.y),val=csY.length?csY.reduce((a,c)=>a+c.y,0)/csY.length:0;
+ const recall=cs.filter(c=>c.stato==='da ricontattare').sort((a,b)=>a.days-b.days);
+ const showAll=ui.bizAll;const list=showAll?csY:csY.slice(0,15);
+ const st=x=>x.g===0&&x.cost===0?'':x.net>=x.need?'pos':x.net>=x.need*0.85?'even':'neg';
+ const pr=B.prices.map(p=>{const inv=p.serv?invOf(Y).filter(v=>low(v.serv)===low(p.serv)):[];const exp=invoicePrice(p);const at=inv.filter(v=>Math.abs(v.amt-exp)<0.5).length;const avg=inv.length?inv.reduce((a,v)=>a+v.amt,0)/inv.length:0;
+  return `<tr${ui.pedit===p.id?' class="edit"':''}><td><b>${esc(p.name)}</b>${p.note?`<span class="tag">${esc(p.note)}</span>`:''}</td><td class="num">${eur0(p.price)}${p.nr?`<span class="tag">${p.nr} rate da ${eur0(p.rata)}</span>`:''}</td><td>${p.serv?esc(p.serv):'<span class="mut">—</span>'}</td><td class="num">${inv.length?`${inv.length}<span class="tag">${at} a listino · media ${eur0(avg)}</span>`:'<span class="mut">—</span>'}</td><td class="act"><button type="button" data-ped="${esc(p.id)}">Modifica</button><button type="button" data-pdel="${esc(p.id)}">Elimina</button></td></tr>`}).join('');
+ const pe=ui.pedit&&B.prices.find(p=>p.id===ui.pedit);
+ return `<section class="card"><div class="ch"><h2>Business ${Y}</h2><a href="#assistente"><button type="button" class="sm pri" id="bask">Ragiona sui prezzi con l'assistente</button></a></div>
+ <p class="mut" style="margin:6px 0 0">Il tuo business plan messo a confronto con i numeri veri delle fatture e delle spese. L'assistente legge listino, costi e piano: puoi chiedergli simulazioni di prezzo o se stai rispettando gli obiettivi.</p>
+ <div class="kpis"><div class="kpi acc"><span>Fatturato medio al mese</span><b>${eur0(avgG)}</b><small>netto ${eur0(avgN)} dopo il ${String(rate).replace('.',',')}%</small></div>
+ <div class="kpi ${avgN>=fix?'sdk pos':'sdk neg'}"><span>Pareggio mensile</span><b>${eur0(fix)}</b><small>${ok} mesi su ${last+1} sopra il pareggio</small></div>
+ <div class="kpi ${val>=B.target?'sdk pos':'dk'}"><span>Valore medio per cliente</span><b>${eur0(val)}</b><small>obiettivo del piano ${eur0(B.target)} · ${csY.length} clienti</small></div>
+ <div class="kpi"><span>Da ricontattare</span><b>${recall.length}</b><small>ultimo acquisto tra 2 e 12 mesi fa</small></div></div>
+ <div class="mstrip scroll">${mo.map((x,k)=>`<div class="mc ${st(x)}${Y===CY&&k===CM?' now':''}${Y===CY&&k>CM?' fut':''}" title="Fatturato ${eur(x.g)} · netto ${eur(x.net)} · costi studio ${eur(x.cost)}"><span class="mn">${MESI[k].slice(0,3)}</span><b>${x.g?eur0(x.g):'—'}</b><span class="mb"><i style="width:${Math.min(100,x.need?x.net/x.need*50:0).toFixed(0)}%"></i></span><small class="sd">${x.g||x.cost?(x.net-x.need>=0?'+':'−')+eur0(Math.abs(x.net-x.need)):'&nbsp;'}</small></div>`).join('')}</div>
+ <p class="small mut" style="margin:8px 0 0">Ogni mese: fatturato lordo; sotto, quanto il netto supera (o manca a) il pareggio. Il pareggio è il più alto tra i costi fissi qui sotto e le spese reali della categoria «${esc(B.costCat)}».</p></section>
+ <section class="card"><div class="ch"><h2>Listino prezzi</h2><span class="small mut">«Servizio in fattura» collega la voce alle fatture: nel ${Y} vedi quante sono a prezzo di listino</span></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Voce</th><th class="num">Prezzo</th><th>Servizio in fattura</th><th class="num">Fatture ${Y}</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${pr}</tbody></table></div>
+ <form id="pf" autocomplete="off" style="margin-top:16px"><h3 style="font-size:17px;margin:0 0 10px">${pe?'Modifica voce':'Nuova voce di listino'}</h3><div class="grid">
+  <label class="w2">Voce<input name="name" required value="${esc(pe?.name)}" placeholder="es. 10 sedute PT"></label>
+  <label>Prezzo totale €<input name="price" inputmode="decimal" required value="${pe?String(pe.price).replace('.',','):''}"></label>
+  <label>N° rate<input name="nr" type="number" min="0" max="24" value="${pe?.nr||''}" placeholder="0"></label>
+  <label>Importo rata €<input name="rata" inputmode="decimal" value="${pe?.rata?String(pe.rata).replace('.',','):''}" placeholder="—"></label>
+  <label class="w2">Servizio in fattura<input name="serv" list="dl-serv" value="${esc(pe?.serv)}" placeholder="es. Pacchetto 10 PT"></label>
+  <label class="w2">Note<input name="note" value="${esc(pe?.note)}"></label>
+ </div><div class="row"><button class="pri">${pe?'Salva modifiche':'Aggiungi al listino'}</button>${pe?'<button type="button" id="pcancel">Annulla modifica</button>':''}</div></form></section>
+ <div class="two"><section class="card"><h2>Clienti ${Y}</h2><p class="small mut" style="margin:0 0 10px">Fatturato per cliente nell'anno, rispetto all'obiettivo di ${eur0(B.target)} del piano. I nomi scritti in ordine diverso (es. «Rossi Mario» e «Mario Rossi») sono uniti.</p>
+ ${csY.length?`<div class="scroll"><table class="stack"><thead><tr><th>Cliente</th><th class="num">Fatturato ${Y}</th><th>Ultimo acquisto</th></tr></thead><tbody>${list.map(c=>`<tr><td><b>${esc(c.name)}</b><span class="tag">${c.n} fatture · ${esc(c.servs.slice(0,2).join(', '))}</span></td><td class="num">${eur0(c.y)}<span class="tag"><span class="sdc ${c.y>=B.target?'pos':c.y>=B.target/2?'even':'neg'}">${Math.round(c.y/B.target*100)}%</span> dell'obiettivo</span></td><td>${dShort(c.last)}<span class="tag">${c.stato}</span></td></tr>`).join('')}</tbody></table></div>${csY.length>15?`<div class="row"><button type="button" class="sm" id="ball">${showAll?'Mostra meno':'Mostra tutti i '+csY.length+' clienti'}</button></div>`:''}`:'<p class="mut">Nessuna fattura in questo anno.</p>'}</section>
+ <section class="card"><h2>Da ricontattare</h2><p class="small mut" style="margin:0 0 10px">Clienti con l'ultimo acquisto tra 2 e 12 mesi fa: sono i rinnovi mancati.</p>
+ ${recall.length?`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto auto">${recall.slice(0,25).map(c=>`<span class="n">${esc(c.name)}</span><span class="small mut">${dShort(c.last)} · ${esc(c.last.serv||'')}</span><span class="a">${eur0(c.tot)}<small>in totale</small></span>`).join('')}</div>`:'<p class="mut">Nessuno: ottimo.</p>'}</section></div>
+ <div class="two"><section class="card"><h2>Costi fissi e obiettivi</h2><div class="grid" style="grid-template-columns:minmax(0,1fr) 9em auto">${B.fixed.map(f=>`<input data-fxn="${esc(f.id)}" value="${esc(f.name)}" aria-label="Voce"><input data-fxa="${esc(f.id)}" inputmode="decimal" value="${String(f.amt).replace('.',',')}" style="text-align:end" aria-label="Importo mensile"><button type="button" class="sm" data-fxd="${esc(f.id)}" aria-label="Elimina ${esc(f.name)}">×</button>`).join('')}</div>
+ <div class="row"><button type="button" class="sm" id="fxadd">Aggiungi costo fisso</button><span class="small mut">Totale ${eur(fix)} al mese</span></div>
+ <div class="grid" style="margin-top:16px"><label>Obiettivo valore cliente €/anno<input id="btarget" inputmode="decimal" value="${String(B.target).replace('.',',')}"></label><label class="w2">Categoria delle spese dello studio<input id="bcost" list="dl-cat" value="${esc(B.costCat)}"></label></div></section>
+ <section class="card"><h2>Testo del business plan</h2><p class="small mut" style="margin:0 0 10px">Mission, storia dei prezzi, processi e decisioni. L'assistente lo legge quando gli fai domande: aggiungi qui le nuove decisioni con la data.</p>
+ <textarea id="bplan" rows="16" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;resize:vertical">${esc(B.plan)}</textarea>
+ <div class="row"><button type="button" class="pri" id="bplansave">Salva il testo</button><span class="small mut" id="bplanst"></span></div></section></div>`;
+}
+function setupBusiness(){
+ const B=BIZ(),f=$('#pf');
+ f.onsubmit=e=>{e.preventDefault();const price=parseAmt(f.price.value);if(!(price>=0)){toast('Prezzo non valido');return}const nr=+f.nr.value||0,rata=norm(f.rata.value)?parseAmt(f.rata.value):nr?Math.round(price/nr*100)/100:0;
+  const nv={name:norm(f.name.value),price:Math.round(price*100)/100,nr,rata:rata>0?rata:0,serv:norm(f.serv.value),note:norm(f.note.value)};
+  snap();const p=ui.pedit&&B.prices.find(x=>x.id===ui.pedit);if(p)Object.assign(p,nv);else B.prices.push({id:uid(),...nv});ui.pedit=null;commit(['settings']);toast(p?'Listino aggiornato':'Voce aggiunta al listino',doUndo)};
+ const pc=$('#pcancel');if(pc)pc.onclick=()=>{ui.pedit=null;render()};
+ const ba=$('#ball');if(ba)ba.onclick=()=>{ui.bizAll=!ui.bizAll;render()};
+ $('#bask').onclick=()=>{ui.askPre='Analizza il mio listino prezzi rispetto al business plan e ai numeri delle fatture: quali servizi rendono di più, quali sono venduti fuori listino e cosa potrei cambiare?'};
+ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ped){ui.pedit=b.dataset.ped;render();$('#pf').scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(b.dataset.pdel){snap();B.prices=B.prices.filter(p=>p.id!==b.dataset.pdel);commit(['settings']);toast('Voce eliminata',doUndo);return}
+  if(b.dataset.fxd){snap();B.fixed=B.fixed.filter(x=>x.id!==b.dataset.fxd);commit(['settings']);return}
+  if(b.id==='fxadd'){snap();B.fixed.push({id:uid(),name:'Nuovo costo',amt:0});commit(['settings']);return}
+  if(b.id==='bplansave'){snap();B.plan=$('#bplan').value;commit(['settings'],false);$('#bplanst').textContent='Salvato';toast('Business plan salvato',doUndo)}
+ });
+ $('#main').addEventListener('change',e=>{const el=e.target;
+  if(el.dataset.fxn){const x=B.fixed.find(q=>q.id===el.dataset.fxn);if(x){snap();x.name=norm(el.value)||x.name;commit(['settings'])}return}
+  if(el.dataset.fxa){const x=B.fixed.find(q=>q.id===el.dataset.fxa);const v=parseAmt(el.value);if(x&&v>=0){snap();x.amt=Math.round(v*100)/100;commit(['settings'])}else toast('Importo non valido');return}
+  if(el.id==='btarget'){const v=parseAmt(el.value);if(v>0){snap();B.target=Math.round(v);commit(['settings'])}return}
+  if(el.id==='bcost'){const v=norm(el.value);if(v){snap();B.costCat=v;commit(['settings'])}}
+ });
+ $('#bplan').addEventListener('input',()=>{$('#bplanst').textContent='Modifiche non salvate'});
+}
+
 /* assistente */
 let chat=[],chatBusy=false,chatCtl=null,props=new Map();
 try{const c=JSON.parse(localStorage.getItem('mlfin.chat'));if(Array.isArray(c))chat=c.filter(m=>m&&m.role&&typeof m.content==='string').slice(-30)}catch(e){}
 const saveChat=()=>{try{localStorage.setItem('mlfin.chat',JSON.stringify(chat.slice(-30).map(m=>({role:m.role,content:m.content,props:(m.props||[]).map(p=>({id:p.id,label:p.label,state:p.state==='pending'?'expired':p.state}))}))))}catch(e){}};
-const SUGG=['Fammi un\'analisi del 2026','Dove posso risparmiare?','Il 25% per le tasse è stato giusto?','Confronta 2025 e 2026','Quali clienti mi hanno portato di più?','Quali spese ricorrenti ho?'];
+const SUGG=['Sto rispettando il business plan?','Simula un aumento dei prezzi delle 10 PT','Fammi un\'analisi del 2026','Dove posso risparmiare?','Il 25% per le tasse è stato giusto?','Confronta 2025 e 2026','Quali clienti mi hanno portato di più?','Quali spese ricorrenti ho?'];
 function mdLite(t){
  const lines=esc(t).split('\n');let h='',list=false,tbl=[];
  const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/`([^`]+)`/g,'<b>$1</b>');
@@ -1112,6 +1229,8 @@ function ctxData(){
  const iv=allInv();if(iv.length){const by={};for(const v of iv){const b=by[v.y]||={n:0,lordo:0};b.n++;b.lordo=r2(b.lordo+v.amt)}out.fatture=by}
  const T=taxYears();out.confronto_tasse=T.ys.map(y=>({anno:y,messo_da_parte:r2(T.acc.get(y)||0),pagate_per_anno:r2(T.paid.get(y)||0),dovute_commercialista:+T.due[y]||null,parti:T.parts.get(y)||{}}));
  out.fondo_tasse_adesso=r2(taxFund(CY).now);
+ {const B=BIZ(),cl={};for(const y of invYears()){const c=clientStats(y).filter(x=>x.n);cl[y]={clienti:c.length,valore_medio:c.length?Math.round(c.reduce((a,x)=>a+x.y,0)/c.length):0}}
+  out.business={listino:B.prices.map(p=>({voce:p.name,prezzo:p.price,n_rate:p.nr||undefined,rata:p.rata||undefined,servizio_in_fattura:p.serv||undefined,note:p.note||undefined})),costi_fissi_mensili:B.fixed.map(f=>[f.name,f.amt]),pareggio_mensile:B.fixed.reduce((a,f)=>a+(+f.amt||0),0),categoria_spese_studio:B.costCat,obiettivo_valore_cliente_annuo:B.target,clienti_per_anno:cl,testo_business_plan:String(B.plan||'').slice(0,9000)}}
  out.ricorrenti=S.settings.recurring.map(r=>({desc:r.desc,cat:r.cat,importo:r.amt}));
  return out;
 }
@@ -1122,11 +1241,22 @@ Come sono fatti i dati:
 - Fatture: numerate per anno, importo lordo, collegate a un'entrata.
 - Le tasse di un anno si pagano con 1° acconto (giugno), 2° acconto (novembre) e saldo a giugno dell'anno dopo.
 Hai strumenti per leggere i dettagli (usali invece di inventare numeri) e strumenti per proporre modifiche. Le modifiche NON vengono applicate subito: l'utente vede una scheda e preme Conferma. Proponi modifiche solo se l'utente le chiede o se gliele suggerisci e lui accetta; dopo averle proposte, digli di confermarle nella chat. Per modificare o eliminare usa gli id presi da cerca_movimenti.
+Nel riepilogo c'è anche "business": il business plan (testo con mission, storia dei prezzi, processi e decisioni), il listino prezzi attuale, i costi fissi mensili (pareggio) e l'obiettivo di valore annuo per cliente. Quando si parla di prezzi ragiona con i numeri: ore di lavoro, euro all'ora, margine dopo il 25% di tasse, valore per cliente, rinnovi, prezzo di listino contro prezzo realmente fatturato (usa analisi_servizi e analisi_clienti). Per simulazioni mostra lo scenario attuale e quello nuovo in una tabella. Puoi proporre modifiche al listino o aggiungere una decisione datata al testo del piano, sempre con conferma dell'utente.
 Non dare consulenza fiscale vincolante: per scelte fiscali suggerisci di verificare con il commercialista.`;
 function txOut(r){return {id:r.id,anno:r.y,mese:r.m+1,giorno:r.d,tipo:r.type==='in'?'entrata':'uscita',categoria:r.cat,macro:r.macro||undefined,descrizione:r.desc,importo:r.amt,quota_tasse:taxOf(r)||undefined,fattura:r.inv?true:undefined}}
 function propose(label,apply){const id=uid();const p={id,label,apply,state:'pending'};props.set(id,p);const last=chat[chat.length-1];if(last&&last.role==='assistant')(last.props||=[]).push(p);renderChat();return {proposta:id,riepilogo:label,stato:"In attesa: l'utente deve premere Conferma nella chat."}}
 const cmF=(k,v)=>{v=norm(v);return canonMap().get(k+low(v))||v};
 const AS_TOOLS=[
+ {name:'analisi_clienti',description:"Fatturato per cliente in un anno (nomi uniti), numero fatture, servizi, primo e ultimo acquisto, giorni dall'ultimo acquisto e stato (attivo, da ricontattare, perso).",inputSchema:{type:'object',required:['anno'],properties:{anno:{type:'integer'},limite:{type:'integer'}}},
+  execute(i){const c=clientStats(+i.anno).filter(x=>x.n||x.stato==='da ricontattare').sort((a,b)=>b.y-a.y).slice(0,Math.min(i.limite||80,150));return {clienti:c.map(x=>({cliente:x.name,fatturato_anno:Math.round(x.y),fatture_anno:x.n,fatturato_totale:Math.round(x.tot),servizi:x.servs.slice(0,3),primo:dShort(x.first),ultimo:dShort(x.last),giorni_da_ultimo:x.days,stato:x.stato}))}}},
+ {name:'analisi_servizi',description:'Per ogni servizio fatturato in un anno: numero fatture, totale, prezzo medio, prezzo più frequente e prezzo di listino collegato.',inputSchema:{type:'object',required:['anno'],properties:{anno:{type:'integer'}}},
+  execute(i){const m=new Map();for(const v of invOf(+i.anno)){const k=norm(v.serv)||'—';const x=m.get(k)||[];x.push(v.amt);m.set(k,x)}return {servizi:[...m].map(([k,a])=>{const fr=new Map();for(const v of a)fr.set(v,(fr.get(v)||0)+1);const lp=priceFor(k);return {servizio:k,fatture:a.length,totale:a.reduce((s,v)=>s+v,0),prezzo_medio:Math.round(a.reduce((s,v)=>s+v,0)/a.length),prezzo_piu_frequente:[...fr].sort((x,y)=>y[1]-x[1])[0][0],listino:lp?{voce:lp.name,prezzo_in_fattura:invoicePrice(lp)}:null}}).sort((a,b)=>b.totale-a.totale)}}},
+ {name:'proponi_modifica_listino',description:'Propone di cambiare una voce del listino (cercata per nome) o di aggiungerne una nuova (nuova=true).',inputSchema:{type:'object',required:['voce'],properties:{voce:{type:'string'},nuova:{type:'boolean'},prezzo:{type:'number'},n_rate:{type:'integer'},rata:{type:'number'},servizio_in_fattura:{type:'string'},note:{type:'string'}}},
+  execute(i){const B=BIZ(),p=i.nuova?null:B.prices.find(x=>low(x.name)===low(i.voce))||B.prices.find(x=>low(x.name).includes(low(i.voce)));if(!i.nuova&&!p)throw new Error('voce non trovata: usa il nome esatto del listino o nuova=true');
+   const ch={};if(i.prezzo!=null)ch.price=+i.prezzo;if(i.n_rate!=null)ch.nr=+i.n_rate;if(i.rata!=null)ch.rata=+i.rata;if(i.servizio_in_fattura!=null)ch.serv=norm(i.servizio_in_fattura);if(i.note!=null)ch.note=norm(i.note);
+   return propose(p?`Listino · ${p.name}: ${ch.price!=null?eur0(p.price)+' → '+eur0(ch.price):''}${ch.rata!=null?' · rata '+eur0(ch.rata):''}${ch.note!=null?' · '+ch.note:''}`:`Nuova voce di listino: ${norm(i.voce)} ${eur0(ch.price||0)}`,()=>{const q=p&&BIZ().prices.find(x=>x.id===p.id);if(q)Object.assign(q,ch);else BIZ().prices.push({id:uid(),name:norm(i.voce),price:0,nr:0,rata:0,serv:'',note:'',...ch});return ['settings']})}},
+ {name:'proponi_nota_business_plan',description:'Propone di aggiungere al testo del business plan una decisione o un aggiornamento, con la data di oggi.',inputSchema:{type:'object',required:['testo'],properties:{testo:{type:'string'}}},
+  execute(i){const t=norm(i.testo);if(!t)throw new Error('testo vuoto');const d=`${now.getDate()} ${MESI[CM].toLowerCase()} ${CY}`;return propose(`Aggiungi al business plan (${d}): ${t.slice(0,160)}${t.length>160?'…':''}`,()=>{const B=BIZ();B.plan=String(B.plan||'').replace(/\s+$/,'')+`\n\n${d.toUpperCase()}\n${String(i.testo).trim()}`;return ['settings']})}},
  {name:'cerca_movimenti',description:'Cerca movimenti (uscite ed entrate) con filtri. Restituisce al massimo "limite" righe (default 60) ordinate per importo decrescente, più il totale.',inputSchema:{type:'object',properties:{anno:{type:'integer'},mese:{type:'integer',description:'1-12'},tipo:{type:'string',enum:['uscita','entrata']},categoria:{type:'string'},testo:{type:'string',description:'cerca nella descrizione, categoria o macro'},min_importo:{type:'number'},limite:{type:'integer'}}},
   execute(i){let rs=i.anno?rowsOf(i.anno):allRows();if(i.mese)rs=rs.filter(r=>r.m===i.mese-1);if(i.tipo)rs=rs.filter(r=>(r.type==='in'?'entrata':'uscita')===i.tipo);if(i.categoria)rs=rs.filter(r=>low(r.cat)===low(i.categoria));if(i.testo){const q=low(i.testo);rs=rs.filter(r=>low(r.desc+' '+r.cat+' '+r.macro).includes(q))}if(i.min_importo)rs=rs.filter(r=>r.amt>=i.min_importo);
    const tot=Math.round(sum(rs)*100)/100;rs=rs.sort((a,b)=>b.amt-a.amt).slice(0,Math.min(i.limite||60,150));return {trovati:rs.length,totale_importi:tot,righe:rs.map(txOut)}}},
@@ -1194,6 +1324,7 @@ function setupAssistente(){
   if(b.dataset.pno){p.state='no';saveChat();renderChat();return}
   try{snap();const keys=p.apply();p.state='done';commit(keys,false);saveChat();renderChat();updateLists();toast('Modifica applicata',doUndo)}catch(err){p.state='expired';renderChat();toast('Non sono riuscito ad applicarla: chiedi di nuovo')}
  });
+ if(ui.askPre){inp.value=ui.askPre;ui.askPre=null}
  if(!chatBusy)inp.focus({preventScroll:true});
 }
 
@@ -1214,9 +1345,9 @@ function render(){
  $('#hero').innerHTML=tab==='panoramica'&&allRows().length?(ui.year==='all'?heroAll():heroYear(ui.year)):'';
  const main=$('#main');main.onclick=null;
  const mainNew=main.cloneNode(false);main.replaceWith(mainNew);
- const V={panoramica:vPanoramica,assistente:vAssistente,movimenti:vMovimenti,fatture:vFatture,tasse:vTasse,ricorrenti:vRicorrenti,categorie:vCategorie,dati:vDati};
+ const V={panoramica:vPanoramica,assistente:vAssistente,movimenti:vMovimenti,fatture:vFatture,business:vBusiness,tasse:vTasse,ricorrenti:vRicorrenti,categorie:vCategorie,dati:vDati};
  mainNew.innerHTML=V[tab]();
- ({assistente:setupAssistente,movimenti:setupForm,fatture:setupFatture,tasse:setupTasse,ricorrenti:setupRicorrenti,categorie:setupCategorie,dati:setupDati})[tab]?.();
+ ({assistente:setupAssistente,movimenti:setupForm,fatture:setupFatture,business:setupBusiness,tasse:setupTasse,ricorrenti:setupRicorrenti,categorie:setupCategorie,dati:setupDati})[tab]?.();
  mainNew.addEventListener('click',goClick);
  updateLists();
 }
