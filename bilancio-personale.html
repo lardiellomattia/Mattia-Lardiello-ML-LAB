@@ -129,7 +129,7 @@ tr.edit td{background:var(--accS)}
 main a>button:not(.pri){color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.dark .stack tr{border-color:#ffffff16}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut);font-size:13px;font-weight:500}.dark .stack td::before{color:#ffffffa0}.stack tr.mh td{padding:8px 10px}.stack tr.mh td::before,.stack td.act::before{display:none}.stack td.act{padding-inline-start:0}.stack td.num{text-align:start}}
-@media(max-width:520px){.brand small{display:none}.sync{order:3;flex-basis:100%}#upl{order:4}}
+@media(max-width:520px){.brand small{display:none}.sync{order:3;flex-basis:100%}#upl{order:4}#hbak{order:4}}
 .empty h2{color:var(--ink)}
 #dropov{position:fixed;inset:0;z-index:10;background:#0d0d0dcc;display:grid;place-items:center;padding:24px;pointer-events:none}
 #dropov[hidden],#sheet[hidden]{display:none}
@@ -196,7 +196,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <header class="wrap">
-  <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>Bilancio personale</h1><small>Spese, entrate e fatture</small></div><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,.xlsx,.xls,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
+  <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>Bilancio personale</h1><small>Spese, entrate e fatture</small></div><button type="button" id="hbak" class="sm" title="Salva un backup su Google Drive">☁︎ Backup</button><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,.xlsx,.xls,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
   <div class="navrow">
    <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#panoramica">Panoramica</a><a href="#assistente">Assistente</a><a href="#movimenti">Movimenti</a><a href="#fatture">Fatture</a><a href="#business">Business</a><a href="#tasse">Fondo tasse</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
    <div id="years" class="scroll chips" aria-label="Anno"></div>
@@ -866,6 +866,11 @@ document.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragN=Math.max(
 document.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();hideOv();handleFiles([...e.dataTransfer.files])});
 document.addEventListener('paste',e=>{const fs=[...((e.clipboardData&&e.clipboardData.files)||[])].filter(f=>isImg(f)||isPdf(f)||isCsv(f)||isXlsx(f));if(!fs.length)return;e.preventDefault();handleFiles(fs)});
 $('#upl').onclick=()=>$('#uplf').click();
+const hbTitle=()=>{const D=drvSt();$('#hbak').title=D.at?'Salva un backup su Google Drive · ultimo: '+dtTxt(D.at):'Salva un backup su Google Drive'};hbTitle();
+$('#hbak').onclick=async()=>{const b=$('#hbak');if(b.disabled)return;b.disabled=true;b.textContent='Salvataggio…';
+ try{if(!await getMcp()){const d=new Date();await saveFile(`bilancio-personale-backup-${isoD(d.getFullYear(),d.getMonth(),d.getDate())}.json`,JSON.stringify({app:'bilancio-personale',v:1,...S}),'application/json');return}
+  const ok=await drvBackup(false);if(ok){b.textContent='✓ Salvato';await new Promise(r=>setTimeout(r,1800))}}
+ finally{b.disabled=false;b.textContent='☁︎ Backup';hbTitle()}};
 $('#uplf').onchange=e=>{handleFiles([...e.target.files]);e.target.value=''};
 
 /* fondo tasse */
