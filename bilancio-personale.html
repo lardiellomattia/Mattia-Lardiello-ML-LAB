@@ -38,6 +38,10 @@ nav a.on{background:var(--acc);color:var(--ink);opacity:1}
 .chips{display:flex;gap:6px;padding:4px 0}
 .chips button{min-height:38px;font-size:14px}
 .chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bnav{display:grid;gap:6px;margin:0 0 14px}.bgrp{display:flex;align-items:flex-start;gap:10px}.bgrp .chips{flex:1;min-width:0}.chips.bw{flex-wrap:wrap}.bak{flex:none;padding-top:4px}
+.bsep{flex:none;width:64px;padding-top:15px;font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.plan{margin-top:8px;max-width:70ch}.plan p{margin:0 0 10px;line-height:1.55}.plan ul{margin:0 0 14px;padding-left:22px}.plan li{margin:5px 0;line-height:1.55}
+@media(max-width:620px){.bgrp{flex-wrap:wrap}.bsep{width:100%;padding-top:4px}.bak{order:3;width:100%}.bak button{width:100%}}
 .hero{padding:26px 0 0}
 .ttl h2{font-size:clamp(32px,5vw,46px);margin:0 0 8px}
 .ttl p{margin:0;color:var(--mut)}
@@ -1297,6 +1301,25 @@ function setupRichieste(){
   if(b.dataset.ldel){snap();S.leads=LEADS().filter(l=>l.id!==b.dataset.ldel);commit(['leads']);toast('Richiesta eliminata',doUndo);return}
   if(b.dataset.linv){const l=LEADS().find(x=>x.id===b.dataset.linv);if(!l)return;ui.invPre={client:l.name,serv:l.serv||''};ui.fedit=null;location.hash='#fatture'}});
 }
+/* sotto-sezioni del business */
+const DEC_T='DECISIONI E AGGIORNAMENTI';
+function planParts(t){const L=String(t||'').split('\n'),secs=[],pre=[];let cur=null;
+ const isH=l=>{const x=l.trim();if(!x||/^[-•*]/.test(x)||x.length>70)return false;const y=x.replace(/\([^)]*\)/g,'').trim();return /[A-ZÀ-Ý]{3}/.test(y)&&y===y.toUpperCase()};
+ const isD=l=>/^\d{1,2}\s+[A-Za-zÀ-ÿ]+\s+\d{4}$/.test(l.trim());let dec=null,pd=null;
+ for(const l of L){if(isD(l)){dec=dec||secs.find(x=>x.title===DEC_T);if(!dec){dec={title:DEC_T,body:[]};secs.push(dec)}cur=dec;pd=l.trim().toLowerCase();continue}
+  if(isH(l)){cur={title:l.trim(),body:[]};secs.push(cur);pd=null;if(cur.title===DEC_T){if(dec){secs.pop();cur=dec}else dec=cur}continue}
+  if(pd&&l.trim()){(cur||{body:pre}).body.push(`- ${pd}: ${l.trim().replace(/^[-•*]\s+/,'')}`);pd=null;continue}
+  (cur?cur.body:pre).push(l)}
+ return {pre:pre.join('\n').trim(),secs:secs.map(x=>({title:x.title,body:x.body.join('\n').trim()}))}}
+const planJoin=P=>[P.pre,...P.secs.map(x=>x.title+(x.body?'\n'+x.body:''))].filter(Boolean).join('\n\n');
+const secLabel=t=>{const m=String(t).match(/^(.*?)(\s*\(.*\))?$/);const a=m[1].toLowerCase();return a.charAt(0).toUpperCase()+a.slice(1)+(m[2]||'')};
+function planHtml(body){let h='',ul=false;for(const raw of String(body).split('\n')){const l=raw.trim();if(/^[-•*]\s+/.test(l)){if(!ul){h+='<ul>';ul=true}h+=`<li>${esc(l.replace(/^[-•*]\s+/,''))}</li>`;continue}if(ul){h+='</ul>';ul=false}if(l)h+=`<p>${esc(l)}</p>`}if(ul)h+='</ul>';return h||'<p class="mut">Questa parte è vuota: premi Modifica per scriverla.</p>'}
+function bizNav(bt,secs){const b=(k,t)=>`<button type="button" data-bt="${k}" class="${bt===k?'on':''}" aria-pressed="${bt===k}">${esc(t)}</button>`;
+ return `<div class="bnav"><div class="bgrp"><span class="bsep">Numeri</span><div class="chips bw">${b('andamento','Andamento')}${b('listino','Listino prezzi')}${b('clienti','Clienti')}${b('costi','Costi e obiettivi')}</div><a href="#assistente" class="bak"><button type="button" class="sm pri" id="bask">Chiedi all'assistente</button></a></div><div class="bgrp"><span class="bsep">Piano</span><div class="chips bw">${secs.map((x,i)=>b('p'+i,secLabel(x.title))).join('')}${b('piano','Tutto il piano')}</div></div></div>`}
+function vPlanSec(B,P,i){const x=P.secs[i],ed=ui.psEdit;
+ return `<section class="card"><div class="ch"><h2>${esc(secLabel(x.title))}</h2>${ed?'':'<button type="button" class="sm" id="psed">Modifica</button>'}</div>
+ ${ed?`<div class="grid" style="margin-top:10px"><label class="w2">Titolo<input id="pstitle" value="${esc(secLabel(x.title))}"></label></div><textarea id="psbody" rows="14" style="width:100%;margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;resize:vertical">${esc(x.body)}</textarea><p class="small mut" style="margin:6px 0 0">Una riga che inizia con «- » diventa un punto elenco.</p><div class="row"><button type="button" class="pri" id="pssave">Salva</button><button type="button" id="psx">Annulla</button><button type="button" class="danger" id="psdel">Elimina questa parte</button></div>`:`<div class="plan">${planHtml(x.body)}</div>`}
+ <p class="small mut" style="margin:14px 0 0">Fa parte del testo del business plan: l'assistente lo legge quando gli fai domande.</p></section>`}
 function vBusiness(){
  const B=BIZ(),Y=ui.year==='all'?CY:+ui.year,rate=TX().rate;
  const mo=bizMonths(Y),fix=mo[0].fix,last=Y===CY?CM:11,act=mo.slice(0,last+1);
@@ -1308,7 +1331,8 @@ function vBusiness(){
  const pr=B.prices.map(p=>{const inv=p.serv?invOf(Y).filter(v=>low(v.serv)===low(p.serv)):[];const exp=invoicePrice(p),op=oldPrice(p),oexp=op?invoicePrice(op):-1;const at=inv.filter(v=>Math.abs(v.amt-exp)<0.5||Math.abs(v.amt-oexp)<0.5).length;const avg=inv.length?inv.reduce((a,v)=>a+v.amt,0)/inv.length:0;
   return `<tr${ui.pedit===p.id?' class="edit"':''}><td><b>${esc(p.name)}</b>${p.note?`<span class="tag">${esc(p.note)}</span>`:''}</td><td class="num">${eur0(p.price)}${p.nr?`<span class="tag">${p.nr} rate da ${eur0(p.rata)}</span>`:''}${op?`<span class="tag">già clienti: ${eur0(op.price)}${op.nr?' ('+op.nr+' × '+eur0(op.rata)+')':''}</span>`:''}</td><td>${p.serv?esc(p.serv):'<span class="mut">—</span>'}</td><td class="num">${inv.length?`${inv.length}<span class="tag">${at} a listino · media ${eur0(avg)}</span>`:'<span class="mut">—</span>'}</td><td class="act"><button type="button" data-ped="${esc(p.id)}">Modifica</button><button type="button" data-pdel="${esc(p.id)}">Elimina</button></td></tr>`}).join('');
  const pe=ui.pedit&&B.prices.find(p=>p.id===ui.pedit);
- return `<section class="card"><div class="ch"><h2>Business ${Y}</h2><a href="#assistente"><button type="button" class="sm pri" id="bask">Ragiona sui prezzi con l'assistente</button></a></div>
+ const P=planParts(B.plan);let bt=ui.bt||'andamento';if(/^p\d+$/.test(bt)&&!P.secs[+bt.slice(1)])bt='andamento';
+ return `${bizNav(bt,P.secs)}${/^p\d+$/.test(bt)?vPlanSec(B,P,+bt.slice(1)):''}${bt==='andamento'?`<section class="card"><div class="ch"><h2>Business ${Y}</h2></div>
  <p class="mut" style="margin:6px 0 0">Il tuo business plan messo a confronto con i numeri veri delle fatture e delle spese. L'assistente legge listino, costi e piano: puoi chiedergli simulazioni di prezzo o se stai rispettando gli obiettivi.</p>
  <div class="kpis"><div class="kpi acc"><span>Fatturato medio al mese</span><b>${eur0(avgG)}</b><small>netto ${eur0(avgN)} dopo il ${String(rate).replace('.',',')}%</small></div>
  <div class="kpi ${avgN>=fix?'sdk pos':'sdk neg'}"><span>Pareggio mensile</span><b>${eur0(fix)}</b><small>${ok} mesi su ${last+1} sopra il pareggio</small></div>
@@ -1316,7 +1340,7 @@ function vBusiness(){
  <div class="kpi"><span>Da ricontattare</span><b>${recall.length}</b><small>ultimo acquisto tra 2 e 12 mesi fa</small></div></div>
  <div class="mstrip scroll">${mo.map((x,k)=>`<div class="mc ${st(x)}${Y===CY&&k===CM?' now':''}${Y===CY&&k>CM?' fut':''}" title="Fatturato ${eur(x.g)} · netto ${eur(x.net)} · costi studio ${eur(x.cost)}"><span class="mn">${MESI[k].slice(0,3)}</span><b>${x.g?eur0(x.g):'—'}</b><span class="mb"><i style="width:${Math.min(100,x.need?x.net/x.need*50:0).toFixed(0)}%"></i></span><small class="sd">${x.g||x.cost?(x.net-x.need>=0?'+':'−')+eur0(Math.abs(x.net-x.need)):'&nbsp;'}</small></div>`).join('')}</div>
  <p class="small mut" style="margin:8px 0 0">Ogni mese: fatturato lordo; sotto, quanto il netto supera (o manca a) il pareggio. Il pareggio è il più alto tra i costi fissi qui sotto e le spese reali della categoria «${esc(B.costCat)}».</p></section>
- <section class="card"><div class="ch"><h2>Listino prezzi</h2><span class="small mut">«Servizio in fattura» collega la voce alle fatture: nel ${Y} vedi quante sono a prezzo di listino</span></div>
+`:''}${bt==='listino'?`<section class="card"><div class="ch"><h2>Listino prezzi</h2><span class="small mut">«Servizio in fattura» collega la voce alle fatture: nel ${Y} vedi quante sono a prezzo di listino</span></div>
  <div class="scroll"><table class="stack"><thead><tr><th>Voce</th><th class="num">Prezzo</th><th>Servizio in fattura</th><th class="num">Fatture ${Y}</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${pr}</tbody></table></div>
  <form id="pf" autocomplete="off" style="margin-top:16px"><h3 style="font-size:17px;margin:0 0 10px">${pe?'Modifica voce':'Nuova voce di listino'}</h3><div class="grid">
   <label class="w2">Voce<input name="name" required value="${esc(pe?.name)}" placeholder="es. 10 sedute PT"></label>
@@ -1330,20 +1354,28 @@ function vBusiness(){
  </div>
  ${pe&&!pe.old?`<div class="taxrow"><label class="chk"><input type="checkbox" id="pkeep"> Cambio il prezzo solo per i nuovi clienti: a chi è già cliente lascio ${eur0(pe.price)}${pe.nr?' ('+pe.nr+' rate da '+eur0(pe.rata)+')':''}</label></div>`:''}
  <p class="small mut" style="margin:8px 0 0">Se scrivi n° rate e importo rata il totale si calcola da solo (e se cambi il totale si ricalcola la rata). Prezzo per chi è già cliente: lascialo vuoto se il prezzo è uguale per tutti. Conta come «già cliente» chi ha almeno una fattura prima del giorno in cui imposti il prezzo doppio${pe?.old?.from?` (per questa voce: ${fromTxt(pe.old.from)})`:''}; in Fatture l'importo si compila da solo in base al cliente.</p><div class="row"><button class="pri">${pe?'Salva modifiche':'Aggiungi al listino'}</button>${pe?'<button type="button" id="pcancel">Annulla modifica</button>':''}</div></form></section>
- <div class="two"><section class="card"><h2>Clienti ${Y}</h2><p class="small mut" style="margin:0 0 10px">Fatturato per cliente nell'anno, rispetto all'obiettivo di ${eur0(B.target)} del piano. I nomi scritti in ordine diverso (es. «Rossi Mario» e «Mario Rossi») sono uniti.</p>
+`:''}${bt==='clienti'?`<div class="two"><section class="card"><h2>Clienti ${Y}</h2><p class="small mut" style="margin:0 0 10px">Fatturato per cliente nell'anno, rispetto all'obiettivo di ${eur0(B.target)} del piano. I nomi scritti in ordine diverso (es. «Rossi Mario» e «Mario Rossi») sono uniti.</p>
  ${csY.length?`<div class="scroll"><table class="stack"><thead><tr><th>Cliente</th><th class="num">Fatturato ${Y}</th><th>Ultimo acquisto</th></tr></thead><tbody>${list.map(c=>`<tr><td><b>${esc(c.name)}</b><span class="tag">${c.n} fatture · ${esc(c.servs.slice(0,2).join(', '))}</span></td><td class="num">${eur0(c.y)}<span class="tag"><span class="sdc ${c.y>=B.target?'pos':c.y>=B.target/2?'even':'neg'}">${Math.round(c.y/B.target*100)}%</span> dell'obiettivo</span></td><td>${dShort(c.last)}<span class="tag">${c.stato}</span></td></tr>`).join('')}</tbody></table></div>${csY.length>15?`<div class="row"><button type="button" class="sm" id="ball">${showAll?'Mostra meno':'Mostra tutti i '+csY.length+' clienti'}</button></div>`:''}`:'<p class="mut">Nessuna fattura in questo anno.</p>'}</section>
  <section class="card"><h2>Da ricontattare</h2><p class="small mut" style="margin:0 0 10px">Clienti con l'ultimo acquisto tra 2 e 12 mesi fa: sono i rinnovi mancati.</p>
  ${recall.length?`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto auto">${recall.slice(0,25).map(c=>`<span class="n">${esc(c.name)}</span><span class="small mut">${dShort(c.last)} · ${esc(c.last.serv||'')}</span><span class="a">${eur0(c.tot)}<small>in totale</small></span>`).join('')}</div>`:'<p class="mut">Nessuno: ottimo.</p>'}</section></div>
- <div class="two"><section class="card"><h2>Costi fissi e obiettivi</h2><div class="grid" style="grid-template-columns:minmax(0,1fr) 9em auto">${B.fixed.map(f=>`<input data-fxn="${esc(f.id)}" value="${esc(f.name)}" aria-label="Voce"><input data-fxa="${esc(f.id)}" inputmode="decimal" value="${String(f.amt).replace('.',',')}" style="text-align:end" aria-label="Importo mensile"><button type="button" class="sm" data-fxd="${esc(f.id)}" aria-label="Elimina ${esc(f.name)}">×</button>`).join('')}</div>
+`:''}${bt==='costi'?`<section class="card"><h2>Costi fissi e obiettivi</h2><div class="grid" style="grid-template-columns:minmax(0,1fr) 9em auto">${B.fixed.map(f=>`<input data-fxn="${esc(f.id)}" value="${esc(f.name)}" aria-label="Voce"><input data-fxa="${esc(f.id)}" inputmode="decimal" value="${String(f.amt).replace('.',',')}" style="text-align:end" aria-label="Importo mensile"><button type="button" class="sm" data-fxd="${esc(f.id)}" aria-label="Elimina ${esc(f.name)}">×</button>`).join('')}</div>
  <div class="row"><button type="button" class="sm" id="fxadd">Aggiungi costo fisso</button><span class="small mut">Totale ${eur(fix)} al mese</span></div>
  <div class="grid" style="margin-top:16px"><label>Obiettivo valore cliente €/anno<input id="btarget" inputmode="decimal" value="${String(B.target).replace('.',',')}"></label><label class="w2">Categoria delle spese dello studio<input id="bcost" list="dl-cat" value="${esc(B.costCat)}"></label></div></section>
- <section class="card"><h2>Testo del business plan</h2><p class="small mut" style="margin:0 0 10px">Mission, storia dei prezzi, processi e decisioni. L'assistente lo legge quando gli fai domande: aggiungi qui le nuove decisioni con la data.</p>
+`:''}${bt==='piano'?`<section class="card"><h2>Tutto il business plan</h2><p class="small mut" style="margin:0 0 10px">Il testo completo. Ogni titolo scritto TUTTO MAIUSCOLO diventa una parte con il suo tasto qui sopra (Mission e servizi, Storia dei prezzi…). L'assistente lo legge quando gli fai domande: aggiungi le nuove decisioni con la data.</p>
  <textarea id="bplan" rows="16" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;resize:vertical">${esc(B.plan)}</textarea>
- <div class="row"><button type="button" class="pri" id="bplansave">Salva il testo</button><span class="small mut" id="bplanst"></span></div></section></div>`;
+ <div class="row"><button type="button" class="pri" id="bplansave">Salva il testo</button><span class="small mut" id="bplanst"></span></div>
+ <div class="grid" style="margin-top:18px;grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Nuova parte del piano<input id="pnew" placeholder="es. Obiettivi 2027, Marketing"></label><button type="button" id="pnewadd">Aggiungi</button></div></section>`:''}`;
 }
 function setupBusiness(){
  const B=BIZ(),f=$('#pf');
- f.onsubmit=e=>{e.preventDefault();const price=parseAmt(f.price.value);if(!(price>=0)){toast('Prezzo non valido');return}const nr=+f.nr.value||0,rata=norm(f.rata.value)?parseAmt(f.rata.value):nr?Math.round(price/nr*100)/100:0;
+ $('#bask').onclick=()=>{ui.askPre=ui.bt==='listino'?'Analizza il mio listino prezzi rispetto al business plan e ai numeri delle fatture: quali servizi rendono di più, quali sono venduti fuori listino e cosa potrei cambiare?':'Sto rispettando il mio business plan? Confronta obiettivi, prezzi e processi con i numeri reali.'};
+ const P=planParts(B.plan),ci=/^p\d+$/.test(ui.bt||'')?+ui.bt.slice(1):-1;
+ const psed=$('#psed');if(psed)psed.onclick=()=>{ui.psEdit=true;render();$('#psbody')?.focus()};
+ const psx=$('#psx');if(psx)psx.onclick=()=>{ui.psEdit=false;render()};
+ const pss=$('#pssave');if(pss)pss.onclick=()=>{const x=P.secs[ci];if(!x)return;const t=norm($('#pstitle').value)||secLabel(x.title);x.title=t.toUpperCase();x.body=$('#psbody').value.trim();snap();B.plan=planJoin(P);ui.psEdit=false;commit(['settings']);toast('Salvato',doUndo)};
+ let delArm=false;const psd=$('#psdel');if(psd)psd.onclick=()=>{if(!delArm){delArm=true;psd.textContent='Conferma: elimina';setTimeout(()=>{delArm=false;if(psd.isConnected)psd.textContent='Elimina questa parte'},5000);return}snap();P.secs.splice(ci,1);B.plan=planJoin(P);ui.psEdit=false;ui.bt='piano';commit(['settings']);toast('Parte eliminata',doUndo)};
+ const pna=$('#pnewadd');if(pna)pna.onclick=()=>{const t=norm($('#pnew').value);if(!t){toast('Scrivi il nome della nuova parte');$('#pnew').focus();return}snap();P.secs.push({title:t.toUpperCase(),body:''});B.plan=planJoin(P);ui.bt='p'+(P.secs.length-1);ui.psEdit=true;commit(['settings']);window.scrollTo(0,0)};
+ if(f){f.onsubmit=e=>{e.preventDefault();const price=parseAmt(f.price.value);if(!(price>=0)){toast('Prezzo non valido');return}const nr=+f.nr.value||0,rata=norm(f.rata.value)?parseAmt(f.rata.value):nr?Math.round(price/nr*100)/100:0;
   const nv={name:norm(f.name.value),price:Math.round(price*100)/100,nr,rata:rata>0?rata:0,serv:norm(f.serv.value),note:norm(f.note.value)};
   const p=ui.pedit&&B.prices.find(x=>x.id===ui.pedit),op=norm(f.oprice.value)?parseAmt(f.oprice.value):0;
   if(op>0){const or=norm(f.orata.value)?parseAmt(f.orata.value):0,on=or>0?Math.round(op/or):0;nv.old={price:Math.round(op*100)/100,nr:on,rata:or>0?or:0,from:p?.old?.from||isoD(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())}}
@@ -1354,10 +1386,11 @@ function setupBusiness(){
  f.nr.addEventListener('input',()=>{const n=+f.nr.value||0;if(n>0&&pnum(f.rata.value)>0)ptot();else if(n>0&&pnum(f.price.value)>0)f.rata.value=pfmt(pnum(f.price.value)/n)});
  f.price.addEventListener('input',()=>{const n=+f.nr.value||0,pr=pnum(f.price.value);if(n>0&&pr>0)f.rata.value=pfmt(pr/n)});
  const pc=$('#pcancel');if(pc)pc.onclick=()=>{ui.pedit=null;render()};
+ }
  const pk=$('#pkeep');if(pk)pk.onchange=()=>{const pe=B.prices.find(x=>x.id===ui.pedit);if(!pe)return;if(pk.checked){f.oprice.value=String(pe.price).replace('.',',');f.orata.value=pe.rata?String(pe.rata).replace('.',','):'';f.price.focus();f.price.select()}else{f.oprice.value='';f.orata.value=''}};
  const ba=$('#ball');if(ba)ba.onclick=()=>{ui.bizAll=!ui.bizAll;render()};
- $('#bask').onclick=()=>{ui.askPre='Analizza il mio listino prezzi rispetto al business plan e ai numeri delle fatture: quali servizi rendono di più, quali sono venduti fuori listino e cosa potrei cambiare?'};
  $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.bt){ui.bt=b.dataset.bt;ui.psEdit=false;ui.pedit=null;render();return}
   if(b.dataset.ped){ui.pedit=b.dataset.ped;render();$('#pf').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(b.dataset.pdel){snap();B.prices=B.prices.filter(p=>p.id!==b.dataset.pdel);commit(['settings']);toast('Voce eliminata',doUndo);return}
   if(b.dataset.fxd){snap();B.fixed=B.fixed.filter(x=>x.id!==b.dataset.fxd);commit(['settings']);return}
@@ -1370,7 +1403,7 @@ function setupBusiness(){
   if(el.id==='btarget'){const v=parseAmt(el.value);if(v>0){snap();B.target=Math.round(v);commit(['settings'])}return}
   if(el.id==='bcost'){const v=norm(el.value);if(v){snap();B.costCat=v;commit(['settings'])}}
  });
- $('#bplan').addEventListener('input',()=>{$('#bplanst').textContent='Modifiche non salvate'});
+ $('#bplan')?.addEventListener('input',()=>{$('#bplanst').textContent='Modifiche non salvate'});
 }
 
 /* assistente */
@@ -1434,7 +1467,7 @@ const AS_TOOLS=[
    const td=isoD(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());if(p&&i.solo_nuovi_clienti&&!oldPrice(p))ch.old={price:p.price,nr:p.nr||0,rata:p.rata||0,from:td};if(i.prezzo_clienti_esistenti!=null)ch.old=+i.prezzo_clienti_esistenti>0?{price:+i.prezzo_clienti_esistenti,nr:0,rata:0,from:p?.old?.from||td}:null;
    return propose(p?`Listino · ${p.name}: ${ch.price!=null?eur0(p.price)+' → '+eur0(ch.price):''}${ch.rata!=null?' · rata '+eur0(ch.rata):''}${ch.note!=null?' · '+ch.note:''}${ch.old?' · chi è già cliente resta a '+eur0(ch.old.price):ch.old===null?' · stesso prezzo per tutti':''}`:`Nuova voce di listino: ${norm(i.voce)} ${eur0(ch.price||0)}`,()=>{const q=p&&BIZ().prices.find(x=>x.id===p.id);if(q){Object.assign(q,ch);if(!q.old)delete q.old}else BIZ().prices.push({id:uid(),name:norm(i.voce),price:0,nr:0,rata:0,serv:'',note:'',...ch});return ['settings']})}},
  {name:'proponi_nota_business_plan',description:'Propone di aggiungere al testo del business plan una decisione o un aggiornamento, con la data di oggi.',inputSchema:{type:'object',required:['testo'],properties:{testo:{type:'string'}}},
-  execute(i){const t=norm(i.testo);if(!t)throw new Error('testo vuoto');const d=`${now.getDate()} ${MESI[CM].toLowerCase()} ${CY}`;return propose(`Aggiungi al business plan (${d}): ${t.slice(0,160)}${t.length>160?'…':''}`,()=>{const B=BIZ();B.plan=String(B.plan||'').replace(/\s+$/,'')+`\n\n${d.toUpperCase()}\n${String(i.testo).trim()}`;return ['settings']})}},
+  execute(i){const t=norm(i.testo);if(!t)throw new Error('testo vuoto');const d=`${now.getDate()} ${MESI[CM].toLowerCase()} ${CY}`;return propose(`Aggiungi al business plan (${d}): ${t.slice(0,160)}${t.length>160?'…':''}`,()=>{const B=BIZ(),P=planParts(B.plan);let x=P.secs.find(q=>q.title===DEC_T);if(!x){x={title:DEC_T,body:''};P.secs.push(x)}x.body=(x.body?x.body+'\n':'')+`- ${d}: ${String(i.testo).trim().replace(/\s*\n+\s*/g,' ')}`;B.plan=planJoin(P);return ['settings']})}},
  {name:'cerca_movimenti',description:'Cerca movimenti (uscite ed entrate) con filtri. Restituisce al massimo "limite" righe (default 60) ordinate per importo decrescente, più il totale.',inputSchema:{type:'object',properties:{anno:{type:'integer'},mese:{type:'integer',description:'1-12'},tipo:{type:'string',enum:['uscita','entrata']},categoria:{type:'string'},testo:{type:'string',description:'cerca nella descrizione, categoria o macro'},min_importo:{type:'number'},limite:{type:'integer'}}},
   execute(i){let rs=i.anno?rowsOf(i.anno):allRows();if(i.mese)rs=rs.filter(r=>r.m===i.mese-1);if(i.tipo)rs=rs.filter(r=>(r.type==='in'?'entrata':'uscita')===i.tipo);if(i.categoria)rs=rs.filter(r=>low(r.cat)===low(i.categoria));if(i.testo){const q=low(i.testo);rs=rs.filter(r=>low(r.desc+' '+r.cat+' '+r.macro).includes(q))}if(i.min_importo)rs=rs.filter(r=>r.amt>=i.min_importo);
    const tot=Math.round(sum(rs)*100)/100;rs=rs.sort((a,b)=>b.amt-a.amt).slice(0,Math.min(i.limite||60,150));return {trovati:rs.length,totale_importi:tot,righe:rs.map(txOut)}}},
