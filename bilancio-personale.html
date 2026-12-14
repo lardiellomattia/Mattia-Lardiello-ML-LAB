@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bilancio personale</title>
+<title>Gestionale</title>
 <meta name="claude:search" content="Web app per il bilancio personale: registra spese ed entrate per mese e categoria, guarda dove vanno i soldi anno per anno, registra le fatture con numerazione progressiva collegate alle entrate (importa anche il foglio fatture Excel), metti da parte il 25% per le tasse e tieni traccia delle spese ricorrenti. Importa ed esporta il foglio spese in CSV, oppure trascina uno screenshot della banca, la foto di uno scontrino o un PDF dell'estratto conto e Claude propone i movimenti da aggiungere. Grafica bianca e nera con accenti gialli: schede arrotondate con le cifre principali, grafico mensile delle uscite e pannello nero con le spese più grandi; simile a un foglio Excel di spese o a un'app di budgeting.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -196,7 +196,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <header class="wrap">
-  <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>Bilancio personale</h1><small>Spese, entrate e fatture</small></div><button type="button" id="hbak" class="sm" title="Salva un backup su Google Drive">☁︎ Backup</button><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,.xlsx,.xls,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
+  <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>Gestionale</h1><small>Spese, entrate e fatture</small></div><button type="button" id="hbak" class="sm" title="Salva un backup su Google Drive">☁︎ Backup</button><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,.xlsx,.xls,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
   <div class="navrow">
    <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#panoramica">Panoramica</a><a href="#assistente">Assistente</a><a href="#movimenti">Movimenti</a><a href="#fatture">Fatture</a><a href="#business">Business</a><a href="#tasse">Fondo tasse</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
    <div id="years" class="scroll chips" aria-label="Anno"></div>
@@ -695,7 +695,7 @@ async function drvFolder(m){const D=drvSt();if(D.folder)return D.folder;
  if(!id)throw {code:'tool_error',message:'cartella non creata'};drvSave({folder:id});return id}
 async function drvBackup(auto){
  const m=await getMcp();if(!m){if(!auto)toast('Google Drive si può usare solo aprendo l\'app dentro Claude');return false}
- const d=new Date(),title=`Bilancio personale ${isoD(d.getFullYear(),d.getMonth(),d.getDate())} ${String(d.getHours()).padStart(2,'0')}.${String(d.getMinutes()).padStart(2,'0')}.json`;
+ const d=new Date(),title=`Gestionale ${isoD(d.getFullYear(),d.getMonth(),d.getDate())} ${String(d.getHours()).padStart(2,'0')}.${String(d.getMinutes()).padStart(2,'0')}.json`;
  const body=JSON.stringify({app:'bilancio-personale',v:1,savedAt:d.toISOString(),...S});
  let big=new Blob([body]).size>900000,fa=false;if(big){try{fa=!!(await m.listTools()).fileArgs}catch(e){}}
  if(big&&!fa){if(!auto)toast('Backup troppo grande per Drive da qui: usa «Scarica backup JSON»');return false}
@@ -733,8 +733,8 @@ function setupDati(){
  const stamp=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
  $('#file').onchange=e=>{handleFiles([...e.target.files]);e.target.value=''};
  const dr=$('#drop');dr.ondragover=e=>{e.preventDefault();dr.classList.add('on')};dr.ondragleave=()=>dr.classList.remove('on');dr.ondrop=e=>{e.preventDefault();e.stopPropagation();dr.classList.remove('on');hideOv();handleFiles([...e.dataTransfer.files])};
- $('#xcsv').onclick=()=>saveFile(`bilancio-personale-${stamp}.csv`,'\ufeff'+csvOut(),'text/csv');
- $('#xjson').onclick=()=>saveFile(`bilancio-personale-backup-${stamp}.json`,JSON.stringify({app:'bilancio-personale',v:1,...S}),'application/json');
+ $('#xcsv').onclick=()=>saveFile(`gestionale-${stamp}.csv`,'\ufeff'+csvOut(),'text/csv');
+ $('#xjson').onclick=()=>saveFile(`gestionale-backup-${stamp}.json`,JSON.stringify({app:'bilancio-personale',v:1,...S}),'application/json');
  $('#ccsv').onclick=async()=>{try{await navigator.clipboard.writeText(csvOut());toast('CSV copiato: incollalo in Excel')}catch(e){toast('Copia non consentita in questa finestra')}};
  $('#jfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{restoreData(JSON.parse(await readFile(f)));toast('Backup ripristinato',doUndo)}catch(err){toast('File di backup non valido')}};
  $('#drvb').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Salvataggio su Drive…';try{await drvBackup(false)}finally{if(b.isConnected){b.disabled=false;b.textContent='Salva backup su Drive'}}};
@@ -868,7 +868,7 @@ document.addEventListener('paste',e=>{const fs=[...((e.clipboardData&&e.clipboar
 $('#upl').onclick=()=>$('#uplf').click();
 const hbTitle=()=>{const D=drvSt();$('#hbak').title=D.at?'Salva un backup su Google Drive · ultimo: '+dtTxt(D.at):'Salva un backup su Google Drive'};hbTitle();
 $('#hbak').onclick=async()=>{const b=$('#hbak');if(b.disabled)return;b.disabled=true;b.textContent='Salvataggio…';
- try{if(!await getMcp()){const d=new Date();await saveFile(`bilancio-personale-backup-${isoD(d.getFullYear(),d.getMonth(),d.getDate())}.json`,JSON.stringify({app:'bilancio-personale',v:1,...S}),'application/json');return}
+ try{if(!await getMcp()){const d=new Date();await saveFile(`gestionale-backup-${isoD(d.getFullYear(),d.getMonth(),d.getDate())}.json`,JSON.stringify({app:'bilancio-personale',v:1,...S}),'application/json');return}
   const ok=await drvBackup(false);if(ok){b.textContent='✓ Salvato';await new Promise(r=>setTimeout(r,1800))}}
  finally{b.disabled=false;b.textContent='☁︎ Backup';hbTitle()}};
 $('#uplf').onchange=e=>{handleFiles([...e.target.files]);e.target.value=''};
@@ -1329,7 +1329,7 @@ function ctxData(){
  out.ricorrenti=S.settings.recurring.map(r=>({desc:r.desc,cat:r.cat,importo:r.amt}));
  return out;
 }
-const AS_SYS=`Sei l'assistente finanziario personale dentro l'app "Bilancio personale" di un personal trainer / coach con partita IVA (attività ML LAB, regime con circa il 25% da accantonare per tasse e INPS). Rispondi in italiano, in modo chiaro, concreto e breve; usa elenchi puntati e tabelle Markdown quando aiutano; importi in euro con la virgola (es. 1.234,50 €).
+const AS_SYS=`Sei l'assistente finanziario personale dentro l'app "Gestionale" di un personal trainer / coach con partita IVA (attività ML LAB, regime con circa il 25% da accantonare per tasse e INPS). Rispondi in italiano, in modo chiaro, concreto e breve; usa elenchi puntati e tabelle Markdown quando aiutano; importi in euro con la virgola (es. 1.234,50 €).
 Come sono fatti i dati:
 - Movimenti: uscite (type out) ed entrate (type in). Le entrate da lavoro sono registrate AL NETTO: il campo quota_tasse è il 25% del lordo messo da parte nel fondo tasse (lordo = importo + quota_tasse).
 - Le uscite nella categoria dei pagamenti tasse sono F24 pagati dal fondo e non contano come spese del mese.
