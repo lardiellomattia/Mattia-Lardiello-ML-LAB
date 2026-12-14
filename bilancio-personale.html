@@ -289,13 +289,21 @@ function applyRemote(qs){
  }
  const keep={},keepI={};for(const k of dirty)if(k.startsWith('inv:'))keepI[k.slice(4)]=S.inv[k.slice(4)];else if(k!=='settings')keep[k]=S.years[k];
  const ns={years:{...years,...keep},inv:{...inv,...keepI},settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null,biz:settings.biz||S.settings.biz||null}};
- if(JSON.stringify(ns)===JSON.stringify(S)){if(!dirty.size)status('Sincronizzato tra dispositivi');return}
+ if(stableStr(ns)===stableStr(S)){if(!dirty.size)status('Sincronizzato tra dispositivi');return}
  S=ns;saveLocal();if(!dirty.size)status('Sincronizzato tra dispositivi');
  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&$('#main').contains(a)){pendingRender=true;return}
  render();
 }
 let pendingRender=false;
-document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(()=>{const a=document.activeElement;if(pendingRender&&!(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA'))){pendingRender=false;render()}},50)});
+const stableStr=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v);
+let ptrDown=false;
+document.addEventListener('pointerdown',()=>{ptrDown=true},true);
+document.addEventListener('pointerup',()=>setTimeout(()=>{ptrDown=false;flushPending()},0),true);
+document.addEventListener('pointercancel',()=>{ptrDown=false},true);
+document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(flushPending,50)});
+function formState(){const st={};for(const f of document.querySelectorAll('#main form[id]')){const o={};for(const el of f.elements){if(!el.name||el.type==='file'||el.type==='submit'||el.type==='button')continue;o[el.name]=el.type==='checkbox'||el.type==='radio'?{c:el.checked}:{v:el.value}}st[f.id]=o}return st}
+function restoreForm(st){for(const id in st){const f=document.getElementById(id);if(!f||f.tagName!=='FORM')continue;for(const [n,x] of Object.entries(st[id])){const el=f.elements[n];if(!el||el instanceof RadioNodeList)continue;if('c' in x)el.checked=x.c;else el.value=x.v}}}
+function flushPending(){if(!pendingRender||ptrDown)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&$('#main').contains(a))return;pendingRender=false;const st=formState();render();restoreForm(st)}
 async function initSync(){
  try{
   if(!window.claude||typeof window.claude.use!=='function')return;
@@ -1026,8 +1034,8 @@ function setupFatture(){
  hint();f.amt.addEventListener('input',hint);f.tx.addEventListener('change',hint);
  f.cat.addEventListener('input',()=>delete f.cat.dataset.auto);
  f.serv.addEventListener('change',()=>{const s=low(f.serv.value);if(!s)return;if(!f.cat.value||f.cat.dataset.auto){f.cat.value=guessCat(f.serv.value);f.cat.dataset.auto='1'}
-  const p=allInv().filter(v=>low(v.serv)===s).sort((a,b)=>b.y-a.y||b.m-a.m||(b.d||0)-(a.d||0))[0];if(p)f.amt.placeholder=String(p.amt).replace('.',',');const lp=listPrice(f.serv.value,f.client.value);if(lp&&(!norm(f.amt.value)||f.amt.dataset.lp)&&lp.amt>0){f.amt.value=String(lp.amt).replace('.',',');f.amt.dataset.lp='1';hint();toast(`Prezzo di listino: ${lp.p.name}${lp.nr?' (rata '+eur0(lp.rata)+')':''}${lp.old?' · prezzo per chi è già cliente':oldPrice(lp.p)?' · prezzo nuovi clienti':''}`)}});
- f.amt.addEventListener('input',()=>delete f.amt.dataset.lp);
+  const p=allInv().filter(v=>low(v.serv)===s).sort((a,b)=>b.y-a.y||b.m-a.m||(b.d||0)-(a.d||0))[0];if(p)f.amt.placeholder=String(p.amt).replace('.',',');const lp=listPrice(f.serv.value,f.client.value);if(lp&&(!norm(f.amt.value)||f.amt.dataset.lp)&&lp.amt>0){f.amt.value=String(lp.amt).replace('.',',');f.amt.dataset.lp='1';if(document.activeElement===f.amt)f.amt.select();hint();toast(`Prezzo di listino: ${lp.p.name}${lp.nr?' (rata '+eur0(lp.rata)+')':''}${lp.old?' · prezzo per chi è già cliente':oldPrice(lp.p)?' · prezzo nuovi clienti':''}`)}});
+ f.amt.addEventListener('input',()=>delete f.amt.dataset.lp);f.amt.addEventListener('focus',()=>{if(f.amt.dataset.lp)f.amt.select()});
  f.client.addEventListener('change',()=>{const c=low(f.client.value);if(!c)return;if(f.serv.value){if(f.amt.dataset.lp)f.serv.dispatchEvent(new Event('change'));return}const p=allInv().filter(v=>low(v.client)===c).sort((a,b)=>b.y-a.y||b.m-a.m)[0];if(p){f.serv.value=p.serv||'';if(!f.pay.value)f.pay.value=p.pay||'';f.serv.dispatchEvent(new Event('change'))}});
  if(!ui.fedit&&!f.cat.value)f.cat.dataset.auto='1';
  f.onsubmit=ev=>{ev.preventDefault();
