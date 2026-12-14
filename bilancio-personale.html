@@ -564,6 +564,11 @@ function vDati(){
  <section class="card"><h2>Esporta e backup</h2><p class="mut">${n} movimenti salvati. Il CSV si riapre in Excel o Numbers; il backup JSON contiene anche fatture, ricorrenti e impostazioni.</p>
  <div class="row"><button type="button" class="pri" id="xcsv">Scarica CSV</button><button type="button" id="xjson">Scarica backup JSON</button><button type="button" id="ccsv">Copia CSV</button></div>
  ${(S.settings.imports||[]).length?`<h2 style="margin-top:32px">Ultime importazioni</h2><p class="mut">Se un'importazione è andata storta, eliminala: tolgo solo i movimenti che ha aggiunto.</p><div class="hb" style="grid-template-columns:minmax(0,1fr) auto auto">${S.settings.imports.map(m=>{const n=allRows().filter(r=>r.imp===m.id).length+Object.values(S.inv).flat().filter(v=>v.imp===m.id).length;return `<span class="n" title="${esc(m.name)}">${esc(m.name)}</span><span class="small mut">${new Date(m.at).toLocaleDateString('it-IT')} · ${n} ${m.kind==='inv'?'fatture e movimenti':'movimenti'}</span><button type="button" class="sm" data-unimp="${esc(m.id)}"${n?'':' disabled'}>Elimina</button>`}).join('')}</div>`:''}
+ <h2 style="margin-top:32px">Backup su Google Drive</h2><p class="mut">Salva una copia di tutti i dati (movimenti, fatture, ricorrenti, business) nella cartella «${DFOLD}» del tuo Drive. La prima volta Claude ti chiede il permesso di usare Google Drive.</p>
+ <div class="row"><button type="button" class="pri" id="drvb">Salva backup su Drive</button><button type="button" id="drvl">Vedi i backup su Drive</button></div>
+ <p class="small mut" id="drvst" style="margin:8px 0 0">${drvInfo()}</p>
+ <div class="taxrow"><label class="chk"><input type="checkbox" id="drvauto"${drvSt().auto?' checked':''}> Backup automatico una volta a settimana quando apro l'app</label></div>
+ <div id="drvlist"></div>
  <h2 style="margin-top:32px">Ripristina un backup</h2><p class="mut">Sostituisce tutti i dati con quelli del file JSON.</p><input type="file" id="jfile" accept=".json,application/json">
  <h2 style="margin-top:32px">Cancella tutto</h2><p class="mut">Elimina movimenti, fatture e ricorrenti. Puoi annullare subito dopo.</p><button type="button" class="danger" id="wipe">Cancella tutti i dati</button>
  </section></div>`;
@@ -657,6 +662,61 @@ function csvOut(){
  for(const y of yearsWithData()){const rs=[...S.years[y]].sort((a,b)=>a.m-b.m);for(const r of rs)lines.push([y,MESI[r.m].toUpperCase(),r.d||'',r.type==='in'?'Entrata':'Uscita',r.macro,r.cat,r.desc,q(String(r.amt.toFixed(2)).replace('.',','))].map((v,i)=>i===7?v:q(v)).join(','))}
  return lines.join('\n');
 }
+function restoreData(j){if(!j||!j.years||typeof j.years!=='object')throw new Error('non valido');snap();const old=Object.keys(S.years);const oldK=allKeys();S={years:j.years,inv:j.inv||{},settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[],imports:j.settings?.imports||[],tax:j.settings?.tax||null,biz:j.settings?.biz||null}};for(const y of old)S.years[y]||=[];for(const k of oldK)if(k.startsWith('inv:'))S.inv[k.slice(4)]||=[];commit([...new Set([...oldK,...allKeys()])])}
+/* ---------- backup su Google Drive ---------- */
+const DRV='Google Drive',DFOLD='Bilancio personale - backup';
+const drvSt=()=>{try{return JSON.parse(localStorage.getItem('mlfin.drive'))||{}}catch(e){return {}}};
+const drvSave=o=>{try{localStorage.setItem('mlfin.drive',JSON.stringify({...drvSt(),...o}))}catch(e){}};
+const dtTxt=t=>{const d=new Date(t);return d.toLocaleDateString('it-IT')+' alle '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
+function drvInfo(){const D=drvSt();return D.at?`Ultimo backup su Drive: ${dtTxt(D.at)}${D.url?` · <a href="${esc(D.url)}" target="_blank" rel="noopener">apri su Drive</a>`:''}`:'Nessun backup su Drive finora.'}
+async function getMcp(){try{return window.claude&&typeof window.claude.use==='function'?await window.claude.use('mcp'):null}catch(e){return null}}
+function drvErr(e){const c=e&&e.code;
+ if(c==='needs_reauth')return 'Google Drive va ricollegato: claude.ai → Impostazioni → Connettori';
+ if(c==='server_not_connected'||c==='selection_required'||c==='server_not_found')return 'Google Drive non è collegato: aggiungilo in claude.ai → Impostazioni → Connettori';
+ if(c==='not_in_manifest'||c==='approval_required'||c==='consent_required')return 'Serve il tuo permesso per usare Google Drive: riprova e premi Consenti';
+ if(c==='blocked_by_policy')return 'Google Drive non è disponibile per questa app';
+ if(c==='server_unavailable'||c==='rate_limited')return 'Google Drive non risponde: riprova tra poco';
+ if(c==='response_too_large')return 'Il backup è troppo grande da leggere qui: scaricalo da Drive e usa «Ripristina un backup»';
+ if(c==='held_export'&&e.message)return e.message;
+ if(c==='not_granted'||c==='capability_disabled'||c==='capability_removed')return 'Google Drive si può usare solo aprendo l\'app dentro Claude';
+ return 'Errore con Google Drive'+(e&&e.message&&c==='tool_error'?': '+String(e.message).slice(0,120):'')}
+async function drvFolder(m){const D=drvSt();if(D.folder)return D.folder;
+ const r=await m.callTool(DRV,'search_files',{query:`title = '${DFOLD}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,excludeContentSnippets:true,pageSize:5},{cache:false});
+ let id=r.payload?.files?.[0]?.id;
+ if(!id){const c=await m.callTool(DRV,'create_file',{title:DFOLD,contentMimeType:'application/vnd.google-apps.folder'});id=c.payload?.id}
+ if(!id)throw {code:'tool_error',message:'cartella non creata'};drvSave({folder:id});return id}
+async function drvBackup(auto){
+ const m=await getMcp();if(!m){if(!auto)toast('Google Drive si può usare solo aprendo l\'app dentro Claude');return false}
+ const d=new Date(),title=`Bilancio personale ${isoD(d.getFullYear(),d.getMonth(),d.getDate())} ${String(d.getHours()).padStart(2,'0')}.${String(d.getMinutes()).padStart(2,'0')}.json`;
+ const body=JSON.stringify({app:'bilancio-personale',v:1,savedAt:d.toISOString(),...S});
+ let big=new Blob([body]).size>900000,fa=false;if(big){try{fa=!!(await m.listTools()).fileArgs}catch(e){}}
+ if(big&&!fa){if(!auto)toast('Backup troppo grande per Drive da qui: usa «Scarica backup JSON»');return false}
+ const put=async()=>{const parentId=await drvFolder(m);const inp={title,contentMimeType:'application/json',disableConversionToGoogleType:true,parentId};if(big)inp.base64Content={$file:{data:new Blob([body],{type:'application/json'}),name:'backup.json',type:'application/json'}};else inp.textContent=body;return m.callTool(DRV,'create_file',inp)};
+ try{let r;try{r=await put()}catch(e){if(e&&e.code==='tool_error'&&drvSt().folder){drvSave({folder:null});r=await put()}else throw e}
+  const f=r.payload||{};drvSave({at:Date.now(),title,url:/^https:\/\//.test(f.viewUrl||'')?f.viewUrl:''});
+  const st=$('#drvst');if(st)st.innerHTML=drvInfo();toast(auto?'Backup settimanale salvato su Google Drive':'Backup salvato su Google Drive');return true}
+ catch(e){if(!auto)toast(drvErr(e));return false}}
+let drvFiles=[];
+async function drvList(){const el=$('#drvlist');if(!el)return;const m=await getMcp();if(!m){toast('Google Drive si può usare solo aprendo l\'app dentro Claude');return}
+ el.innerHTML='<p class="small mut">Cerco i backup su Drive…</p>';
+ try{const folder=await drvFolder(m);const r=await m.callTool(DRV,'search_files',{query:`parentId = '${folder}' and trashed = false`,orderBy:'modifiedTime desc',pageSize:12,excludeContentSnippets:true},{cache:false});
+  drvFiles=(r.payload?.files||[]).filter(f=>f&&f.id&&(/json/i.test(f.mimeType||'')||/\.json$/i.test(f.title||'')));
+  if(!el.isConnected)return;
+  el.innerHTML=drvFiles.length?`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto auto;margin-top:12px">${drvFiles.map(f=>`<span class="n" title="${esc(f.title)}">${esc(f.title)}</span><span class="small mut">${f.modifiedTime?dtTxt(f.modifiedTime):''}${f.fileSize?' · '+Math.round(f.fileSize/1024)+' KB':''}</span><button type="button" class="sm" data-drvr="${esc(f.id)}">Ripristina</button>`).join('')}</div><p class="small mut">«Ripristina» sostituisce tutti i dati con quelli del backup; puoi annullare subito dopo.</p>`:'<p class="small mut">Nessun backup nella cartella di Drive.</p>'}
+ catch(e){if(e&&e.code==='tool_error')drvSave({folder:null});if(el.isConnected)el.innerHTML='';toast(drvErr(e))}}
+const b64txt=x=>new TextDecoder().decode(Uint8Array.from(atob(x),c=>c.charCodeAt(0)));
+function drvText(r){const cs=r.content||[];
+ for(const b of cs){const res=b&&b.resource;if(res){if(typeof res.text==='string')return res.text;if(typeof res.blob==='string')return b64txt(res.blob)}if(b&&typeof b.blob==='string')return b64txt(b.blob)}
+ const p=r.payload;if(p&&typeof p.content==='string'&&!/^\(/.test(p.content)){try{return b64txt(p.content)}catch(e){return p.content}}
+ for(const b of cs)if(b&&b.type==='text'&&/"years"\s*:/.test(b.text||''))return b.text;
+ throw new Error('contenuto non leggibile')}
+let drvArm=null;
+async function drvListClick(e){const b=e.target.closest('button[data-drvr]');if(!b)return;const id=b.dataset.drvr;
+ if(drvArm!==id){drvArm=id;b.textContent='Conferma ripristino';setTimeout(()=>{if(drvArm===id){drvArm=null;if(b.isConnected)b.textContent='Ripristina'}},5000);return}
+ drvArm=null;const m=await getMcp();if(!m)return;b.disabled=true;b.textContent='Scarico…';
+ try{const r=await m.callTool(DRV,'download_file_content',{fileId:id},{cache:false});const j=JSON.parse(drvText(r));restoreData(j);toast('Backup di Drive ripristinato',doUndo)}
+ catch(err){if(b.isConnected){b.disabled=false;b.textContent='Ripristina'}toast(err&&err.code?drvErr(err):'Backup non valido o non leggibile')}}
+setTimeout(async()=>{const D=drvSt();if(!D.auto||(D.at&&Date.now()-D.at<7*864e5))return;if(db&&!ready)return;await drvBackup(true)},15000);
 async function saveFile(name,data,type){
  try{const d=window.claude&&await window.claude.use('downloads');if(d){await d.save({filename:name,data});toast('File salvato');return}}catch(e){if(e&&/declin|cancel|abort/i.test(e.message||e.code||''))return}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Download avviato — se non parte usa Copia CSV')}catch(e){toast('Download non disponibile qui: usa Copia CSV')}
@@ -668,7 +728,11 @@ function setupDati(){
  $('#xcsv').onclick=()=>saveFile(`bilancio-personale-${stamp}.csv`,'\ufeff'+csvOut(),'text/csv');
  $('#xjson').onclick=()=>saveFile(`bilancio-personale-backup-${stamp}.json`,JSON.stringify({app:'bilancio-personale',v:1,...S}),'application/json');
  $('#ccsv').onclick=async()=>{try{await navigator.clipboard.writeText(csvOut());toast('CSV copiato: incollalo in Excel')}catch(e){toast('Copia non consentita in questa finestra')}};
- $('#jfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await readFile(f));if(!j.years)throw 0;snap();const old=Object.keys(S.years);const oldK=allKeys();S={years:j.years,inv:j.inv||{},settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[],imports:j.settings?.imports||[],tax:j.settings?.tax||null,biz:j.settings?.biz||null}};for(const y of old)S.years[y]||=[];for(const k of oldK)if(k.startsWith('inv:'))S.inv[k.slice(4)]||=[];commit([...new Set([...oldK,...allKeys()])]);toast('Backup ripristinato',doUndo)}catch(err){toast('File di backup non valido')}};
+ $('#jfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{restoreData(JSON.parse(await readFile(f)));toast('Backup ripristinato',doUndo)}catch(err){toast('File di backup non valido')}};
+ $('#drvb').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Salvataggio su Drive…';try{await drvBackup(false)}finally{if(b.isConnected){b.disabled=false;b.textContent='Salva backup su Drive'}}};
+ $('#drvl').onclick=()=>drvList();
+ $('#drvauto').onchange=e=>{drvSave({auto:e.target.checked});toast(e.target.checked?'Backup automatico attivo: una volta a settimana':'Backup automatico disattivato')};
+ $('#drvlist').addEventListener('click',drvListClick);
  $('#main').addEventListener('click',e=>{const b=e.target.closest('button[data-unimp]');if(!b)return;const id=b.dataset.unimp;snap();const keys=new Set();let n=0;for(const y in S.years){const before=S.years[y].length;S.years[y]=S.years[y].filter(r=>r.imp!==id);if(S.years[y].length!==before){n+=before-S.years[y].length;keys.add(y)}}let nf=0;for(const y in S.inv){const b=S.inv[y].length;S.inv[y]=S.inv[y].filter(v=>v.imp!==id);if(S.inv[y].length!==b){nf+=b-S.inv[y].length;keys.add('inv:'+y)}}S.settings.imports=(S.settings.imports||[]).filter(m=>m.id!==id);keys.add('settings');commit([...keys]);toast(n+' movimenti'+(nf?' e '+nf+' fatture':'')+' importati eliminati',doUndo)});
  let armed=false;$('#wipe').onclick=e=>{if(!armed){armed=true;e.target.textContent='Conferma: cancella tutto';setTimeout(()=>{armed=false;if(e.target.isConnected)e.target.textContent='Cancella tutti i dati'},5000);return}snap();for(const y in S.years)S.years[y]=[];for(const y in S.inv)S.inv[y]=[];S.settings={budgets:{},recurring:[]};commit(allKeys());toast('Dati cancellati',doUndo)};
 }
