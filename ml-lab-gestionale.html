@@ -1888,10 +1888,11 @@
     </div>
     <div class="spf-section">
       <h4>Pacchetto attivo</h4>
-      <div class="form-grid cols3">
+      <div class="form-grid cols3" style="margin-bottom:10px;">
         <div><label>Pacchetto</label><select id="spcPacchetto" class="form-input"></select></div>
-        <div><label>Tariffa di rinnovo</label><select id="spcTariffa" class="form-input"></select></div>
+        <div><label>Tariffa di rinnovo (€)</label><input type="text" inputmode="decimal" id="spcTariffa" list="spTarList" placeholder="es. 330" autocomplete="off"><div class="ap-hint">scegli dal tariffario o scrivi l'importo</div></div>
         <div><label>Inizio pacchetto</label><input type="date" id="spcInizio"><div class="ap-hint" id="spcInizioHint"></div></div>
+        <div><label>Prezzo consulenza (€)</label><input type="text" inputmode="decimal" id="spcPrezzoCons" list="spConsList" placeholder="70" autocomplete="off"><div class="ap-hint">vale dalle prossime consulenze</div></div>
       </div>
       <div class="form-grid" style="margin-top:4px;">
         <div><label>Stato del percorso</label><select id="spcStato" class="form-input"><option value="attivo">Attivo</option><option value="pausa">In pausa</option><option value="interrotto">Interrotto</option><option value="riccardo">Con Riccardo (non in mia gestione)</option></select></div>
@@ -1913,6 +1914,7 @@
   </div>
 </div>
 
+<datalist id="spTarList"></datalist><datalist id="spConsList"><option value="50"><option value="70"><option value="80"><option value="100"></datalist>
 <!-- Modal tariffe clienti -->
 <div class="overlay" id="spTariffeOverlay">
   <div class="modal" style="max-width:560px;">
@@ -4582,6 +4584,7 @@
 
   // ================= SEDUTE PERSONAL (pagamenti) e PREVISIONALE & FINANZE =================
   var SP_TARIFFE = [70, 150, 250, 300, 330, 400];
+  (function () { var dl = document.getElementById('spTarList'); if (dl) dl.innerHTML = SP_TARIFFE.map(function (t) { return '<option value="' + t + '">'; }).join(''); })();
   var SP_PACCHETTI = [0, 1, 5, 10]; // 0 = consulenza
   function spPac(c) { return c && c.pacchetto === 0 ? 0 : ((c && c.pacchetto) || 10); }
   function spPacLabel(p) { return p === 0 ? 'Consulenza' : p + ' PT'; }
@@ -4839,12 +4842,25 @@
     return c;
   }
   // pagamenti reali generati dagli appuntamenti
+  // prezzo della consulenza: per cliente (c.prezzoCons), altrimenti € 70
+  function spConsPrice(c) { return c && c.prezzoCons != null && c.prezzoCons !== '' ? c.prezzoCons : 70; }
+  function spAmtIn(v) { v = String(v == null ? '' : v).trim(); if (!v) return null; var n = fnParseAmount(v); return n > 0 ? n : null; }
+  // cambiando il prezzo della consulenza le consulenze già passate restano al prezzo di prima
+  function spSetConsPrice(key, c, val) {
+    var old = spConsPrice(c), today = todayMidnight();
+    if ((val == null ? 70 : val) === old) { c.prezzoCons = val; return; }
+    if (finState.status === 'ok') spPayments(spBuildItems()).forEach(function (p) {
+      if (p.key !== key || p.kind !== 'Consulenza' || p.date >= today) return;
+      var o = state.sp.pay[p.id] || {}; if (o.amount == null) { o.amount = old; state.sp.pay[p.id] = o; }
+    });
+    c.prezzoCons = val;
+  }
   function spPayments(items) {
     var out = [];
     items.forEach(function (it) {
       var c = spClient(it.key, it.displayName, items);
       if (it.type === 'cons') {
-        out.push({ id: 'c:' + it.ev.id, key: it.key, name: it.displayName, date: it.date, kind: 'Consulenza', pacchetto: null, base: 70 });
+        out.push({ id: 'c:' + it.ev.id, key: it.key, name: it.displayName, date: it.date, kind: 'Consulenza', pacchetto: null, base: spConsPrice(c) });
       } else if (!it.noPay) {
         var P = spPac(c);
         if (P !== 0 && ((P === 1) || it.n === 1)) out.push({ id: 'r:' + it.ev.id + (it.synthetic ? ':' + it.key : ''), key: it.key, name: it.displayName, date: it.date, kind: P === 1 ? 'Seduta singola' : 'Pacchetto ' + P + ' PT', pacchetto: P, base: c.tariffa, n: it.n });
@@ -5138,7 +5154,7 @@
       return '<div class="sp-folder sp-' + s.status + (s.active ? '' : ' sp-inactive') + '" data-folder="' + escapeHtml(s.key) + '">' +
         '<div class="sp-folder-top"><div class="sp-folder-icon">' + escapeHtml(s.name.charAt(0)) + '</div>' +
           '<div style="flex:1;min-width:0;"><div class="sp-folder-name">' + escapeHtml(s.name) + '</div>' + (statoTag ? '<div style="margin:3px 0 2px;">' + statoTag.replace('sp-stato ', 'sp-stato sp-stato-block ') + '</div>' : '') +
-          '<div class="sp-meta">' + (c.coppia ? '<span class="sp-chip sp-chip-cp">👥 Coppia · ' + escapeHtml(spPayerLabel(c)) + '</span> ' : '') + (s.pts.length && s.P !== 0 ? '<span class="sp-chip">' + s.P + ' PT</span> · ' + (c.tariffa ? spEuro(c.tariffa) : '<span class="sp-no-tariff">tariffa da impostare</span>') : 'Consulenza · € 70') + (s.active || s.stato !== 'attivo' ? '' : ' · non attivo') + '</div></div>' +
+          '<div class="sp-meta">' + (c.coppia ? '<span class="sp-chip sp-chip-cp">👥 Coppia · ' + escapeHtml(spPayerLabel(c)) + '</span> ' : '') + (s.pts.length && s.P !== 0 ? '<span class="sp-chip">' + s.P + ' PT</span> · ' + (c.tariffa ? spEuro(c.tariffa) : '<span class="sp-no-tariff">tariffa da impostare</span>') : 'Consulenza · ' + spEuro(spConsPrice(c))) + (s.active || s.stato !== 'attivo' ? '' : ' · non attivo') + '</div></div>' +
           '<div class="sp-card-right"><span class="sp-badge sp-badge-' + s.status + '">' + badge + '</span><button class="sp-parte-btn' + (c.aParte ? ' on' : '') + '" data-parte="' + escapeHtml(s.key) + '" title="' + (c.aParte ? 'Incasso a parte attivo: clicca per rimetterlo nell\'incasso del mese' : 'Conta i pagamenti di questo cliente come incasso a parte') + '">💶</button></div></div>' +
         (s.P > 1 && s.lastPt ? '<div class="sp-progress">' + spSegBar(s.progress, s.P) + '<div class="sp-progress-lbl">' + s.progress + 'ª di ' + s.P + '</div></div>' : '') +
         '<div class="sp-folder-dates">' +
@@ -5262,7 +5278,8 @@
     document.getElementById('spfNameTxt').addEventListener('click', spRename); document.getElementById('spfNameEdit').addEventListener('click', spRename);
     (function () { var b = document.getElementById('spfDiario'), per = !c.coppia && diPersonForSp(key); b.style.display = per ? '' : 'none'; b.setAttribute('data-diopen', per ? per.id : ''); if (per) b.innerHTML = diBtnLabel(per); })();
     document.getElementById('spfSub').textContent = s ? (s.pts.length + ' PT e ' + s.cons.length + ' consulenze negli appuntamenti letti' + (s.active ? '' : ' · non attivo nelle ultime settimane')) : '';
-    document.getElementById('spcTariffa').innerHTML = '<option value="">— da impostare —</option>' + SP_TARIFFE.map(function (t) { return '<option value="' + t + '"' + (c.tariffa === t ? ' selected' : '') + '>€ ' + t + '</option>'; }).join('');
+    document.getElementById('spcTariffa').value = c.tariffa != null ? String(c.tariffa).replace('.', ',') : '';
+    document.getElementById('spcPrezzoCons').value = c.prezzoCons != null ? String(c.prezzoCons).replace('.', ',') : '';
     document.getElementById('spcPacchetto').innerHTML = spPacOptions(c).map(function (p) { return '<option value="' + p + '"' + (c.pacchetto === p ? ' selected' : '') + '>' + spPacLabel(p) + '</option>'; }).join('');
     document.getElementById('spcInizio').value = c.inizio || (s && s.autoInizio) || '';
     document.getElementById('spcInizioHint').textContent = !c.inizio && s && s.autoInizio ? 'letta dalla 1ª PT in agenda' : (c.inizio ? 'impostata da te · il pagamento parte da qui' : 'nessuna 1ª PT trovata: metti la data in cui ha iniziato/pagato');
@@ -5375,8 +5392,8 @@
   function spSaveFolder(close) {
     var c = state.sp.clients[spOpenKey]; if (!c) return;
     if (c.coppia) { var pv = document.getElementById('spcPagante').value; c.pagante = (pv === 'both' || pv === 'own' || pv.indexOf('own:') === 0) ? pv : parseInt(pv, 10); }
-    var t = document.getElementById('spcTariffa').value;
-    c.tariffa = t ? parseInt(t, 10) : null;
+    c.tariffa = spAmtIn(document.getElementById('spcTariffa').value);
+    spSetConsPrice(spOpenKey, c, spAmtIn(document.getElementById('spcPrezzoCons').value));
     c.pacchetto = parseInt(document.getElementById('spcPacchetto').value, 10);
     var iv = document.getElementById('spcInizio').value;
     c.inizio = iv && iv !== spFolderAuto ? iv : '';
@@ -5393,7 +5410,7 @@
     document.getElementById('spfClose').addEventListener('click', function () { spSaveFolder(true); });
     document.getElementById('spfDelete').addEventListener('click', function () { spSaveFolder(false); spDeleteClient(spOpenKey); });
     ov.addEventListener('click', function (e) { if (e.target === ov) spSaveFolder(true); });
-    ['spcTariffa', 'spcPacchetto', 'spcInizio', 'spcStato', 'spcParte', 'spcPagante'].forEach(function (id) { document.getElementById(id).addEventListener('change', function () { spSaveFolder(false); }); });
+    ['spcTariffa', 'spcPrezzoCons', 'spcPacchetto', 'spcInizio', 'spcStato', 'spcParte', 'spcPagante'].forEach(function (id) { document.getElementById(id).addEventListener('change', function () { spSaveFolder(false); }); });
   })();
   function spPacOptions(c) { var l = SP_PACCHETTI.slice(); if (c.pacchetto && l.indexOf(c.pacchetto) === -1) l.push(c.pacchetto); return l.sort(function (a, b) { return a - b; }); }
   function openSpTariffe() {
@@ -5403,12 +5420,16 @@
       var c = state.sp.clients[k];
       return '<div class="sp-tar-row"><span>' + escapeHtml(c.name) + '</span>' +
         '<select class="form-input" data-tk="' + escapeHtml(k) + '" data-field="pacchetto">' + spPacOptions(c).map(function (p) { return '<option value="' + p + '"' + (c.pacchetto === p ? ' selected' : '') + '>' + spPacLabel(p) + '</option>'; }).join('') + '</select>' +
-        '<select class="form-input" data-tk="' + escapeHtml(k) + '" data-field="tariffa"><option value="">—</option>' + SP_TARIFFE.map(function (t) { return '<option value="' + t + '"' + (c.tariffa === t ? ' selected' : '') + '>€ ' + t + '</option>'; }).join('') + '</select></div>';
+        (c.pacchetto === 0
+          ? '<input type="text" inputmode="decimal" class="form-input" data-tk="' + escapeHtml(k) + '" data-field="prezzoCons" list="spConsList" placeholder="70" title="Prezzo della consulenza (vuoto = € 70)" value="' + (c.prezzoCons != null ? String(c.prezzoCons).replace('.', ',') : '') + '" autocomplete="off">'
+          : '<input type="text" inputmode="decimal" class="form-input" data-tk="' + escapeHtml(k) + '" data-field="tariffa" list="spTarList" placeholder="—" title="Scegli dal tariffario o scrivi l\'importo" value="' + (c.tariffa != null ? String(c.tariffa).replace('.', ',') : '') + '" autocomplete="off">') + '</div>';
     }).join('') : '<div class="no-items">Nessun cliente trovato ancora nel calendario.</div>';
-    Array.prototype.forEach.call(document.querySelectorAll('#spTariffeBody select'), function (s) {
+    Array.prototype.forEach.call(document.querySelectorAll('#spTariffeBody select, #spTariffeBody input'), function (s) {
       s.addEventListener('change', function () {
-        var c = state.sp.clients[s.getAttribute('data-tk')]; var v = s.value;
-        if (s.getAttribute('data-field') === 'tariffa') c.tariffa = v ? parseInt(v, 10) : null; else c.pacchetto = parseInt(v, 10);
+        var k = s.getAttribute('data-tk'), c = state.sp.clients[k], v = s.value, f = s.getAttribute('data-field');
+        if (f === 'tariffa') c.tariffa = spAmtIn(v);
+        else if (f === 'prezzoCons') spSetConsPrice(k, c, spAmtIn(v));
+        else { c.pacchetto = parseInt(v, 10); saveSp(); finRerender(); openSpTariffe(); return; }
         saveSp(); finRerender();
       });
     });
@@ -6401,7 +6422,7 @@
           if (m.length > 1 && !m.some(function (s) { return asNorm(s.name) === asNorm(inp.nome); })) throw new Error('più clienti corrispondono: ' + m.map(function (s) { return s.name; }).join(', '));
           var s = m.filter(function (x) { return asNorm(x.name) === asNorm(inp.nome); })[0] || m[0];
           var c = state.sp.clients[s.key], done = [];
-          if (inp.tariffa) { c.tariffa = parseInt(inp.tariffa, 10); done.push('tariffa ' + c.tariffa + ' €'); }
+          if (inp.tariffa) { c.tariffa = fnParseAmount(inp.tariffa); done.push('tariffa ' + c.tariffa + ' €'); }
           if (inp.pacchetto != null) { c.pacchetto = parseInt(inp.pacchetto, 10); done.push('pacchetto ' + spPacLabel(c.pacchetto)); }
           if (inp.stato) { c.stato = inp.stato; c.statoData = inp.stato === 'attivo' ? '' : toISO(todayMidnight()); done.push('stato ' + inp.stato); }
           if (inp.aggiungi_nota) { c.note = (c.note ? c.note + '\n' : '') + inp.aggiungi_nota; done.push('nota'); }
