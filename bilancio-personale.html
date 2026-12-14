@@ -38,10 +38,16 @@ nav a.on{background:var(--acc);color:var(--ink);opacity:1}
 .chips{display:flex;gap:6px;padding:4px 0}
 .chips button{min-height:38px;font-size:14px}
 .chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.bnav{display:grid;gap:6px;margin:0 0 14px}.bgrp{display:flex;align-items:flex-start;gap:10px}.bgrp .chips{flex:1;min-width:0}.chips.bw{flex-wrap:wrap}.bak{flex:none;padding-top:4px}
-.bsep{flex:none;width:64px;padding-top:15px;font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.bhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.bttl{font-size:26px;letter-spacing:-.02em}
+.hl{display:inline-block;background:var(--acc);padding:0 12px 2px;border-radius:12px;transform:rotate(-2deg);margin-left:2px}
+.bgl{margin:20px 0 10px;font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.bitem{display:flex;align-items:center;gap:16px;min-height:60px;padding:0 24px;border:1.5px solid var(--line);border-radius:999px;background:#fff;text-align:start;font-size:15px;font-weight:600;transition:border-color .15s,background .15s}
+.bitem .bn{font-weight:800;color:var(--mut);font-variant-numeric:tabular-nums;min-width:22px}.bitem .bl{flex:1;min-width:0}
+.bitem .ba{font-size:18px;transition:transform .15s}.bitem:hover{border-color:var(--ink)}.bitem:hover .ba{transform:translateX(4px)}
+.bitem.on{background:var(--ink);border-color:var(--ink);color:#fff}.bitem.on .bn{color:var(--acc)}
 .plan{margin-top:8px;max-width:70ch}.plan p{margin:0 0 10px;line-height:1.55}.plan ul{margin:0 0 14px;padding-left:22px}.plan li{margin:5px 0;line-height:1.55}
-@media(max-width:620px){.bgrp{flex-wrap:wrap}.bsep{width:100%;padding-top:4px}.bak{order:3;width:100%}.bak button{width:100%}}
+@media(max-width:620px){.bak{width:100%}.bak button{width:100%}.blist{grid-template-columns:1fr}}
 .hero{padding:26px 0 0}
 .ttl h2{font-size:clamp(32px,5vw,46px);margin:0 0 8px}
 .ttl p{margin:0;color:var(--mut)}
@@ -1315,8 +1321,11 @@ function planParts(t){const L=String(t||'').split('\n'),secs=[],pre=[];let cur=n
 const planJoin=P=>[P.pre,...P.secs.map(x=>x.title+(x.body?'\n'+x.body:''))].filter(Boolean).join('\n\n');
 const secLabel=t=>{const m=String(t).match(/^(.*?)(\s*\(.*\))?$/);const a=m[1].toLowerCase();return a.charAt(0).toUpperCase()+a.slice(1)+(m[2]||'')};
 function planHtml(body){let h='',ul=false;for(const raw of String(body).split('\n')){const l=raw.trim();if(/^[-•*]\s+/.test(l)){if(!ul){h+='<ul>';ul=true}h+=`<li>${esc(l.replace(/^[-•*]\s+/,''))}</li>`;continue}if(ul){h+='</ul>';ul=false}if(l)h+=`<p>${esc(l)}</p>`}if(ul)h+='</ul>';return h||'<p class="mut">Questa parte è vuota: premi Modifica per scriverla.</p>'}
-function bizNav(bt,secs){const b=(k,t)=>`<button type="button" data-bt="${k}" class="${bt===k?'on':''}" aria-pressed="${bt===k}">${esc(t)}</button>`;
- return `<div class="bnav"><div class="bgrp"><span class="bsep">Numeri</span><div class="chips bw">${b('andamento','Andamento')}${b('listino','Listino prezzi')}${b('clienti','Clienti')}${b('costi','Costi e obiettivi')}</div><a href="#assistente" class="bak"><button type="button" class="sm pri" id="bask">Chiedi all'assistente</button></a></div><div class="bgrp"><span class="bsep">Piano</span><div class="chips bw">${secs.map((x,i)=>b('p'+i,secLabel(x.title))).join('')}${b('piano','Tutto il piano')}</div></div></div>`}
+function bizNav(bt,secs){let n=0;const b=(k,t)=>{n++;return `<button type="button" data-bt="${k}" class="bitem${bt===k?' on':''}" aria-pressed="${bt===k}"><span class="bn">${String(n).padStart(2,'0')}</span><span class="bl">${esc(t)}</span><span class="ba" aria-hidden="true">→</span></button>`};
+ const num=[b('andamento','Andamento'),b('listino','Listino prezzi'),b('clienti','Clienti'),b('costi','Costi e obiettivi')].join(''),pl=[...secs.map((x,i)=>b('p'+i,secLabel(x.title))),b('piano','Tutto il piano')].join('');
+ return `<section class="card bnav"><div class="bhead"><h2 class="bttl">Il tuo <span class="hl">business</span></h2><a href="#assistente" class="bak"><button type="button" class="sm pri" id="bask">Chiedi all'assistente</button></a></div>
+ <p class="mut" style="margin:6px 0 0">I numeri dello studio e il tuo business plan, divisi per argomento: tocca una voce per aprirla.</p>
+ <div class="bgl">Numeri</div><div class="blist">${num}</div><div class="bgl">Piano</div><div class="blist">${pl}</div></section>`}
 function vPlanSec(B,P,i){const x=P.secs[i],ed=ui.psEdit;
  return `<section class="card"><div class="ch"><h2>${esc(secLabel(x.title))}</h2>${ed?'':'<button type="button" class="sm" id="psed">Modifica</button>'}</div>
  ${ed?`<div class="grid" style="margin-top:10px"><label class="w2">Titolo<input id="pstitle" value="${esc(secLabel(x.title))}"></label></div><textarea id="psbody" rows="14" style="width:100%;margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;resize:vertical">${esc(x.body)}</textarea><p class="small mut" style="margin:6px 0 0">Una riga che inizia con «- » diventa un punto elenco.</p><div class="row"><button type="button" class="pri" id="pssave">Salva</button><button type="button" id="psx">Annulla</button><button type="button" class="danger" id="psdel">Elimina questa parte</button></div>`:`<div class="plan">${planHtml(x.body)}</div>`}
@@ -1333,8 +1342,8 @@ function vBusiness(){
   return `<tr${ui.pedit===p.id?' class="edit"':''}><td><b>${esc(p.name)}</b>${p.note?`<span class="tag">${esc(p.note)}</span>`:''}</td><td class="num">${eur0(p.price)}${p.nr?`<span class="tag">${p.nr} rate da ${eur0(p.rata)}</span>`:''}${op?`<span class="tag">già clienti: ${eur0(op.price)}${op.nr?' ('+op.nr+' × '+eur0(op.rata)+')':''}</span>`:''}</td><td>${p.serv?esc(p.serv):'<span class="mut">—</span>'}</td><td class="num">${inv.length?`${inv.length}<span class="tag">${at} a listino · media ${eur0(avg)}</span>`:'<span class="mut">—</span>'}</td><td class="act"><button type="button" data-ped="${esc(p.id)}">Modifica</button><button type="button" data-pdel="${esc(p.id)}">Elimina</button></td></tr>`}).join('');
  const pe=ui.pedit&&B.prices.find(p=>p.id===ui.pedit);
  const P=planParts(B.plan);let bt=ui.bt||'andamento';if(/^p\d+$/.test(bt)&&!P.secs[+bt.slice(1)])bt='andamento';
- return `${bizNav(bt,P.secs)}${/^p\d+$/.test(bt)?vPlanSec(B,P,+bt.slice(1)):''}${bt==='andamento'?`<section class="card"><div class="ch"><h2>Business ${Y}</h2></div>
- <p class="mut" style="margin:6px 0 0">Il tuo business plan messo a confronto con i numeri veri delle fatture e delle spese. L'assistente legge listino, costi e piano: puoi chiedergli simulazioni di prezzo o se stai rispettando gli obiettivi.</p>
+ return `${bizNav(bt,P.secs)}${/^p\d+$/.test(bt)?vPlanSec(B,P,+bt.slice(1)):''}${bt==='andamento'?`<section class="card"><div class="ch"><h2>Andamento ${Y}</h2></div>
+ <p class="mut" style="margin:6px 0 0">Fatture e spese dello studio mese per mese, confrontate con il pareggio e con gli obiettivi del piano.</p>
  <div class="kpis"><div class="kpi acc"><span>Fatturato medio al mese</span><b>${eur0(avgG)}</b><small>netto ${eur0(avgN)} dopo il ${String(rate).replace('.',',')}%</small></div>
  <div class="kpi ${avgN>=fix?'sdk pos':'sdk neg'}"><span>Pareggio mensile</span><b>${eur0(fix)}</b><small>${ok} mesi su ${last+1} sopra il pareggio</small></div>
  <div class="kpi ${val>=B.target?'sdk pos':'dk'}"><span>Valore medio per cliente</span><b>${eur0(val)}</b><small>obiettivo del piano ${eur0(B.target)} · ${csY.length} clienti</small></div>
