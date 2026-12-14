@@ -437,7 +437,7 @@ function renderStrip(){
 function renderList(){
  renderStrip();
  const el=$('#list');if(!el)return;
- const idx=new Map();for(const y in S.years)S.years[y].forEach((r,i)=>idx.set(r.id,i));const invN=new Map();for(const y in S.inv)for(const v of S.inv[y])invN.set(v.id,v.n);
+ const idx=new Map();for(const y in S.years)S.years[y].forEach((r,i)=>idx.set(r.id,i));const invN=new Map();for(const y in S.inv)for(const v of S.inv[y])invN.set(v.id,v);
  const rs=filtered().sort((a,b)=>b.y-a.y||b.m-a.m||(b.d||0)-(a.d||0)||idx.get(b.id)-idx.get(a.id));
  const o=sum(outs(rs)),i=sum(rs.filter(r=>r.type==='in')),tp=sum(rs.filter(isTaxPay));
  const active=ui.f.q||ui.f.m!==''||ui.f.cat||ui.f.macro||ui.f.type;
@@ -447,7 +447,7 @@ function renderList(){
  const shown=rs.slice(0,ui.limit);const mt=new Map();for(const r of rs){const k=r.y*12+r.m;const v=mt.get(k)||{o:0,i:0};if(r.type==='in')v.i+=+r.amt;else v.o+=+r.amt;mt.set(k,v)}
  let last=null,body='';
  for(const r of shown){const k=r.y*12+r.m;if(k!==last){last=k;body+=`<tr class="mh"><td colspan="5">${MESI[r.m]} ${r.y}<span class="num">${(()=>{const v=mt.get(k);return [v.o?'uscite '+eur(v.o):'',v.i?'entrate +'+eur(v.i):''].filter(Boolean).join(' · ')})()}</span></td></tr>`}
-  body+=`<tr${ui.edit===r.id?' class="edit"':''}><td>${r.d?r.d+' '+MESI[r.m].slice(0,3).toLowerCase():''}</td><td>${esc(r.cat)}${r.macro?`<span class="tag">${esc(r.macro)}</span>`:''}</td><td>${esc(r.desc)}${r.inv&&invN.has(r.inv)?`<span class="tag">Fattura n° ${esc(invN.get(r.inv))}</span>`:''}</td><td class="num${r.type==='in'?' inc':''}">${r.type==='in'?'+':''}${eur(r.amt)}${taxOf(r)?`<span class="tag">+${eur(r.tax)} al fondo tasse</span>`:''}${isTaxPay(r)?'<span class="tag">pagato dal fondo tasse</span>':''}</td><td class="act"><button type="button" data-ed="${esc(r.id)}">Modifica</button><button type="button" data-del="${esc(r.id)}">Elimina</button></td></tr>`}
+  body+=`<tr${ui.edit===r.id?' class="edit"':''}><td>${r.d?r.d+' '+MESI[r.m].slice(0,3).toLowerCase():''}</td><td>${esc(r.cat)}${r.macro?`<span class="tag">${esc(r.macro)}</span>`:''}</td><td>${esc(r.desc)}${r.inv&&invN.has(r.inv)?`<span class="tag">Fattura n° ${esc(invN.get(r.inv).n)} · ${soldTxt(invN.get(r.inv))}</span>`:''}</td><td class="num${r.type==='in'?' inc':''}">${r.type==='in'?'+':''}${eur(r.amt)}${taxOf(r)?`<span class="tag">+${eur(r.tax)} al fondo tasse</span>`:''}${isTaxPay(r)?'<span class="tag">pagato dal fondo tasse</span>':''}</td><td class="act"><button type="button" data-ed="${esc(r.id)}">Modifica</button><button type="button" data-del="${esc(r.id)}">Elimina</button></td></tr>`}
  h+=`<div class="scroll"><table class="stack"><thead><tr><th>Giorno</th><th>Categoria</th><th>Descrizione</th><th class="num">Importo</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${body}</tbody></table></div>`;
  if(rs.length>shown.length)h+=`<div class="row"><button type="button" id="more">Mostra altri (${rs.length-shown.length})</button></div>`;
  el.innerHTML=h;
@@ -1204,6 +1204,7 @@ const BIZ_DEF=()=>({plan:BIZ_PLAN,target:2140,fixed:[{id:uid(),name:'Affitto stu
  prices:[['Visita / consulenza',70,0,0,'Consulenza','analisi situazione e proposta commerciale'],['Visita di monitoraggio',50,0,0,'','almeno 3 all\'anno per cliente'],['Coaching (Live vip + check online + PT ogni 2 rinnovi)',900,4,225,'Pacchetto Training','annuale, pagamento nei primi 4 mesi'],['Coaching 360',1120,4,280,'Pacchetto Vip','annuale, 4 rate'],['Coaching online',740,4,185,'Pacchetto online','dal 3 giugno 2026'],['Seduta PT singola 1h',70,0,0,'Pacchetto 1 PT',''],['5 sedute PT',250,0,0,'Pacchetto 5 PT',''],['10 sedute PT',400,0,0,'Pacchetto 10 PT',''],['Seduta PT per 2 persone',80,0,0,'Pacchetto 1 PT coppia','40 € a persona'],['10 PT di coppia (a persona)',300,0,0,'Pacchetto 10 PT coppia',''],['Personal di gruppo 1 mese, 2 persone (a persona)',180,0,0,'','totale 360 €'],['Personal di gruppo 1 mese, 3 persone (a persona)',135,0,0,'','totale 405 €'],['Entrata singola slot mercoledì',15,0,0,'Entrata','max 3 persone, solo clienti attivi'],['Preparazione agonistica',900,0,0,'','annuale + iscrizione a carico del cliente']].map(([name,price,nr,rata,serv,note])=>({id:uid(),name,price,nr,rata,serv,note}))});
 const BIZ=()=>{if(!S.settings.biz){S.settings.biz=BIZ_DEF();saveLocal();dirty.add('settings');clearTimeout(ft);ft=setTimeout(flush,500)}return S.settings.biz};
 const invoicePrice=p=>+p.rata||+p.price||0;
+function soldTxt(v){let t=`venduto a ${eur(v.amt)}`;const p=priceFor(v.serv);if(p){for(const q of [p,oldPrice(p)].filter(Boolean)){if(+q.nr>1&&+q.rata>0&&Math.abs(v.amt-q.rata)<0.5){t=`rata da ${eur(v.amt)} · pacchetto da ${eur0(q.price)}`;break}}}return t}
 function priceFor(serv){const s=low(serv);if(!s)return null;return BIZ().prices.find(p=>p.serv&&low(p.serv)===s)||null}
 const cliKey=n=>low(n).split(/[^a-zà-ÿ0-9]+/).filter(Boolean).sort().join(' ');
 const oldPrice=p=>p&&p.old&&(+p.old.rata||+p.old.price)>0?p.old:null;
