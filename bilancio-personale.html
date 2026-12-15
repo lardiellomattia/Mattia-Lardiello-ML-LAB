@@ -1594,6 +1594,7 @@ function vRichieste(){
   <label class="w2">Contatto<input name="contact" value="${esc(e?.contact)}" placeholder="telefono, @instagram, email"></label>
   <label class="w2">Interessata a<input name="serv" list="dl-serv" value="${esc(e?.serv)}" placeholder="es. Pacchetto 10 PT, Coaching"></label>
   <label>Stato<select name="st">${stOpts(e||{},e?stOf(e):'nuova')}</select></label>
+  <label>Consulenza<select name="cons"><option value=""${!e?.cons?' selected':''}>—</option><option value="free"${e?.cons==='free'?' selected':''}>Gratuita</option><option value="paid"${e?.cons==='paid'?' selected':''}>A pagamento</option><option value="none"${e?.cons==='none'?' selected':''}>Nessuna consulenza</option></select></label>
   <label>Richiamare il<input name="next" type="date" value="${esc(e?.next)}"></label>
   <label class="w2">Note<input name="note" value="${esc(e?.note)}" placeholder="obiettivo, disponibilità, budget…"></label>
   <label class="w2">Se persa, perché<input name="why" list="dl-why" value="${esc(e?.why)}" placeholder="prezzo, orari, distanza…"></label>
@@ -1627,9 +1628,9 @@ function setupRichieste(){
   else if(st==='denied'){el.innerHTML='<button type="button" class="sm" id="shnb">Riattiva le notifiche</button>';$('#shnb').onclick=()=>DESK.permissions.manage().then(render,()=>{})}
   else el.innerHTML='<span class="mut">Per le notifiche anche quando la finestra non è in primo piano, installa l\'app sul computer (tasto «Installa come app» in alto, dall\'app desktop di Claude).</span>'})();
  if(f)f.onsubmit=ev=>{ev.preventDefault();const name=norm(f.name.value);if(!name){toast('Scrivi il nome');f.name.focus();return}if(!/^\d{4}-\d{2}-\d{2}$/.test(f.dt.value)){toast('Data non valida');f.dt.focus();return}
-  const nv={dt:f.dt.value,name,contact:norm(f.contact.value),ch:norm(f.ch.value),serv:norm(f.serv.value),next:f.next.value||'',note:norm(f.note.value),why:norm(f.why.value)};
+  const nv={dt:f.dt.value,name,contact:norm(f.contact.value),ch:norm(f.ch.value),serv:norm(f.serv.value),next:f.next.value||'',note:norm(f.note.value),why:norm(f.why.value),cons:f.cons.value||undefined};
   if(nv.st!=='persa')nv.why=nv.why||'';
-  snap();const l0=ui.ledit&&LEADS().find(x=>x.id===ui.ledit);const l=l0||{id:uid()};Object.assign(l,nv);if(stSelVal(l,stOf(l))!==f.st.value||!l0)applySt(l,f.st.value);if(!l0)LEADS().push(l);ui.ledit=null;ui.ladd=false;commit(['leads']);toast(l0?'Richiesta aggiornata':'Richiesta aggiunta',doUndo)};
+  snap();const l0=ui.ledit&&LEADS().find(x=>x.id===ui.ledit);const l=l0||{id:uid()};Object.assign(l,nv);if(!l.cons)delete l.cons;if(stSelVal(l,stOf(l))!==f.st.value||!l0)applySt(l,f.st.value);if(!l0)LEADS().push(l);ui.ledit=null;ui.ladd=false;commit(['leads']);toast(l0?'Richiesta aggiornata':'Richiesta aggiunta',doUndo)};
  const x=$('#lfx');if(x)x.onclick=()=>{ui.ledit=null;ui.ladd=false;render()};
  const la=$('#ladd');if(la)la.onclick=()=>{ui.ladd=true;render();$('#lfcard').scrollIntoView({behavior:'smooth',block:'center'});$('#lf').name.focus()};
  $('#lask').onclick=()=>{ui.askPre='Analizza le mie richieste di nuovi clienti: da quali canali arrivano quelli che comprano di più, quanto ci mettono a decidere, perché perdo gli altri e cosa potrei migliorare?'};
