@@ -63,6 +63,7 @@ select[data-lst]{min-width:11em}
 .fbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}.fold.open .fbody{grid-template-rows:1fr}.finner{overflow:hidden;min-height:0}.fold:not(.open) .finner{visibility:hidden;transition:visibility 0s .3s}.fold.open .finner{visibility:visible}
 .fold .ch{margin-bottom:0}
 @media(prefers-reduced-motion:reduce){.fbody,.fchev{transition:none}}
+.iprev{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:14px}.iprev table{margin:0}.iprev tr.off td{opacity:.45}
 .ch3{font-size:16px;margin:18px 0 8px}.ckeys{display:flex;flex-wrap:wrap;gap:6px 0;margin-bottom:10px}
 .cbars{display:grid;gap:12px}.cbrow{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:12px;align-items:center}.cbl{display:flex;flex-direction:column}.cbar{display:flex;gap:2px;height:30px;border-radius:8px;overflow:hidden;background:var(--soft)}.cbar span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;min-width:4px}.cbar .cbempty{color:var(--mut);font-weight:500;flex:1;justify-content:flex-start;padding-left:10px}
 @media(max-width:560px){.cbrow{grid-template-columns:1fr;gap:4px}}
@@ -703,9 +704,16 @@ async function loadCSV(file){
  ${nPos||nNeg?fs(rad('ipos','out',!guessIn,`Sono <b>uscite</b> (spese)${nNeg?' · i negativi diventano entrate':''}`)+rad('ipos','in',guessIn,`Sono <b>entrate</b> (stipendio, incassi, rimborsi)${nNeg?' · i negativi diventano uscite':''}`)):''}</div>
  <div style="margin:16px 0 0"><b>Cosa importare?</b><p class="small mut" style="margin:4px 0 8px">Per un estratto conto scegli «Solo uscite»: le entrate (fatture, bonifici ricevuti) restano fuori, così non le conti due volte con le fatture.</p>
  ${fs(rad('ionly','all',localStorage.getItem('mlfin.onlyOut')!=='1','Tutto: uscite ed entrate')+rad('ionly','out',localStorage.getItem('mlfin.onlyOut')==='1','<b>Solo uscite</b> (salta le entrate)'))}</div>
+ <div style="margin:16px 0 0"><div class="ch" style="align-items:baseline"><b>I movimenti</b><span class="small mut" id="iprevN"></span></div><p class="small mut" style="margin:4px 0 8px">Togli la spunta a quelli che non vuoi importare. Puoi scrivere subito la categoria (ti suggerisce quelle che usi), oppure sistemarla dopo in Movimenti.</p><div class="scroll iprev" id="iprevT"></div></div>
  <div style="margin:16px 0 0"><b>Come importarli?</b><p class="small mut" style="margin:4px 0 8px">${dups?`${dups} movimenti sono già nell'app (stesso mese, importo e descrizione): non li duplico, ma se avevano il tipo sbagliato lo correggo.`:'Nessuno di questi movimenti è già nell\'app.'}</p>
  ${fs(rad('imode','add',true,'Aggiungi a quelli che ci sono già')+rad('imode','rep',false,`Sostituisci: cancella prima <b>tutti</b> i movimenti${present.length?' del '+present.join(', '):''}, entrate e uscite`))}</div>
  <div class="row"><button type="button" class="pri" id="doimp">Importa</button><button type="button" id="noimp">Annulla</button></div></div>`;
+ for(const x of pending)x.on=!ex.has(dupKey(x.y,x.r));
+ const curT=x=>{const pi=(document.querySelector('[name=ipos]:checked')||{value:'out'}).value==='in';return x.typed?x.r.type:((x.neg?!pi:pi)?'in':'out')};
+ const rows=()=>{const oo=(document.querySelector('[name=ionly]:checked')||{}).value==='out';const vis=pending.map((x,i)=>[x,i,curT(x)]).filter(([x,i,t])=>!(oo&&t==='in'));const sel=vis.filter(([x])=>x.on);
+  $('#iprevN').textContent=`${sel.length} da importare · uscite ${eur(sel.filter(v=>v[2]==='out').reduce((a,[x])=>a+x.r.amt,0))}${oo&&vis.length<pending.length?` · ${pending.length-vis.length} entrate nascoste`:''}`;
+  $('#iprevT').innerHTML=`<table class="stack"><thead><tr><th><span hidden>Includi</span></th><th>Data</th><th>Descrizione</th><th>Categoria</th><th>Tipo</th><th class="num">Importo</th></tr></thead><tbody>${vis.slice(0,600).map(([x,i,t])=>`<tr${x.on?'':' class="off"'}><td><input type="checkbox" data-pi="${i}"${x.on?' checked':''} aria-label="Importa ${esc(x.r.desc||'')}"></td><td style="white-space:nowrap">${x.r.d?x.r.d+' ':''}${MESI[x.r.m].slice(0,3).toLowerCase()} ${x.y}</td><td>${esc(x.r.desc||'')}${ex.has(dupKey(x.y,x.r))?'<span class="tag">già nell\'app</span>':''}</td><td><input data-pc="${i}" list="dl-cat" value="${esc(x.r.cat&&x.r.cat!=='Senza categoria'?x.r.cat:'')}" placeholder="Senza categoria" aria-label="Categoria di ${esc(x.r.desc||'')}" style="min-width:9em;min-height:36px;padding:4px 10px;font-size:14px"></td><td>${t==='in'?'Entrata':'Uscita'}</td><td class="num">${eur(x.r.amt)}</td></tr>`).join('')}</tbody></table>${vis.length>600?`<p class="small mut">Mostro i primi 600 di ${vis.length}.</p>`:''}`};
+ rows();el.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.pc!=null){const v=norm(t.value),x=pending[+t.dataset.pc];x.r.cat=v||'Senza categoria';const k=CATS().find(c=>low(c.name)===low(v));if(k&&k.macro)x.r.macro=k.macro;return}if(t.dataset.pi!=null){pending[+t.dataset.pi].on=t.checked;t.closest('tr').classList.toggle('off',!t.checked);rows()}else if(t.name==='ipos'||t.name==='ionly')rows()});
  $('#noimp').onclick=()=>{pending=null;el.innerHTML=''};
  $('#doimp').onclick=()=>{const rep=document.querySelector('[name=imode]:checked').value==='rep';snap();const keys=new Set();
   if(rep)for(const y of by.keys()){S.years[y]=[];keys.add(y)}
@@ -716,6 +724,7 @@ async function loadCSV(file){
   for(const x of pending){
    if(!x.typed)x.r.type=(x.neg?!posIn:posIn)?'in':'out';
    if(onlyOut&&x.r.type==='in'){skIn++;continue}
+   if(x.on===false){skipped++;continue}
    const old=ex2.get(dupKey(x.y,x.r));
    if(old){let ch=false;if(old.r.type!==x.r.type){old.r.type=x.r.type;ch=true}if(x.r.tax&&+old.r.tax!==x.r.tax){old.r.tax=x.r.tax;ch=true}if(ch){fixed++;keys.add(old.y)}else skipped++;continue}
    x.r.imp=imp;(S.years[x.y]||=[]).push(x.r);keys.add(x.y);added++;if(x.r.type==='in')nIn++;
