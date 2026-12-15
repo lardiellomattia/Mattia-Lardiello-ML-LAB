@@ -38,6 +38,13 @@ nav a:hover{opacity:1}
 nav a.on{background:var(--acc);color:var(--ink);opacity:1}
 .nbadge{display:inline-block;min-width:20px;padding:1px 6px;margin-left:6px;border-radius:999px;background:#e5484d;color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:18px}
 tr.nw td{background:var(--accS)}
+:root{--gs1:#257de0;--gs2:#f47230;--gs3:#00b894;--ggrid:#ececec;--gax:#bdbdbd;--gsurf:#fff}
+.gwrap{position:relative;margin-top:10px}.gwrap svg{width:100%;height:auto;display:block;touch-action:pan-y}
+.gtk{font-size:12px;fill:var(--mut)}.gtk.gfut{opacity:.45}.glab{font-size:13px;font-weight:600;fill:var(--ink)}
+.gtog{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.gtog label.gchip{display:inline-flex;flex-direction:row;align-items:center;gap:8px;width:auto;min-height:0;margin:0;padding:7px 14px;color:var(--ink);background:var(--card,#fff);position:relative;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600;font-size:14px;opacity:.55;user-select:none}
+.gtog label.gchip.on{opacity:1;border-color:var(--ink)}.gchip input{position:absolute;opacity:0;pointer-events:none}.gchip i{width:12px;height:12px;border-radius:50%;display:inline-block}.gchip b{font-weight:500;color:var(--mut);font-size:13px}
+.gchip:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.gtip{position:absolute;min-width:170px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.18)}.gtip div{display:flex;align-items:center;gap:8px;margin-top:4px}.gtip i{width:10px;height:10px;border-radius:50%;display:inline-block}.gtip span{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
 .tag.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
 .tag.clamp.open{display:block;-webkit-line-clamp:unset}
 select[data-lst]{min-width:11em}
@@ -1248,6 +1255,43 @@ const dShort=x=>x?`${x.d?x.d+' ':''}${MESI[x.m].slice(0,3).toLowerCase()} ${x.y}
 const costCats=B=>Array.isArray(B.costCats)&&B.costCats.length?B.costCats:[B.costCat||'ML LAB'];
 const allCost=B=>B.costMode!=='cats';
 const isCostCat=(B,c)=>costCats(B).some(x=>low(x)===low(c));
+/* grafico andamento */
+const GSER=[['g','Fatturato','var(--gs1)'],['cost','Costi','var(--gs2)'],['res','Ti resta','var(--gs3)']];
+const gK=v=>{const a=Math.abs(v),s=v<0?'−':'';return a>=1000?s+(a/1000).toLocaleString('it-IT',{maximumFractionDigits:1})+'k':s+Math.round(a)};
+function gSmooth(P){const n=P.length;if(!n)return '';if(n===1)return `M${P[0][0]},${P[0][1]}`;const d=[],m=[];for(let i=0;i<n-1;i++)d[i]=(P[i+1][1]-P[i][1])/(P[i+1][0]-P[i][0]);m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2;
+ for(let i=0;i<n-1;i++){if(d[i]===0){m[i]=m[i+1]=0;continue}const a=m[i]/d[i],b=m[i+1]/d[i],s=a*a+b*b;if(s>9){const t=3/Math.sqrt(s);m[i]=t*a*d[i];m[i+1]=t*b*d[i]}}
+ let p=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;for(let i=0;i<n-1;i++){const h=(P[i+1][0]-P[i][0])/3;p+=`C${(P[i][0]+h).toFixed(1)},${(P[i][1]+m[i]*h).toFixed(1)} ${(P[i+1][0]-h).toFixed(1)},${(P[i+1][1]-m[i+1]*h).toFixed(1)} ${P[i+1][0].toFixed(1)},${P[i+1][1].toFixed(1)}`}return p}
+function gYears(){const s=new Set(yearsWithData());for(const y in S.inv)if(S.inv[y]?.length)s.add(+y);return [...s].sort((a,b)=>b-a)}
+function bizChartCard(Y0,normal){
+ const ys=gYears(),gy=ys.includes(+ui.gy)?+ui.gy:+Y0,on=ui.gs||{g:1,cost:1,res:1};
+ const mo=bizMonths(gy,normal),last=gy===CY?CM:gy>CY?-1:11;
+ const vis=GSER.filter(([k])=>on[k]);
+ const W=760,H=300,L=52,R=96,T=18,Bm=34,pw=W-L-R,ph=H-T-Bm,xs=k=>L+pw*k/11;
+ let lo=0,hi=0;for(const [k] of vis)for(let i=0;i<=last;i++){lo=Math.min(lo,mo[i][k]);hi=Math.max(hi,mo[i][k])}if(hi===lo)hi=lo+1000;
+ const raw=(hi-lo)/6,mag=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,2.5,5,10].map(x=>x*mag).find(x=>x>=raw);
+ const y0=Math.floor(lo/step)*step,y1=Math.ceil(hi/step)*step,ys_=v=>T+ph*(1-(v-y0)/(y1-y0));
+ const ticks=[];for(let v=y0;v<=y1+1e-6;v+=step)ticks.push(v);
+ const grid=ticks.map(v=>`<line x1="${L}" x2="${L+pw}" y1="${ys_(v).toFixed(1)}" y2="${ys_(v).toFixed(1)}" stroke="${v===0?'var(--gax)':'var(--ggrid)'}" stroke-width="1"/><text x="${L-8}" y="${(ys_(v)+4).toFixed(1)}" text-anchor="end" class="gtk">${gK(v)}</text>`).join('');
+ const xl=MESI.map((m,k)=>`<text x="${xs(k).toFixed(1)}" y="${H-10}" text-anchor="middle" class="gtk${k>last?' gfut':''}">${m.slice(0,3).toLowerCase()}</text>`).join('');
+ const ends=[];
+ const lines=last<0?'':vis.map(([k,n,c])=>{const P=mo.slice(0,last+1).map((x,i)=>[xs(i),ys_(x[k])]);ends.push({n,c,v:mo[last][k],y:P[P.length-1][1]});
+  return `<path d="${gSmooth(P)}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${P.map(([x,y])=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${c}" stroke="var(--gsurf)" stroke-width="2"/>`).join('')}`}).join('');
+ ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<16)ends[i].y=ends[i-1].y+16;
+ const lab=ends.map(e=>`<text x="${(xs(last)+10).toFixed(1)}" y="${(e.y+4).toFixed(1)}" class="glab"><tspan fill="${e.c}">●</tspan> ${e.n}</text>`).join('');
+ const tot=k=>mo.slice(0,last+1).reduce((a,x)=>a+x[k],0);
+ return `<section class="card"><h2>Grafico ${gy}</h2><div class="scroll" style="max-width:100%;margin-top:10px"><div class="seg" role="group" aria-label="Anno del grafico">${ys.map(y=>`<label><input type="radio" name="gyr" value="${y}"${y===gy?' checked':''}><span>${y}</span></label>`).join('')}</div></div>
+ <div class="gtog" role="group" aria-label="Linee da mostrare">${GSER.map(([k,n,c])=>`<label class="gchip${on[k]?' on':''}"><input type="checkbox" data-gs="${k}"${on[k]?' checked':''}><i style="background:${c}"></i>${n}<b>${eur0(tot(k))}</b></label>`).join('')}</div>
+ ${vis.length&&last>=0?`<div class="gwrap" id="gwrap" data-last="${last}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento mensile ${gy}: ${vis.map(v=>v[1]).join(', ')}" id="gsvg">${grid}${xl}${lines}${lab}<line id="gx" x1="0" x2="0" y1="${T}" y2="${T+ph}" stroke="var(--gax)" stroke-width="1" visibility="hidden"/><rect x="${L-pw/22}" y="${T}" width="${pw+pw/11}" height="${ph}" fill="transparent" id="ghit"/></svg><div class="gtip" id="gtip" hidden></div></div>`:`<p class="mut" style="margin:14px 0">${last<0?'Nessun dato per questo anno.':'Scegli almeno una linea da vedere.'}</p>`}
+ <p class="small mut" style="margin:6px 0 0">Fatturato = fatture del mese (lordo). Costi = ${allCost(B_())?'le uscite del conto':'le spese dello studio'} del mese${normal?', senza le straordinarie':''}. Ti resta = fatturato meno il ${String(TX().rate).replace('.',',')}% di tasse meno i costi. Tocca le voci per mostrarle o nasconderle; passa sul grafico per i numeri del mese.</p>
+ <details style="margin-top:8px"><summary class="small mut" style="cursor:pointer">Vedi i numeri</summary><div class="scroll"><table class="stack"><thead><tr><th>Mese</th>${GSER.map(([k,n])=>`<th class="num">${n}</th>`).join('')}</tr></thead><tbody>${mo.slice(0,Math.max(0,last+1)).map((x,i)=>`<tr><td>${MESI[i]}</td>${GSER.map(([k])=>`<td class="num">${eur0(x[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></section>`;
+}
+const B_=()=>BIZ();
+function gHover(e){const w=$('#gwrap'),svg=$('#gsvg'),tip=$('#gtip');if(!w||!svg)return;const r=svg.getBoundingClientRect(),W=760,L=52,R=96,pw=W-L-R,last=+w.dataset.last;
+ const vx=(e.clientX-r.left)*W/r.width,k=Math.max(0,Math.min(last,Math.round((vx-L)/pw*11)));const gy=+document.querySelector('[name=gyr]:checked')?.value;const mo=bizMonths(gy,ui.bxo!=='all'),on=ui.gs||{g:1,cost:1,res:1};
+ const x=L+pw*k/11,gx=$('#gx');gx.setAttribute('x1',x);gx.setAttribute('x2',x);gx.setAttribute('visibility','visible');
+ tip.innerHTML=`<b>${MESI[k]} ${gy}</b>${GSER.filter(([s])=>on[s]).map(([s,n,c])=>`<div><i style="background:${c}"></i>${n}<span>${eur0(mo[k][s])}</span></div>`).join('')}`;tip.hidden=false;
+ const px=x*r.width/W,tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.width-tw,px+(px>r.width/2?-tw-12:12)))+'px';tip.style.top='8px'}
+function gLeave(){const t=$('#gtip'),gx=$('#gx');if(t)t.hidden=true;if(gx)gx.setAttribute('visibility','hidden')}
 function bizMonths(Y,normal){
  const B=BIZ(),fix=B.fixed.reduce((a,f)=>a+(+f.amt||0),0),rate=TX().rate/100;
  const inv=invOf(Y),rs=rowsOf(Y);
@@ -1460,7 +1504,7 @@ function vBusiness(){
   return `<tr${ui.pedit===p.id?' class="edit"':''}><td><b>${esc(p.name)}</b>${p.note?`<span class="tag">${esc(p.note)}</span>`:''}</td><td class="num">${eur0(p.price)}${p.nr?`<span class="tag">${p.nr} rate da ${eur0(p.rata)}</span>`:''}${op?`<span class="tag">già clienti: ${eur0(op.price)}${op.nr?' ('+op.nr+' × '+eur0(op.rata)+')':''}</span>`:''}</td><td>${p.serv?esc(p.serv):'<span class="mut">—</span>'}</td><td class="num">${inv.length?`${inv.length}<span class="tag">${at} a listino · media ${eur0(avg)}</span>`:'<span class="mut">—</span>'}</td><td class="act"><button type="button" data-ped="${esc(p.id)}">Modifica</button><button type="button" data-pdel="${esc(p.id)}">Elimina</button></td></tr>`}).join('');
  const pe=ui.pedit&&B.prices.find(p=>p.id===ui.pedit);
  const P=planParts(B.plan);let bt=ui.bt||'andamento';if(/^p\d+$/.test(bt)&&!P.secs[+bt.slice(1)])bt='andamento';
- return `${bizNav(bt,P.secs)}${/^p\d+$/.test(bt)?vPlanSec(B,P,+bt.slice(1)):''}${bt==='andamento'?`<section class="card"><div class="ch"><h2>Andamento ${Y}</h2></div>
+ return `${bizNav(bt,P.secs)}${/^p\d+$/.test(bt)?vPlanSec(B,P,+bt.slice(1)):''}${bt==='andamento'?`${bizChartCard(Y,bnorm)}<section class="card"><div class="ch"><h2>Andamento ${Y}</h2></div>
  <div class="seg" role="group" aria-label="Spese straordinarie" style="margin:10px 0 0"><label><input type="radio" name="bxo" value="norm"${bnorm?' checked':''}><span>Gestione normale</span></label><label><input type="radio" name="bxo" value="all"${bnorm?'':' checked'}><span>Tutto, con le straordinarie</span></label></div>
  <p class="mut" style="margin:6px 0 0">${bnorm?`<b>Senza le spese straordinarie</b>${cxY?` (${nxY} nel ${Y}, ${eur0(cxY)} in tutto)`:''}. `:''}Ogni mese: quanto hai fatturato, meno il ${String(rate).replace('.',',')}% di tasse, meno ${allCost(B)?'tutte le spese del conto':'le spese dello studio'} che hai davvero sostenuto quel mese${allCost(B)?' (le tasse pagate con F24 non contano: sono già nel 25%)':''}.</p>
  <div class="kpis"><div class="kpi acc"><span>Fatturato medio al mese</span><b>${eur0(avgG)}</b><small>netto ${eur0(avgN)} dopo il ${String(rate).replace('.',',')}%</small></div>
@@ -1510,6 +1554,7 @@ function vBusiness(){
  <div class="grid" style="margin-top:18px;grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Nuova parte del piano<input id="pnew" placeholder="es. Obiettivi 2027, Marketing"></label><button type="button" id="pnewadd">Aggiungi</button></div></section>`:''}`;
 }
 function setupBusiness(){
+ {const s=$('#gsvg');if(s){s.addEventListener('pointermove',gHover);s.addEventListener('pointerleave',gLeave);s.addEventListener('pointerdown',gHover)}}
  const B=BIZ(),f=$('#pf');
  $('#bask').onclick=()=>{ui.askPre=ui.bt==='listino'?'Analizza il mio listino prezzi rispetto al business plan e ai numeri delle fatture: quali servizi rendono di più, quali sono venduti fuori listino e cosa potrei cambiare?':'Sto rispettando il mio business plan? Confronta obiettivi, prezzi e processi con i numeri reali.'};
  const P=planParts(B.plan),ci=/^p\d+$/.test(ui.bt||'')?+ui.bt.slice(1):-1;
@@ -1549,6 +1594,8 @@ function setupBusiness(){
   if(el.dataset.cst!=null){const k=el.dataset.cst;B.cli||={};snap();if(!el.value)delete B.cli[k];else B.cli[k]={st:el.value,why:B.cli[k]?.why||'',dt:tdISO()};commit(['settings']);toast(el.value==='ex'?'Segnato come ex cliente: scrivi il motivo':el.value==='pausa'?'Segnato in pausa':el.value==='att'?'Segnato come attivo':'Stato automatico',doUndo);return}
   if(el.dataset.cwhy!=null){const x=(B.cli||{})[el.dataset.cwhy];if(x){snap();x.why=norm(el.value);commit(['settings'],false);toast('Motivo salvato')}return}
   if(el.name==='cey'){ui.cey=el.value;render();return}
+  if(el.name==='gyr'){ui.gy=+el.value;render();return}
+  if(el.dataset.gs){ui.gs={...(ui.gs||{g:1,cost:1,res:1}),[el.dataset.gs]:el.checked?1:0};render();return}
   if(el.name==='bxo'){ui.bxo=el.value;render();return}
   if(el.name==='cmode'){snap();B.costMode=el.value;commit(['settings']);toast(el.value==='all'?'Andamento: contano tutte le spese':'Andamento: solo le categorie dello studio',doUndo);return}
   if(el.dataset.ccat!=null){const c=el.dataset.ccat;let a=costCats(B).filter(x=>low(x)!==low(c));if(el.checked)a.push(c);if(!a.length){el.checked=true;toast('Serve almeno una categoria');return}snap();B.costCats=a;B.costCat=a[0];commit(['settings']);toast(el.checked?`«${c}» conta come spesa dello studio`:`«${c}» non conta più`,doUndo)}
