@@ -50,6 +50,7 @@ tr.nw td{background:var(--accS)}
 select[data-lst]{min-width:11em}
 .linkb{background:none;border:0;padding:0;min-height:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 .chips{display:flex;gap:6px;padding:4px 0}
+.ysel{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:8px;margin:0;flex:none;font-size:14px;font-weight:600}.ysel select{width:auto;min-width:150px;min-height:40px;font-weight:700}
 .chips button{min-height:38px;font-size:14px}
 .chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .bhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.bttl{font-size:26px;letter-spacing:-.02em}
@@ -223,7 +224,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
   <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>ML LAB — Business</h1><small>Richieste, fatture, conti e tasse</small></div><a href="https://claude.ai/artifact/GDyvFgvBUXL5ujQV1ayW1M" target="mllab-coaching" title="Apri il gestionale del coaching" style="text-decoration:none"><button type="button" class="sm" tabindex="-1">Gestionale coaching ↗</button></a><button type="button" id="hbak" class="sm" title="Salva un backup su Google Drive">☁︎ Backup</button><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,.xlsx,.xls,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
   <div class="navrow">
    <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#richieste">Richieste</a><a href="#fatture">Fatture</a><a href="#movimenti">Movimenti</a><a href="#panoramica">Panoramica</a><a href="#business">Business</a><a href="#tasse">Fondo tasse</a><a href="#assistente">Assistente</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
-   <div id="years" class="scroll chips" aria-label="Anno"></div>
+   <label class="ysel"><span>Anno</span><select id="years" aria-label="Anno"></select></label>
   </div>
   <div id="hero"></div>
 </header>
@@ -1758,7 +1759,7 @@ function updateLists(){
 function render(){
  ui.year=defYear();
  const ys=yearsWithData();if(!ys.includes(CY))ys.push(CY);
- $('#years').innerHTML=ys.sort((a,b)=>b-a).map(y=>`<button type="button" data-y="${y}" class="${ui.year===y?'on':''}" aria-pressed="${ui.year===y}">${y}</button>`).join('')+(ys.length>1?`<button type="button" data-y="all" class="${ui.year==='all'?'on':''}" aria-pressed="${ui.year==='all'}">Tutti gli anni</button>`:'');
+ $('#years').innerHTML=ys.sort((a,b)=>b-a).map(y=>`<option value="${y}"${ui.year===y?' selected':''}>${y}</option>`).join('')+(ys.length>1?`<option value="all"${ui.year==='all'?' selected':''}>Tutti gli anni</option>`:'');
  $('#afab').hidden=tab==='assistente';
  for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+tab);
  leadBadge();
@@ -1776,6 +1777,7 @@ function goClick(e){
  if(b.dataset.goCat!=null){const c=b.dataset.goCat;if(c.startsWith('Altre '))return;if(tab==='movimenti'){ui.f={...ui.f,cat:c};saveUi();render();return}ui.f={m:'',cat:c,macro:'',type:'',q:''};saveUi();location.hash='#movimenti';return}
  if(b.dataset.reg){const [y,m]=b.dataset.reg.split('-').map(Number);registerRec(y,m)}
 }
+$('#years').addEventListener('change',e=>{const v=e.target.value;ui.year=v==='all'?'all':+v;ui.fm='';ui.fedit=null;ui.limit=300;saveUi();render()});
 document.querySelector('header').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.y){ui.year=b.dataset.y==='all'?'all':+b.dataset.y;ui.fm='';ui.fedit=null;ui.limit=300;saveUi();render();return}
