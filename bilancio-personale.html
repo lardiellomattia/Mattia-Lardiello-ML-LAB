@@ -216,6 +216,9 @@ button,input,select,textarea{font:inherit}
 .aprop.done{border-color:var(--pos)}.aprop.no,.aprop.expired{border-color:var(--line);opacity:.7}
 .asug{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .aform{display:flex;gap:8px;align-items:flex-end}
+.aclip{min-width:48px;min-height:48px;padding:0;font-size:20px;border-radius:16px}
+.athumbs{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px}.athumb{position:relative;display:inline-block}.athumb img{width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block}.athumb button{position:absolute;top:-8px;right:-8px;min-width:26px;min-height:26px;width:26px;height:26px;padding:0;border-radius:50%;background:var(--ink);color:#fff;border:2px solid #fff;font-size:14px;line-height:1}
+.aimgtag{display:block;font-size:12px;opacity:.8;margin-bottom:4px}.achat.adrag{outline:3px dashed var(--acc);outline-offset:4px}
 .aform textarea{flex:1;min-height:48px;max-height:180px;resize:vertical;padding:12px 14px;border-radius:16px;border:1px solid var(--line);font-size:16px;color:var(--ink)}
 .aform textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 #afab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:7;width:60px;height:60px;border-radius:50%;background:var(--ink);color:var(--acc);display:grid;place-items:center;box-shadow:0 10px 28px #0004;transition:transform .15s}
@@ -900,12 +903,12 @@ function showReview(list,note){
 function thumbs(){return thumbUrls.length?`<div class="thumbs">${thumbUrls.map(u=>`<img src="${esc(u)}" alt="">`).join('')}</div>`:''}
 /* trascinamento ovunque e incolla */
 let dragN=0;const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
-function hideOv(){dragN=0;$('#dropov').hidden=true}
-document.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragN++;$('#dropov').hidden=false});
+function hideOv(){dragN=0;$('#dropov').hidden=true;$('.achat')?.classList.remove('adrag')}
+document.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragN++;if(tab==='assistente')$('.achat')?.classList.add('adrag');else $('#dropov').hidden=false});
 document.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
-document.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragN=Math.max(0,dragN-1);if(!dragN)$('#dropov').hidden=true});
-document.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();hideOv();handleFiles([...e.dataTransfer.files])});
-document.addEventListener('paste',e=>{const fs=[...((e.clipboardData&&e.clipboardData.files)||[])].filter(f=>isImg(f)||isPdf(f)||isCsv(f)||isXlsx(f));if(!fs.length)return;e.preventDefault();handleFiles(fs)});
+document.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragN=Math.max(0,dragN-1);if(!dragN)hideOv()});
+document.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();hideOv();if(tab==='assistente'){addAImgs(e.dataTransfer.files);return}handleFiles([...e.dataTransfer.files])});
+document.addEventListener('paste',e=>{const fs=[...((e.clipboardData&&e.clipboardData.files)||[])].filter(f=>isImg(f)||isPdf(f)||isCsv(f)||isXlsx(f));if(!fs.length)return;e.preventDefault();if(tab==='assistente'){addAImgs(fs);return}handleFiles(fs)});
 $('#upl').onclick=()=>$('#uplf').click();
 const hbTitle=()=>{const D=drvSt();$('#hbak').title=D.at?'Salva un backup su Google Drive · ultimo: '+dtTxt(D.at):'Salva un backup su Google Drive'};hbTitle();
 $('#hbak').onclick=async()=>{const b=$('#hbak');if(b.disabled)return;b.disabled=true;b.textContent='Salvataggio…';
@@ -1377,18 +1380,17 @@ function vHome(){
  if(fondo.acc>0)k.push(['','Fondo tasse',eur0(fondo.now),'da tenere da parte']);
  const tips=[];
  if(hasP&&b.g>0){const p=Math.round((a.g-b.g)/b.g*100);if(p<=-10)tips.push(`Il fatturato è <b>${p}%</b> rispetto allo stesso periodo del ${P}: guarda in Confronto anni quali mesi sono andati peggio.`);else if(p>=10)tips.push(`Il fatturato è <b>+${p}%</b> sul ${P}: bene, controlla che anche «Ti resta» cresca.`)}
- if(hasP){const ca=costByCat(Y,m1,normal),cb=costByCat(P,m1,normal);const t=[...ca].map(([c,v])=>[c,v-(cb.get(c)||0)]).sort((p,q)=>q[1]-p[1])[0];if(t&&t[1]>=300)tips.push(`La spesa per <b>${esc(t[0])}</b> è salita di ${eur0(t[1])} rispetto al ${P}.`)}
- const negM=a.mo.slice(0,m1+1).filter(x=>x.res<0).length;if(negM)tips.push(`In <b>${negM} ${negM===1?'mese':'mesi'}</b> del ${Y} hai speso più di quanto ti è rimasto dal fatturato.`);
- if(B.target&&a.perCli&&m1>=11&&a.perCli<B.target)tips.push(`Ogni cliente ti porta in media ${eur0(a.perCli)} all'anno, sotto l'obiettivo di ${eur0(B.target)}: valuta pacchetti più lunghi o rinnovi.`);
+ if(hasP&&b.ck.size>=5){const ret=[...b.ck].filter(k=>a.ck.has(k)).length,pr=Math.round(ret/b.ck.size*100);if(pr<50)tips.push(`Dei ${b.ck.size} clienti che hanno pagato nel ${P}, <b>${ret}</b> hanno pagato anche nel ${Y} (${pr}%): i rinnovi sono la leva più grande.`)}
+ if(hasP&&b.nuovi>0&&a.nuovi<b.nuovi*0.8&&b.nuovi<b.cli)tips.push(`Clienti nuovi: <b>${a.nuovi}</b> contro ${b.nuovi} nello stesso periodo del ${P}.`);
  if(hasP&&a.conv!=null&&b.conv!=null&&a.conv<b.conv-5)tips.push(`Le richieste si trasformano meno in clienti: ${Math.round(a.conv)}% contro ${Math.round(b.conv)}% del ${P}. Guarda in Richieste perché si perdono.`);
  if(recall.length>=3)tips.push(`${recall.length} clienti non comprano da qualche mese: un messaggio a loro è il modo più veloce per aumentare il fatturato.`);
  if(old&&old.lav>=2)tips.push(`C'è una richiesta che aspetta da ${old.lav} giorni lavorativi: rispondere entro 1–2 giorni aumenta le possibilità di chiudere.`);
  return `<section class="card"><div class="ch"><h2>Da fare</h2><span class="small mut">${new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</span></div>
  ${todo.length?`<div class="todo">${todo.map(([h,t,u,bt])=>`<a href="#${h}"${bt?` data-hbt="${bt}"`:''} class="trow${u?' urg':''}"><span>${t}</span><span aria-hidden="true">→</span></a>`).join('')}</div>`:'<p class="mut" style="margin:6px 0 0">Niente in sospeso: richieste gestite e nessun richiamo scaduto.</p>'}</section>
  <section class="card"><div class="ch"><h2>Come sta andando il ${Y}</h2><span class="small mut">${hasP?`confronto con lo stesso periodo del ${P} (${per})`:'nessun anno precedente da confrontare'}</span></div>
- <div class="kpis" style="margin-top:12px">${k.map(x=>`<div class="kpi ${x[0]}"><span>${x[1]}</span><b>${x[2]}</b><small>${x[3]}</small></div>`).join('')}</div></section>
+ ${allCost(B)?`<p class="small mut" style="margin:8px 0 0">Costi e «Ti resta» contano tutte le uscite del conto unico, comprese le spese personali. Per contare solo lo studio: Business → Costi e obiettivi → «Solo categorie dello studio».</p>`:''}<div class="kpis" style="margin-top:12px">${k.map(x=>`<div class="kpi ${x[0]}"><span>${x[1]}</span><b>${x[2]}</b><small>${x[3]}</small></div>`).join('')}</div></section>
  ${hasP?`<section class="card"><div class="ch"><h2>Fatturato mese per mese</h2><button type="button" class="sm" data-hbt="confronto">Confronto completo →</button></div><div class="gtog" aria-hidden="true" style="margin-top:6px"><span class="ckey"><i style="background:var(--gs1)"></i>${Y}</span><span class="ckey"><i class="dash"></i>${P} (tratteggiato)</span></div>${cmpChart(Y,P,'g',lY,lastOf(P))}</section>`:''}
- <section class="card"><h2>Cosa migliorare</h2>${tips.length?`<ul class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p class="mut">Nessun segnale da evidenziare: i numeri sono in linea con l\'anno prima.</p>'}
+ <section class="card"><h2>Cosa migliorare</h2><p class="small mut" style="margin:0 0 6px">Solo segnali calcolati su fatture, clienti e richieste. ${allCost(B)?'Le spese non sono nei consigli: con il conto unico comprendono anche quelle personali (casa, mutuo, notaio…). ':''}Per un'analisi completa chiedi all'assistente, anche allegando screenshot.</p>${tips.length?`<ul class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p class="mut">Nessun segnale da evidenziare: i numeri sono in linea con l\'anno prima.</p>'}
  <div class="row"><a href="#assistente"><button type="button" class="sm pri" id="hask">Chiedi all'assistente come migliorare</button></a></div></section>`;
 }
 function setupHome(){wireCmp();
@@ -1717,7 +1719,7 @@ function setupBusiness(){
 }
 
 /* assistente */
-let chat=[],chatBusy=false,chatCtl=null,props=new Map();
+let chat=[],chatBusy=false,chatCtl=null,props=new Map(),aImgs=[];
 try{const c=JSON.parse(localStorage.getItem('mlfin.chat'));if(Array.isArray(c))chat=c.filter(m=>m&&m.role&&typeof m.content==='string').slice(-30)}catch(e){}
 const saveChat=()=>{try{localStorage.setItem('mlfin.chat',JSON.stringify(chat.slice(-30).map(m=>({role:m.role,content:m.content,props:(m.props||[]).map(p=>({id:p.id,label:p.label,state:p.state==='pending'?'expired':p.state}))}))))}catch(e){}};
 const SUGG=['Da quale canale arrivano i clienti migliori?','Chi devo richiamare questa settimana?','Sto rispettando il business plan?','Simula un aumento dei prezzi delle 10 PT','Fammi un\'analisi del 2026','Dove posso risparmiare?','Il 25% per le tasse è stato giusto?','Confronta 2025 e 2026','Quali clienti mi hanno portato di più?','Quali spese ricorrenti ho?'];
@@ -1813,34 +1815,41 @@ function vAssistente(){
  <p class="small mut" style="margin:6px 0 0">Fai domande sui tuoi conti o chiedi di sistemare qualcosa. Usa Claude con i dati di questa app; le modifiche le propone e si applicano solo quando premi «Conferma».</p>
  <div id="alog" class="alog" aria-live="polite"></div>
  <div id="asug" class="asug"></div>
- <form id="af" class="aform" autocomplete="off"><textarea id="ain" rows="2" placeholder="Es. quanto ho speso per lo studio quest'anno?" aria-label="Messaggio"></textarea><button class="pri" id="asend">Invia</button><button type="button" id="astop" hidden>Ferma</button></form></section>`;
+ <div id="athumbs" class="athumbs" hidden></div>
+ <form id="af" class="aform" autocomplete="off"><button type="button" id="aimg" class="aclip" title="Allega immagini o screenshot" aria-label="Allega immagini o screenshot">📎</button><input type="file" id="aimgf" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden><textarea id="ain" rows="2" placeholder="Es. quanto ho speso per lo studio quest'anno? Puoi anche allegare o incollare uno screenshot" aria-label="Messaggio"></textarea><button class="pri" id="asend">Invia</button><button type="button" id="astop" hidden>Ferma</button></form></section>`;
 }
 function renderChat(){
  const el=$('#alog');if(!el)return;
  if(!chat.length)el.innerHTML='<div class="amsg a"><p>Ciao! Posso analizzare entrate, uscite, fatture e fondo tasse, trovare doppioni o spese da tagliare, e aggiungere o correggere movimenti per te. Cosa vuoi sapere?</p></div>';
- else el.innerHTML=chat.map((m,i)=>m.role==='user'?`<div class="amsg u">${esc(m.content).replace(/\n/g,'<br>')}</div>`:`<div class="amsg a">${m.content?mdLite(m.content):(chatBusy&&i===chat.length-1?`<p class="mut"><span class="spin"></span>${esc(m.status||'Sto guardando i tuoi dati…')}</p>`:'')}${(m.props||[]).map(p=>`<div class="aprop ${p.state}"><span>${esc(p.label)}</span>${p.state==='pending'?`<span class="row" style="margin:0"><button type="button" class="sm pri" data-pok="${esc(p.id)}">Conferma</button><button type="button" class="sm" data-pno="${esc(p.id)}">Annulla</button></span>`:`<b class="small">${p.state==='done'?'Fatto':p.state==='no'?'Annullata':'Non più valida'}</b>`}</div>`).join('')}</div>`).join('');
+ else el.innerHTML=chat.map((m,i)=>m.role==='user'?`<div class="amsg u">${m.nimg?`<span class="aimgtag">📎 ${m.nimg} ${m.nimg===1?'immagine':'immagini'}</span>`:''}${esc(m.content).replace(/\n/g,'<br>')}</div>`:`<div class="amsg a">${m.content?mdLite(m.content):(chatBusy&&i===chat.length-1?`<p class="mut"><span class="spin"></span>${esc(m.status||'Sto guardando i tuoi dati…')}</p>`:'')}${(m.props||[]).map(p=>`<div class="aprop ${p.state}"><span>${esc(p.label)}</span>${p.state==='pending'?`<span class="row" style="margin:0"><button type="button" class="sm pri" data-pok="${esc(p.id)}">Conferma</button><button type="button" class="sm" data-pno="${esc(p.id)}">Annulla</button></span>`:`<b class="small">${p.state==='done'?'Fatto':p.state==='no'?'Annullata':'Non più valida'}</b>`}</div>`).join('')}</div>`).join('');
  el.scrollTop=el.scrollHeight;
  const sg=$('#asug');if(sg)sg.innerHTML=chat.length?'':SUGG.map(s=>`<button type="button" class="sm" data-sug="${esc(s)}">${esc(s)}</button>`).join('');
  const st=$('#astop'),sd=$('#asend');if(st){st.hidden=!chatBusy;sd.disabled=chatBusy}
 }
 async function askAssistant(text){
- text=norm(text);if(!text||chatBusy)return;
+ text=norm(text);const imgs=aImgs.slice();if((!text&&!imgs.length)||chatBusy)return;if(!text)text=imgs.length===1?'Analizza questa immagine.':'Analizza queste immagini.';
  let sample=null;try{sample=window.claude&&await window.claude.use('sample')}catch(e){}
  if(!sample){chat.push({role:'user',content:text},{role:'assistant',content:"L'assistente funziona solo aprendo l'app su claude.ai (o dall'app desktop di Claude)."});renderChat();return}
- chat.push({role:'user',content:text});const ans={role:'assistant',content:'',props:[]};chat.push(ans);chatBusy=true;renderChat();
- const hist=chat.slice(0,-1).filter(m=>m.content).slice(-12).map(m=>({role:m.role,content:m.content}));
+ if(imgs.length){const lim=await sample.limits().catch(()=>null);if(!lim||!lim.images){toast('In questa finestra non si possono inviare immagini: apri l\'app su claude.ai');return}}
+ aImgs=[];renderThumbs();
+ chat.push(imgs.length?{role:'user',content:text,nimg:imgs.length}:{role:'user',content:text});const ans={role:'assistant',content:'',props:[]};chat.push(ans);chatBusy=true;renderChat();
+ const hist=chat.slice(0,-1).filter(m=>m.content).slice(-12).map(m=>({role:m.role,content:m.nimg?`[aveva allegato ${m.nimg} immagini] ${m.content}`:m.content}));
  while(hist.length&&hist[0].role!=='user')hist.shift();
- hist[hist.length-1]={role:'user',content:`${AS_SYS}\n\nRiepilogo aggiornato dei dati (JSON):\n${JSON.stringify(ctxData())}\n\nMessaggio dell'utente:\n${text}`};
+ hist[hist.length-1]={role:'user',content:`${AS_SYS}\n\nRiepilogo aggiornato dei dati (JSON):\n${JSON.stringify(ctxData())}\n\n${imgs.length?`L'utente ha allegato ${imgs.length} ${imgs.length===1?'immagine (screenshot o foto), inclusa':'immagini (screenshot o foto), incluse'} in questo messaggio: guardala con attenzione, descrivi cosa vedi solo se serve e collegala ai suoi dati. Se contiene movimenti o fatture da registrare, proponili con gli strumenti.\n\n`:''}Messaggio dell'utente:\n${text}`};
  chatCtl=new AbortController();const ctl=chatCtl;
  const tools=AS_TOOLS.map(t=>({...t,execute:async inp=>{ans.status=t.name.startsWith('proponi')?'Preparo la modifica…':'Cerco nei tuoi dati…';if(!ans.content)renderChat();return t.execute(inp||{})}}));
- try{const res=await sample(hist,{tools,modelTier:'default',cache:false,signal:ctl.signal,onText:({text})=>{ans.content=text;renderChat()}});ans.content=res.text||ans.content||'(nessuna risposta)';if(res.truncated)ans.content+='\n\n*(risposta interrotta: chiedimi di continuare)*'}
- catch(e){if(e&&e.code==='cancelled'||ctl.signal.aborted){ans.content=(ans.content||'')+'\n\n*(fermato)*'}else{const msg={not_granted:'Non hai consentito a questa app di usare Claude.',rate_limited:'Troppe richieste in poco tempo: riprova tra qualche minuto.',sampling_disabled:'Claude non è disponibile per questo account.',session_expired:'Accedi di nuovo a Claude e riprova.'}[e&&e.code];ans.content=(e&&e.text?e.text+'\n\n':'')+(msg||'Qualcosa è andato storto: riprova tra poco.')}}
+ try{const res=await sample(hist,{tools,modelTier:'default',cache:false,signal:ctl.signal,...(imgs.length?{images:imgs}:{}),onText:({text})=>{ans.content=text;renderChat()}});ans.content=res.text||ans.content||'(nessuna risposta)';if(res.truncated)ans.content+='\n\n*(risposta interrotta: chiedimi di continuare)*'}
+ catch(e){if(e&&e.code==='cancelled'||ctl.signal.aborted){ans.content=(ans.content||'')+'\n\n*(fermato)*'}else{const msg={not_granted:'Non hai consentito a questa app di usare Claude.',rate_limited:'Troppe richieste in poco tempo: riprova tra qualche minuto.',sampling_disabled:'Claude non è disponibile per questo account.',session_expired:'Accedi di nuovo a Claude e riprova.',image_rejected:'Immagine non accettata: prova con uno screenshot PNG o JPEG più piccolo.',images_unavailable:'In questa finestra non si possono inviare immagini a Claude.'}[e&&e.code];ans.content=(e&&e.text?e.text+'\n\n':'')+(msg||'Qualcosa è andato storto: riprova tra poco.')}}
  chatBusy=false;chatCtl=null;saveChat();renderChat();
 }
+function renderThumbs(){const t=$('#athumbs');if(!t)return;for(const u of t._urls||[])URL.revokeObjectURL(u);t._urls=aImgs.map(b=>URL.createObjectURL(b));t.hidden=!aImgs.length;t.innerHTML=t._urls.map((u,i)=>`<span class="athumb"><img src="${u}" alt="Immagine allegata ${i+1}"><button type="button" data-arm="${i}" aria-label="Togli immagine ${i+1}">×</button></span>`).join('')+(aImgs.length?`<span class="small mut">${aImgs.length} ${aImgs.length===1?'immagine allegata':'immagini allegate'}: scrivi la domanda e premi Invia</span>`:'')}
+function addAImgs(files){const ok=[...files].filter(isImg);if(!ok.length){if(files.length)toast('Allega immagini PNG, JPEG o WebP (per i PDF fai uno screenshot)');return}const room=5-aImgs.length;if(room<=0){toast('Massimo 5 immagini per messaggio');return}aImgs.push(...ok.slice(0,room).filter(f=>f.size<=8e6));if(ok.some(f=>f.size>8e6))toast('Un\'immagine è troppo grande (max 8 MB)');else if(ok.length>room)toast('Massimo 5 immagini per messaggio');renderThumbs();$('#ain')?.focus()}
 function setupAssistente(){
- renderChat();
+ renderChat();renderThumbs();
+ {const fi=$('#aimgf');$('#aimg').onclick=()=>fi.click();fi.onchange=()=>{addAImgs(fi.files);fi.value=''};
+  $('#athumbs').addEventListener('click',e=>{const b=e.target.closest('[data-arm]');if(!b)return;aImgs.splice(+b.dataset.arm,1);renderThumbs()})}
  const f=$('#af'),inp=$('#ain');
- f.onsubmit=e=>{e.preventDefault();const t=inp.value;inp.value='';askAssistant(t)};
+ f.onsubmit=e=>{e.preventDefault();const t=inp.value;if(!norm(t)&&!aImgs.length)return;inp.value='';askAssistant(t)};
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});
  $('#astop').onclick=()=>chatCtl&&chatCtl.abort();
  $('#anew').onclick=()=>{if(chatBusy)chatCtl&&chatCtl.abort();chat=[];props.clear();saveChat();renderChat();inp.focus()};
