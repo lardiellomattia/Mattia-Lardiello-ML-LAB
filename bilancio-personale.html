@@ -1250,7 +1250,7 @@ const ldT=l=>fromT(l.dt);
 const ivT=v=>v.y*372+v.m*31+(v.d||1);
 function leadInv(l){const k=cliKey(l.name);if(!k)return [];const t=ldT(l)-7;return allInv().filter(v=>cliKey(v.client)===k&&ivT(v)>=t).sort((a,b)=>ivT(a)-ivT(b))}
 function leadWasClient(l){const k=cliKey(l.name);if(!k)return false;const t=ldT(l)-7;return allInv().some(v=>cliKey(v.client)===k&&ivT(v)<t)}
-function stOf(l){if(l.st==='persa')return 'persa';if(leadInv(l).length)return 'cliente';return LST.some(x=>x[0]===l.st)?l.st:'nuova'}
+function stOf(l){if(l.st==='persa')return 'persa';if(leadInv(l).length)return 'cliente';if(l.hist&&(l.st||'nuova')==='nuova')return 'persa';return LST.some(x=>x[0]===l.st)?l.st:'nuova'}
 const isOpen=s=>s==='nuova'||s==='contattata'||s==='appuntamento';
 const tdISO=()=>isoD(now.getFullYear(),now.getMonth(),now.getDate());
 function leadsOf(Y){return LEADS().filter(l=>Y==null||String(l.dt||'').startsWith(Y+'-'))}
@@ -1261,39 +1261,47 @@ function dIt(s){const [y,m,d]=String(s||'').split('-').map(Number);return y?`${d
 const SHEET=()=>S.settings.sheet||null;
 function sheetIdOf(u){u=norm(u);const m=u.match(/\/d\/([a-zA-Z0-9_-]{20,})/)||u.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);return m?m[1]:/^[a-zA-Z0-9_-]{25,}$/.test(u)?u:null}
 function sheetText(r){try{return drvText(r)}catch(e){}for(const b of r.content||[])if(b&&b.type==='text'&&typeof b.text==='string'&&b.text.includes(','))return b.text;throw new Error('contenuto non leggibile')}
-function sheetCols(h){h=h.map(x=>low(x));const f=(re,not)=>h.findIndex(x=>re.test(x)&&!(not&&not.test(x)));
- const C={dt:f(/informazioni cronologiche|timestamp|data e ora|^data|data richiesta|data contatto|quando/,/nascita|richiam|ricontatt/),
-  name:f(/nome e cognome|nominativo|^nome|^name|cliente|chi sei/),sur:f(/cognome|surname/),
-  tel:f(/telefono|cellulare|^cell|whatsapp|numero/),mail:f(/mail/),ig:f(/instagram|^ig\b/),
-  ch:f(/canale|come ci hai|come mi hai|conosciut|fonte|provenienza|origine|sorgente/),
-  serv:f(/servizio|interess|pacchetto|percorso|tipo di richiesta|prodotto|cosa cerchi/),
-  st:f(/^stato|esito/),next:f(/richiam|ricontatt|follow/),why:f(/motivo|perch/)};
- if(C.sur===C.name)C.sur=-1;if(C.name<0&&C.sur>=0){C.name=C.sur;C.sur=-1}
- const used=new Set(Object.values(C).filter(i=>i>=0));C.note=h.map((x,i)=>i).filter(i=>!used.has(i)&&/note|messaggio|obiettiv|commento|descri|esigenz|dettagl|domanda|disponibil/.test(h[i]));
+const NOTE_L=[[/patologi|^se s[iì],? qual/,'Patologie'],[/perch[eé] vorresti|obiettiv/,'Obiettivo'],[/osservazion|^note|commento/,'Note'],[/abiti|zona|citt[aà]|residen/,'Zona'],[/preferiresti|coach/,'Preferenza'],[/disponibil/,'Disponibilità'],[/messaggio|contattat/,'Messaggio'],[/esigenz|dettagl|domanda|descri/,'Dettagli']];
+function sheetCols(h){h=h.map(x=>low(x));const used=new Set();
+ const f=(res,not)=>{for(const re of [].concat(res)){const i=h.findIndex((x,k)=>!used.has(k)&&re.test(x)&&!(not&&not.test(x)));if(i>=0){used.add(i);return i}}return -1};
+ const C={};C.dt=f([/informazioni cronologiche|timestamp|data e ora/,/^data|data richiesta|data contatto|quando/],/nascita|richiam|ricontatt/);
+ C.sur=f(/cognome|surname/);C.name=f([/nome e cognome|nominativo/,/^nome|^name/,/chi sei/]);if(C.name<0&&C.sur>=0){C.name=C.sur;C.sur=-1}
+ C.tel=f(/telefon|cellulare|^cell|whatsapp|numero|recapito/);C.mail=f([/^indirizzo email|^e-?mail/,/mail/]);C.ig=f(/instagram|^ig\b/);
+ C.ch=f(/canale|come ci hai|come mi hai|conosciut|conoscenza|venut|fonte|provenienza|origine|sorgente/);
+ C.serv=f([/servizio|tipo di richiesta|cosa cerchi|in cerca di|pacchetto|prodotto/,/interess/]);
+ C.st=f(/^stato|esito/);C.next=f(/richiam|ricontatt|follow/);C.why=f(/^motivo|motivo (della )?perdita|perch[eé] (persa|perso|no)/);
+ C.note=h.map((x,i)=>i).filter(i=>!used.has(i)&&NOTE_L.some(([re])=>re.test(h[i])));
+ C.noteL=C.note.map(i=>(NOTE_L.find(([re])=>re.test(h[i]))||[0,''])[1]);
  return C}
+const yesNo=v=>/^(s[iì]|no)\.?$/i.test(norm(v));
+function servShort(v){v=norm(v);if(!v)return '';const parts=v.split(/,\s*(?=[A-ZÀ-Ý])/).map(p=>{p=norm(p);const lp=low(p);
+ if(/in sala/.test(lp))return 'Personal in sala';if(/di gruppo/.test(lp))return 'Allenamenti di gruppo';if(/online/.test(lp))return 'Online';if(/6 settimane/.test(lp))return 'Programma 6 settimane';
+ const c=p.indexOf(':');if(c>0&&c<40)return p.slice(0,c);if(/percorso di allenamento personalizzato|coaching/.test(lp))return 'Coaching';return p.length>40?p.slice(0,38)+'…':p});
+ return [...new Set(parts)].join(', ')}
 function sheetSt(v){v=low(v);if(!v)return '';if(/persa|perso|^no\b|rifiut|non interess/.test(v))return 'persa';if(/client|chius|vint|acquist|iscritt/.test(v))return 'cliente';if(/appunt|consulenz|call|prova|fissat/.test(v))return 'appuntamento';if(/contatt|rispost|sentit|scritt|chiamat/.test(v))return 'contattata';if(/nuov|da contatt/.test(v))return 'nuova';return ''}
 let sheetBusy=false;
-function leadRowsImport(rows){const H=rows[0],C=sheetCols(H);if(C.name<0)throw {msg:'Nel foglio non trovo la colonna con il nome (intestazione «Nome» o «Nome e cognome»)'};
+function leadRowsImport(rows,init){const H=rows[0],C=sheetCols(H);if(C.name<0)throw {msg:'Nel foglio non trovo la colonna con il nome (intestazione «Nome» o «Nome e cognome»)'};
   const g=(r,i)=>i>=0?norm(r[i]||''):'';let add=0;const fresh=[];const td=tdISO();
   for(const r of rows.slice(1)){const name=[g(r,C.name),g(r,C.sur)].filter(Boolean).join(' ');if(!name)continue;
    const pd=parseDate(g(r,C.dt));const dt=pd&&pd.y>2000?isoD(pd.y,pd.m,pd.d):td;
-   const contact=[g(r,C.tel),g(r,C.mail),g(r,C.ig)].filter(Boolean).join(' · ');
+   const contact=[...new Map([g(r,C.tel),g(r,C.mail),g(r,C.ig)].filter(Boolean).map(x=>[low(x),x])).values()].join(' · ');const t0=fromT(dt);
    const sk=low(name)+'|'+dt+'|'+low(contact);
-   if(LEADS().some(l=>l.sk===sk||(cliKey(l.name)===cliKey(name)&&l.dt===dt)))continue;
+   if(LEADS().some(l=>l.sk===sk||(cliKey(l.name)===cliKey(name)&&Math.abs(fromT(l.dt)-t0)<=7)))continue;
+   const old=init&&(Date.now()-new Date(dt).getTime())>30*864e5;const ch=yesNo(g(r,C.ch))?'':g(r,C.ch);
    const pn=parseDate(g(r,C.next));
-   LEADS().push({id:uid(),dt,name,contact,ch:g(r,C.ch),serv:g(r,C.serv),st:sheetSt(g(r,C.st))||'nuova',next:pn&&pn.y>2000?isoD(pn.y,pn.m,pn.d):'',note:C.note.map(i=>g(r,i)).filter(Boolean).join(' · '),why:g(r,C.why),src:'sheet',sk,nw:true});add++;fresh.push(LEADS()[LEADS().length-1])}
-  const cols=Object.entries({Data:C.dt,Nome:C.name,Cognome:C.sur,Telefono:C.tel,Email:C.mail,Instagram:C.ig,Canale:C.ch,Interesse:C.serv,Stato:C.st,Richiamare:C.next,Motivo:C.why}).filter(([k,i])=>i>=0).map(([k,i])=>[k,norm(H[i])]).concat(C.note.map(i=>['Note',norm(H[i])]));
+   LEADS().push({id:uid(),dt,name,contact,ch,serv:servShort(g(r,C.serv)),st:sheetSt(g(r,C.st))||'nuova',next:pn&&pn.y>2000?isoD(pn.y,pn.m,pn.d):'',note:[...new Set(C.note.map((i,k)=>{const v=g(r,i);return v&&!yesNo(v)?(C.noteL[k]?C.noteL[k]+': ':'')+v:''}).filter(Boolean))].join(' · ').slice(0,400),why:g(r,C.why),src:'sheet',sk,...(old?{hist:true}:{nw:true})});add++;if(!old)fresh.push(LEADS()[LEADS().length-1])}
+  const cols=Object.entries({Data:C.dt,Nome:C.name,Cognome:C.sur,Telefono:C.tel,Email:C.mail,Instagram:C.ig,Canale:C.ch,Interesse:C.serv,Stato:C.st,Richiamare:C.next,Motivo:C.why}).filter(([k,i])=>i>=0).map(([k,i])=>[k,norm(H[i])]).concat(C.note.map((i,k)=>[C.noteL[k]||'Note',norm(H[i])]));
  return {add,fresh,cols}}
 async function sheetSync(auto,idIn){const Sh=SHEET(),id=idIn||Sh?.id;if(!id||sheetBusy)return;
  const m=await getMcp();if(!m){if(!auto)toast('Il foglio Google si legge solo aprendo l\'app dentro Claude');return}
  sheetBusy=true;const st=$('#shst');if(st&&!auto)st.textContent='Leggo il foglio…';
  try{const r=await m.callTool(DRV,'download_file_content',{fileId:id,exportMimeType:'text/csv'},{cache:false});
   const rows=parseCSV(sheetText(r));if(!rows.length)throw {msg:'Il foglio è vuoto'};
-  const before=JSON.stringify(S);const {add,fresh,cols}=leadRowsImport(rows);
+  const before=JSON.stringify(S);const init=!(Sh&&Sh.id===id&&Sh.at);const {add,fresh,cols}=leadRowsImport(rows,init);
   if(add&&!auto){undo.push(before);if(undo.length>30)undo.shift()}
-  S.settings.sheet={...(Sh&&Sh.id===id?Sh:{}),id,url:`https://docs.google.com/spreadsheets/d/${id}/edit`,at:Date.now(),rows:rows.length-1,cols,err:''};
+  S.settings.sheet={...(Sh&&Sh.id===id?Sh:{}),id,url:(Sh&&Sh.id===id&&Sh.url)||`https://docs.google.com/spreadsheets/d/${id}/edit`,at:Date.now(),rows:rows.length-1,cols,err:''};
   commit(add?['leads','settings']:['settings'],tab==='richieste');
-  if(add){leadNotify(fresh);leadBadge()}if(add||!auto)toast(add?`${add} ${add===1?'nuova richiesta':'nuove richieste'} dal foglio Google`:'Foglio letto: nessuna richiesta nuova',add&&!auto?doUndo:undefined)}
+  if(add){if(!init)leadNotify(fresh);leadBadge()}if(add||!auto)toast(add?init?`Foglio collegato: ${add} richieste importate (${fresh.length} degli ultimi 30 giorni)`:`${add} ${add===1?'nuova richiesta':'nuove richieste'} dal foglio Google`:'Foglio letto: nessuna richiesta nuova',add&&!auto?doUndo:undefined)}
  catch(e){const msg=e&&e.msg?e.msg:e&&e.code==='tool_error'?'Non riesco ad aprire il foglio: controlla il link e che il foglio sia nel Google Drive collegato a Claude':e&&e.code?drvErr(e):'Il foglio non si legge: deve essere un foglio Google (non un file Excel caricato)';
   if(Sh&&Sh.id===id){Sh.err=msg;saveLocal()}if(!auto)toast(msg);const s2=$('#shst');if(s2)s2.textContent=msg}
  finally{sheetBusy=false}}
@@ -1325,10 +1333,10 @@ function vRichieste(){
  if(q)list=list.filter(x=>low([x.l.name,x.l.contact,x.l.ch,x.l.serv,x.l.note].join(' ')).includes(q));
  if(flt==='aperte')list.sort((a,b)=>String(a.l.next||'9999').localeCompare(String(b.l.next||'9999'))||String(b.l.dt).localeCompare(String(a.l.dt)));
  const byM=Array(12).fill(0),byMc=Array(12).fill(0);if(Y!=null)for(const x of all){const m=+String(x.l.dt).slice(5,7)-1;if(m>=0){byM[m]++;if(x.st==='cliente')byMc[m]++}}const mx=Math.max(...byM,1);
- const chs=leadGroup(all,x=>norm(x.l.ch)),svs=leadGroup(all,x=>norm(x.l.serv)),why=leadGroup(lost,x=>norm(x.l.why)||'motivo non scritto');
+ const chs=leadGroup(all,x=>norm(x.l.ch)),svs=leadGroup(all,x=>norm(x.l.serv)),why=leadGroup(lost.filter(x=>!x.l.hist||x.l.why),x=>norm(x.l.why)||'motivo non scritto');
  const gTab=(rows,h)=>rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>${h}</th><th class="num">Richieste</th><th class="num">Clienti</th><th class="num">Conversione</th><th class="num">Incassato</th></tr></thead><tbody>${rows.map(([k,g])=>{const c=g.c+g.p,p=c?Math.round(g.c/c*100):null;return `<tr><td><b>${esc(k)}</b></td><td class="num">${g.n}</td><td class="num">${g.c}</td><td class="num">${p==null?'<span class="mut">—</span>':`<span class="sdc ${p>=50?'pos':p>=25?'even':'neg'}">${p}%</span>`}</td><td class="num">${g.rev?eur0(g.rev):'<span class="mut">—</span>'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="mut">Ancora nessun dato.</p>';
  const row=x=>{const l=x.l;return `<tr${ui.ledit===l.id?' class="edit"':l.nw?' class="nw"':''}><td style="white-space:nowrap">${dIt(l.dt)}</td><td><b>${esc(l.name)}</b>${l.contact?`<span class="tag">${esc(l.contact)}</span>`:''}${l.nw?'<span class="tag"><b>Nuova dal foglio</b></span>':''}${x.was?'<span class="tag">era già cliente</span>':''}${l.note?`<span class="tag">${esc(l.note)}</span>`:''}</td><td>${esc(l.ch||'')}${l.serv?`<span class="tag">${esc(l.serv)}</span>`:''}</td>
-  <td>${x.st==='cliente'?`<b>Diventata cliente</b><span class="tag">${x.iv.length} fatture · ${eur0(x.rev)}${x.days!=null?` · dopo ${x.days} gg`:''}</span>`:`<select data-lst="${esc(l.id)}" aria-label="Stato di ${esc(l.name)}">${LST.map(([v,t])=>`<option value="${v}"${x.st===v?' selected':''}>${t}</option>`).join('')}</select>${x.st==='persa'&&l.why?`<span class="tag">${esc(l.why)}</span>`:''}${isOpen(x.st)&&l.next?`<span class="tag${l.next<=td?' over':''}">richiama ${l.next<td?'dal':'il'} ${dIt(l.next)}</span>`:''}`}</td>
+  <td>${x.st==='cliente'?`<b>Diventata cliente</b><span class="tag">${x.iv.length} fatture · ${eur0(x.rev)}${x.days!=null?` · dopo ${x.days} gg`:''}</span>`:`<select data-lst="${esc(l.id)}" aria-label="Stato di ${esc(l.name)}">${LST.map(([v,t])=>`<option value="${v}"${x.st===v?' selected':''}>${t}</option>`).join('')}</select>${x.st==='persa'&&l.why?`<span class="tag">${esc(l.why)}</span>`:''}${x.st==='persa'&&l.hist&&!l.why?'<span class="tag">storico del modulo, nessuna fattura</span>':''}${isOpen(x.st)&&l.next?`<span class="tag${l.next<=td?' over':''}">richiama ${l.next<td?'dal':'il'} ${dIt(l.next)}</span>`:''}`}</td>
   <td class="act">${x.st!=='cliente'&&x.st!=='persa'?`<button type="button" data-linv="${esc(l.id)}" title="Apre Fatture con cliente e servizio già scritti">Crea fattura</button>`:''}<button type="button" data-led="${esc(l.id)}">Modifica</button><button type="button" data-ldel="${esc(l.id)}">Elimina</button></td></tr>`};
  return sheetCard()+`<section class="card"><div class="ch"><h2>Richieste ${Y??'di tutti gli anni'}</h2><a href="#assistente"><button type="button" class="sm pri" id="lask">Analizza le richieste con l'assistente</button></a></div>
  <p class="mut" style="margin:6px 0 0">Le richieste dei nuovi clienti, dal primo contatto alla prima fattura. Quando a nome della persona c'è una fattura, la richiesta diventa «cliente» da sola e vedi quanto ti ha portato.</p>
@@ -1372,13 +1380,13 @@ function setupRichieste(){
  f.onsubmit=ev=>{ev.preventDefault();const name=norm(f.name.value);if(!name){toast('Scrivi il nome');f.name.focus();return}if(!/^\d{4}-\d{2}-\d{2}$/.test(f.dt.value)){toast('Data non valida');f.dt.focus();return}
   const nv={dt:f.dt.value,name,contact:norm(f.contact.value),ch:norm(f.ch.value),serv:norm(f.serv.value),st:f.st.value,next:f.next.value||'',note:norm(f.note.value),why:norm(f.why.value)};
   if(nv.st!=='persa')nv.why=nv.why||'';
-  snap();const l=ui.ledit&&LEADS().find(x=>x.id===ui.ledit);if(l)Object.assign(l,nv);else LEADS().push({id:uid(),...nv});ui.ledit=null;commit(['leads']);toast(l?'Richiesta aggiornata':'Richiesta aggiunta',doUndo)};
+  snap();const l=ui.ledit&&LEADS().find(x=>x.id===ui.ledit);if(l){Object.assign(l,nv);delete l.hist}else LEADS().push({id:uid(),...nv});ui.ledit=null;commit(['leads']);toast(l?'Richiesta aggiornata':'Richiesta aggiunta',doUndo)};
  const x=$('#lfx');if(x)x.onclick=()=>{ui.ledit=null;render()};
  $('#lask').onclick=()=>{ui.askPre='Analizza le mie richieste di nuovi clienti: da quali canali arrivano quelli che comprano di più, quanto ci mettono a decidere, perché perdo gli altri e cosa potrei migliorare?'};
  const lq=$('#lq');lq.oninput=()=>{ui.lq=lq.value;clearTimeout(lq._t);lq._t=setTimeout(()=>{render();const n=$('#lq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
  $('#main').addEventListener('change',e=>{const t=e.target;
   if(t.name==='lfl'){ui.lf=t.value;render();return}
-  if(t.dataset.lst){const l=LEADS().find(x=>x.id===t.dataset.lst);if(!l)return;snap();l.st=t.value;commit(['leads']);toast(`${l.name}: ${lstName(t.value)}${t.value==='persa'?' · scrivi il motivo con Modifica':''}`,doUndo)}});
+  if(t.dataset.lst){const l=LEADS().find(x=>x.id===t.dataset.lst);if(!l)return;snap();l.st=t.value;delete l.hist;commit(['leads']);toast(`${l.name}: ${lstName(t.value)}${t.value==='persa'?' · scrivi il motivo con Modifica':''}`,doUndo)}});
  $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.led){ui.ledit=b.dataset.led;render();$('#lf').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(b.dataset.ldel){snap();S.leads=LEADS().filter(l=>l.id!==b.dataset.ldel);commit(['leads']);toast('Richiesta eliminata',doUndo);return}
