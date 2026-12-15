@@ -1532,6 +1532,7 @@ function leadRowsImport(rows,init){const H=rows[0],C=sheetCols(H);if(C.name<0)th
    const pd=parseDate(g(r,C.dt));const dt=pd&&pd.y>2000?isoD(pd.y,pd.m,pd.d):td;
    const contact=[...new Map([g(r,C.tel),g(r,C.mail),g(r,C.ig)].filter(Boolean).map(x=>[low(x),x])).values()].join(' · ');const t0=fromT(dt);
    const sk=low(name)+'|'+dt+'|'+low(contact);
+   if((SHEET()?.gone||[]).includes(sk))continue;
    const sv=g(r,C.st),ex=LEADS().find(l=>l.sk===sk||(cliKey(l.name)===cliKey(name)&&Math.abs(fromT(l.dt)-t0)<=7));
    if(ex){if(C.st>=0&&ex.src==='sheet'&&(ex.fsst??ex.sst??'')!==sv){ex.fsst=sv;if(sv){applySt(ex,sv);delete ex.nw}upd++}continue}
    const old=init&&(Date.now()-new Date(dt).getTime())>30*864e5;const ch=yesNo(g(r,C.ch))?'':g(r,C.ch);
@@ -1658,7 +1659,7 @@ function setupRichieste(){
   if(b.dataset.led){ui.ledit=b.dataset.led;render();$('#lfcard').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(b.dataset.lsch){const l=LEADS().find(x=>x.id===b.dataset.lsch);if(l)showScheda(l);return}
   if(b.dataset.lfat){const l=LEADS().find(x=>x.id===b.dataset.lfat);const iv=l&&leadInv(l);if(!iv||!iv.length)return;ui.fq=iv[0].client;ui.fm='';ui.fedit=null;ui.year=iv[iv.length-1].y;saveUi();location.hash='#fatture';return}
-  if(b.dataset.ldel){snap();S.leads=LEADS().filter(l=>l.id!==b.dataset.ldel);commit(['leads']);toast('Richiesta eliminata',doUndo);return}
+  if(b.dataset.ldel){const l=LEADS().find(x=>x.id===b.dataset.ldel);snap();S.leads=LEADS().filter(x=>x.id!==b.dataset.ldel);const keys=['leads'];if(l&&l.sk&&SHEET()){const g=SHEET().gone||(SHEET().gone=[]);if(!g.includes(l.sk))g.push(l.sk);keys.push('settings')}commit(keys);toast(l&&l.sk?'Richiesta eliminata: non verrà più importata dal foglio':'Richiesta eliminata',doUndo);return}
   if(b.dataset.linv){const l=LEADS().find(x=>x.id===b.dataset.linv);if(!l)return;ui.invPre={client:l.name,serv:l.serv||''};ui.fedit=null;location.hash='#fatture'}});
 }
 /* sotto-sezioni del business */
