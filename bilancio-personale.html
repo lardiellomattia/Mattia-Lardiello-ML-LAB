@@ -55,6 +55,9 @@ select[data-lst]{min-width:11em}
 .todo{display:grid;gap:8px;margin-top:10px}.trow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:16px;color:var(--ink);text-decoration:none}.trow:hover{background:#fafafa}.trow.urg{background:var(--accS);border-color:transparent}
 .tips{margin:6px 0 0;padding-left:20px;display:grid;gap:8px;line-height:1.45}
 .homelink{flex:1;display:flex;align-items:center;gap:inherit;color:inherit;text-decoration:none;cursor:pointer;min-width:0}.homelink:hover h1{text-decoration:underline;text-underline-offset:3px}
+.fun{display:grid;gap:8px}.frow{display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:12px;align-items:center}.fl{display:flex;flex-direction:column}.fb{display:flex;align-items:center;gap:8px;height:28px}.fb i{display:block;height:100%;border-radius:0 6px 6px 0;min-width:0}.fb b{font-size:15px}
+@media(max-width:560px){.frow{grid-template-columns:1fr;gap:2px}}
+.k7 .kpi span{display:flex;gap:8px;align-items:baseline}.kn{font-style:normal;font-weight:800;opacity:.55}
 .ch3{font-size:16px;margin:18px 0 8px}.ckeys{display:flex;flex-wrap:wrap;gap:6px 0;margin-bottom:10px}
 .cbars{display:grid;gap:12px}.cbrow{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:12px;align-items:center}.cbl{display:flex;flex-direction:column}.cbar{display:flex;gap:2px;height:30px;border-radius:8px;overflow:hidden;background:var(--soft)}.cbar span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;min-width:4px}.cbar .cbempty{color:var(--mut);font-weight:500;flex:1;justify-content:flex-start;padding-left:10px}
 @media(max-width:560px){.cbrow{grid-template-columns:1fr;gap:4px}}
@@ -1429,7 +1432,7 @@ const CONS_DONE_ST=["Pagato","Inizia il percorso ma manca il versamento","Accett
 const COUT=[['ini','Ha iniziato il percorso','var(--gs1)'],['pensa','Ci pensa / da decidere','var(--gs2)'],['no','Non ha accettato','#9c9c9c'],['rif','Rifiutata da me','#3d3d3d']];
 function consOut(l){const s=l.sst||'';if(stOf(l)==='cliente'||/^(Pagato|Inizia il percorso ma manca il versamento|Accettato Riccardo)$/.test(s))return 'ini';if(s==='Consulenza fatta ma non ha accettato')return 'no';if(s==='Gente rifiutata')return 'rif';if(s==='Consulenza fatta ma ci pensa'||s==='Consulenza a pagamento')return 'pensa';return l.cons==='free'||l.cons==='paid'?'pensa':''}
 function consType(l){return l.cons==='paid'||l.cons==='free'?l.cons:(l.sst==='Consulenza a pagamento'?'paid':'')}
-function consDone(l){return l.cons==='free'||l.cons==='paid'||CONS_DONE_ST.includes(l.sst||'')}
+function consDone(l){if(l.sst==='Mai fatto la consulenza')return false;return l.cons==='free'||l.cons==='paid'||CONS_DONE_ST.includes(l.sst||'')}
 const consSel=l=>`<select class="csel" data-lcons="${esc(l.id)}" aria-label="Consulenza di ${esc(l.name)}"><option value=""${!l.cons?' selected':''}>Consulenza: —</option><option value="free"${l.cons==='free'?' selected':''}>Consulenza gratuita</option><option value="paid"${l.cons==='paid'?' selected':''}>Consulenza a pagamento</option><option value="none"${l.cons==='none'?' selected':''}>Nessuna consulenza</option></select>`;
 function consCard(Y){
  const L=leadsOf(Y),done=L.filter(l=>l.cons!=='none'&&consDone(l)),ini=L.filter(l=>consOut(l)==='ini');
@@ -1441,12 +1444,27 @@ function consCard(Y){
  const months=Y==null?null:MESI.map((_,k)=>{const inM=l=>+String(l.dt).slice(5,7)-1===k;return {r:L.filter(inM).length,c:done.filter(inM).length,i:ini.filter(inM).length}});
  const mx=months?Math.max(1,...months.map(m=>m.r)):1;
  const tot={tot:done.length,c:allC};
+ const APP_ST=["Fissato l'Appuntamento","Mai fatto la consulenza"],app=L.filter(l=>l.cons!=='none'&&(APP_ST.includes(l.sst||'')||consDone(l))),noshow=L.filter(l=>l.sst==='Mai fatto la consulenza').length,booked=done.length+noshow;
+ const fun=[['Richieste',L.length,'',"#c9c9c9"],['Appuntamenti fissati',app.length,'delle richieste','var(--gs2)'],['Consulenze fatte',done.length,'degli appuntamenti','var(--gs2)'],['Percorsi iniziati',ini.length,'delle consulenze','var(--gs1)']];
+ const rt=L.filter(l=>l.rdt).map(l=>attesa(l.dt,l.rdt)).filter(Boolean),rtAvg=rt.length?rt.reduce((a,x)=>a+x.lav,0)/rt.length:null,rt0=rt.filter(x=>x.n===0).length;
+ const iv1=ini.map(l=>leadInv(l)).filter(v=>v.length),first=iv1.map(v=>+v[0].amt||0),totI=iv1.map(v=>v.reduce((a,x)=>a+(+x.amt||0),0));
+ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+ const adRows=(Y==null?allRows():rowsOf(Y)).filter(r=>r.type!=='in'&&/pubblicit|sponsor|ads|marketing|meta ads|facebook ads|instagram ads|google ads/i.test((r.cat||'')+' '+(r.macro||''))),ad=adRows.reduce((a,r)=>a+(+r.amt||0),0),cac=ad&&ini.length?ad/ini.length:null;
+ const noL=L.filter(l=>{const o=consOut(l);return o==='no'||(stOf(l)==='persa'&&!l.hist&&o!=='rif')});const wm=new Map();for(const l of noL){const k=norm(l.why&&l.why!==l.sst?l.why:'')||'motivo non scritto';wm.set(k,(wm.get(k)||0)+1)}const wl=[...wm].sort((a,b)=>(a[0]==='motivo non scritto')-(b[0]==='motivo non scritto')||b[1]-a[1]);
+ const gP=grp.find(g=>g.k==='paid'),gF=grp.find(g=>g.k==='free');
+ const k7=[[1,'Richieste ricevute',String(L.length),Y==null?'tutti gli anni':(Y===CY?`${(L.length/(CM+1)).toFixed(1).replace('.',',')} al mese`:`${(L.length/12).toFixed(1).replace('.',',')} al mese`),'acc'],
+  [2,'Tempo di risposta',rtAvg==null?'—':rtAvg<0.5?'in giornata':`${rtAvg.toFixed(1).replace('.',',')} gg`,rt.length?`media su ${rt.length} · ${rt0} gestite il giorno stesso (giorni lavorativi)`:'si misura da ora: il giorno in cui cambi lo stato di una richiesta nuova'],
+  [3,'Appuntamenti fissati',pct(app.length,L.length),`${app.length} su ${L.length} richieste`],
+  [4,'Show-up',pct(done.length,booked),booked?`${done.length} presentati su ${booked} · ${noshow} «Mai fatto la consulenza»`:'nessun appuntamento segnato'],
+  [5,'Conversione',pct(allC.ini,done.length),`${allC.ini} su ${done.length} consulenze${gP?` · a pagamento ${pct(gP.c.ini,gP.tot)}`:''}${gF?` · gratuite ${pct(gF.c.ini,gF.tot)}`:''}`,'dk'],
+  [6,'Scontrino medio',first.length?eur0(avg(first)):'—',first.length?`prima fattura · in tutto ${eur0(avg(totI))} a cliente${cac!=null?` · CAC ${eur0(cac)} → margine ${eur0(avg(totI)-cac)}`:' · CAC: segna le spese con categoria «Pubblicità»'}`:'dalle fatture di chi ha iniziato'],
+  [7,'Motivo del «no»',wl.length&&wl[0][0]!=='motivo non scritto'?esc(wl[0][0]):'—',wl.length?wl.slice(0,3).map(([k,n])=>`${esc(k)} ${n}`).join(' · ')+'. Scrivilo in «Modifica» → «Se persa, perché»':'nessun «no» per ora']];
  return `<section class="card" id="conscard"><div class="ch"><h2>Consulenze e percorsi ${Y??''}</h2></div>
  <p class="small mut" style="margin:6px 0 0">Per ogni richiesta scegli lo stato (es. «Consulenza fatta ma ci pensa», «Pagato», «Gente rifiutata») e il tipo di consulenza, gratuita o a pagamento, nel menu sotto lo stato. Chi ha una fattura conta da solo come percorso iniziato.</p>
- <div class="kpis"><div class="kpi acc"><span>Consulenze fatte</span><b>${done.length}</b><small>${pct(done.length,L.length)} delle ${L.length} richieste</small></div>
- <div class="kpi dk"><span>Percorsi iniziati</span><b>${ini.length}</b><small>${pct(ini.length,L.length)} delle richieste</small></div>
- <div class="kpi"><span>Consulenza → percorso</span><b>${pct(allC.ini,done.length)}</b><small>${decided(tot)?`${pct(allC.ini,decided(tot))} tra chi ha già deciso`:'nessuna consulenza con esito'}</small></div>
- ${grp.filter(g=>g.k).map(g=>`<div class="kpi"><span>Conversione ${g.k==='paid'?'a pagamento':'gratuite'}</span><b>${pct(g.c.ini,g.tot)}</b><small>${g.c.ini} su ${g.tot} consulenze</small></div>`).join('')}</div>
+ <h3 class="ch3">Dal contatto alla vendita</h3>
+ <div class="fun">${fun.map((f,i)=>`<div class="frow"><span class="fl"><b>${f[0]}</b>${i?`<span class="small mut">${pct(f[1],fun[i-1][1])} ${f[2]}</span>`:''}</span><span class="fb"><i style="width:${fun[0][1]?Math.max(f[1]?2:0,f[1]/fun[0][1]*100):0}%;background:${f[3]}" title="${f[0]}: ${f[1]}"></i><b>${f[1]}</b></span></div>`).join('')}</div>
+ <h3 class="ch3">I 7 punti da monitorare</h3>
+ <div class="kpis k7">${k7.map(([n,t,v,sub,cls])=>`<div class="kpi ${cls||''}"><span><em class="kn">${n}</em>${t}</span><b>${v}</b><small>${sub}</small></div>`).join('')}</div>
  <h3 class="ch3">Com'è finita la consulenza</h3>
  <div class="ckeys">${COUT.map(([o,n,c])=>`<span class="ckey"><i style="background:${c};height:10px;width:10px;border-radius:3px"></i>${n}</span>`).join('')}</div>
  <div class="cbars">${grp.map(bar).join('')}${grp.length>1?bar({n:'Totale',...tot}):''}</div>
@@ -1463,7 +1481,7 @@ function sheetText(r){try{return drvText(r)}catch(e){}for(const b of r.content||
 const SST=["Fissato l'Appuntamento","Inizia il percorso ma manca il versamento","Pagato","Consulenza fatta ma non ha accettato","Mai fatto la consulenza","Contattato","Consulenza fatta ma ci pensa","Lista di attesa","In sospeso per orario","Proposta per Riccardo","Accettato Riccardo","Gente rifiutata","Consulenza a pagamento"];
 function stSelVal(l,st){return l.sst?l.sst:st==='nuova'?'':'@'+st}
 function stOpts(l,st){const cur=stSelVal(l,st);const o=[['','Da gestire'],...SST.map(x=>[x,x])];if(cur&&!o.some(x=>x[0]===cur))o.push([cur,cur.startsWith('@')?lstName(cur.slice(1)):cur]);return o.map(([v,t])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`).join('')}
-function applySt(l,v){const wasW=l.why&&(SST.includes(l.why));if(!v){l.st='nuova';l.sst=''}else if(v.startsWith('@')){l.st=v.slice(1);l.sst=''}else{l.sst=v;l.st=sheetSt(v);if(l.st==='persa'&&(!l.why||wasW))l.why=v}if(l.st!=='persa'&&wasW)l.why='';delete l.hist}
+function applySt(l,v){if(v&&!l.hist&&!l.rdt&&stOf(l)==='nuova')l.rdt=tdISO();const wasW=l.why&&(SST.includes(l.why));if(!v){l.st='nuova';l.sst=''}else if(v.startsWith('@')){l.st=v.slice(1);l.sst=''}else{l.sst=v;l.st=sheetSt(v);if(l.st==='persa'&&(!l.why||wasW))l.why=v}if(l.st!=='persa'&&wasW)l.why='';delete l.hist}
 let SHEET_CSV=(()=>{try{return localStorage.getItem('mlfin.sheetcsv')||''}catch(e){return ''}})();
 function leadForm(l){if(!SHEET_CSV||l.src!=='sheet')return null;const rows=parseCSV(SHEET_CSV);if(rows.length<2)return null;const H=rows[0],C=sheetCols(H);const g=(r,i)=>i>=0?norm(r[i]||''):'';
  for(const r of rows.slice(1)){const k=rowSk(r,C,g);if(k&&k.sk===l.sk)return H.map((h,i)=>[norm(h),norm(r[i]||'')]).filter(([h,v])=>v&&h)}return null}
@@ -1526,7 +1544,7 @@ async function sheetSync(auto,idIn){const Sh=SHEET(),id=idIn||Sh?.id;if(!id||she
 let DESK=null;const BASE_T=document.title;
 const daGest=l=>!l.hist&&stOf(l)==='nuova';
 const _fest={};function festY(y){if(_fest[y])return _fest[y];const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,L=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*L)/451),mo=Math.floor((h+L-7*m+114)/31),da=(h+L-7*m+114)%31+1;const pm=new Date(Date.UTC(y,mo-1,da+1)).toISOString().slice(0,10);return _fest[y]=new Set(['01-01','01-06','04-25','05-01','06-02','08-15','11-01','12-08','12-25','12-26'].map(x=>y+'-'+x).concat(pm))}
-function attesa(dt){const s=String(dt||'').slice(0,10),td=tdISO();if(!/^\d{4}-\d\d-\d\d$/.test(s)||s>td)return null;let d=new Date(s+'T00:00:00Z'),end=new Date(td+'T00:00:00Z'),n=0,f=0;while(d<end){d=new Date(d.getTime()+864e5);n++;const iso=d.toISOString().slice(0,10),w=d.getUTCDay();if(w===0||w===6||festY(d.getUTCFullYear()).has(iso))f++}return{n,f,lav:n-f}}
+function attesa(dt,fin){const s=String(dt||'').slice(0,10),td=fin||tdISO();if(!/^\d{4}-\d\d-\d\d$/.test(s)||s>td)return null;let d=new Date(s+'T00:00:00Z'),end=new Date(td+'T00:00:00Z'),n=0,f=0;while(d<end){d=new Date(d.getTime()+864e5);n++;const iso=d.toISOString().slice(0,10),w=d.getUTCDay();if(w===0||w===6||festY(d.getUTCFullYear()).has(iso))f++}return{n,f,lav:n-f}}
 function attTag(l){const a=attesa(l.dt);if(!a)return'';const t=a.n===0?'arrivata oggi':`in attesa da ${a.n} ${a.n===1?'giorno':'giorni'} (${a.f} ${a.f===1?'festivo':'festivi'})`;return `<span class="tag${a.lav>=2?' over':''}" title="${a.lav} ${a.lav===1?'giorno lavorativo':'giorni lavorativi'}; festivi = sabati, domeniche e feste nazionali">${t}</span>`}
 function leadBadge(){const n=LEADS().filter(daGest).length;const a=document.querySelector('#nav a[href="#richieste"]');if(a)a.innerHTML='Richieste'+(n?`<span class="nbadge" aria-label="${n} da gestire">${n}</span>`:'');
  document.title=(n?`(${n}) `:'')+BASE_T.replace(/^\(\d+\) /,'');if(DESK?.app?.dock?.setBadge)DESK.app.dock.setBadge(n?String(n):'').catch(()=>{})}
