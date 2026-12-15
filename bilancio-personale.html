@@ -272,7 +272,11 @@ function lastMonth(y){if(+y===CY)return CM;const r=S.years[y]||[];return r.lengt
 
 /* canonical names (case-insensitive) */
 function canonMap(){const m=new Map();for(const r of allRows()){for(const k of ['cat','macro']){const v=norm(r[k]);if(v&&!m.has(k+low(v)))m.set(k+low(v),v)}}return m}
-function catList(){const c=new Map();for(const r of allRows()){const k=norm(r.cat)||'Senza categoria';c.set(k,(c.get(k)||0)+1)}return [...c].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+const CATS=()=>S.settings.cats||(S.settings.cats=[]);
+function catList(){const c=new Map();for(const r of allRows()){const k=norm(r.cat)||'Senza categoria';c.set(k,(c.get(k)||0)+1)}for(const x of CATS())if(![...c.keys()].some(k=>low(k)===low(x.name)))c.set(x.name,0);return [...c].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+function catRows(Y){const m=new Map();for(const r of allRows()){const c=norm(r.cat)||'Senza categoria';const x=m.get(c)||{n:0,t:0,ty:0,mac:new Map()};x.n++;if(r.type!=='in'){x.t+=r.amt;if(Y==='all'||r.y===+Y)x.ty+=r.amt}const mc=norm(r.macro);if(mc)x.mac.set(mc,(x.mac.get(mc)||0)+1);m.set(c,x)}
+ for(const k of CATS()){const e=[...m.keys()].find(c=>low(c)===low(k.name));if(e){const x=m.get(e);x.own=true;if(k.macro&&!x.mac.size)x.mac.set(k.macro,0)}else m.set(k.name,{n:0,t:0,ty:0,mac:new Map(k.macro?[[k.macro,0]]:[]),own:true})}
+ return [...m].sort((a,b)=>(b[1].t-a[1].t)||(b[1].n-a[1].n)||a[0].localeCompare(b[0]))}
 function macroList(){const s=new Set(MACRO_DEF);for(const r of allRows())if(norm(r.macro))s.add(norm(r.macro));return [...s]}
 
 /* ---------- salvataggio e sync ---------- */
@@ -288,7 +292,7 @@ async function flush(){
  try{
   while(dirty.size){const k=[...dirty][0];dirty.delete(k);
    try{
-    if(k==='settings')await db.doc(base+'/settings').set({kind:'settings',budgets:S.settings.budgets,recurring:S.settings.recurring,imports:S.settings.imports||[],tax:S.settings.tax||null,biz:S.settings.biz||null,sheet:S.settings.sheet||null});
+    if(k==='settings')await db.doc(base+'/settings').set({kind:'settings',budgets:S.settings.budgets,recurring:S.settings.recurring,imports:S.settings.imports||[],tax:S.settings.tax||null,biz:S.settings.biz||null,sheet:S.settings.sheet||null,cats:S.settings.cats||[]});
     else if(k==='leads')await db.doc(base+'/leads').set({kind:'leads',rows:S.leads||[]});
     else if(k.startsWith('inv:')){const y=k.slice(4);await db.doc(base+'/f'+y).set({kind:'inv',year:+y,rows:S.inv[y]||[]})}
     else await db.doc(base+'/y'+k).set({kind:'year',year:+k,rows:S.years[k]||[]});
@@ -306,7 +310,7 @@ function applyRemote(qs){
   if(empty){if(yearsWithData().length||invYears().length||S.settings.recurring.length||(S.leads||[]).length){for(const k of allKeys())dirty.add(k);flush()}else status('Sincronizzato tra dispositivi');return}
  }
  const keep={},keepI={};for(const k of dirty)if(k.startsWith('inv:'))keepI[k.slice(4)]=S.inv[k.slice(4)];else if(k!=='settings'&&k!=='leads')keep[k]=S.years[k];
- const ns={years:{...years,...keep},inv:{...inv,...keepI},leads:dirty.has('leads')||!leads?(S.leads||[]):leads,settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null,biz:settings.biz||S.settings.biz||null,sheet:settings.sheet||null}};
+ const ns={years:{...years,...keep},inv:{...inv,...keepI},leads:dirty.has('leads')||!leads?(S.leads||[]):leads,settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null,biz:settings.biz||S.settings.biz||null,sheet:settings.sheet||null,cats:settings.cats||[]}};
  if(stableStr(ns)===stableStr(S)){if(!dirty.size)status('Sincronizzato tra dispositivi');return}
  S=ns;saveLocal();if(!dirty.size)status('Sincronizzato tra dispositivi');
  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&$('#main').contains(a)){pendingRender=true;return}
@@ -561,21 +565,24 @@ function setupRicorrenti(){
 
 /* categorie */
 function vCategorie(){
- const Y=ui.year;const m=new Map();
- for(const r of allRows()){const c=norm(r.cat)||'Senza categoria';const x=m.get(c)||{n:0,t:0,ty:0,mac:new Map()};x.n++;if(r.type!=='in'){x.t+=r.amt;if(Y==='all'||r.y===+Y)x.ty+=r.amt}const mc=norm(r.macro);if(mc)x.mac.set(mc,(x.mac.get(mc)||0)+1);m.set(c,x)}
- const list=[...m].sort((a,b)=>b[1].t-a[1].t);const macs=macroList();
- return `<section class="card"><h2>Categorie</h2><p class="mut">Rinomina una categoria per correggerla in tutti i movimenti; se scrivi il nome di una categoria esistente, le due si uniscono. Puoi anche assegnare la macro categoria a tutti i suoi movimenti.</p>
+ const Y=ui.year;const list=catRows(Y);const macs=macroList();
+ return `<section class="card"><h2>Nuova categoria</h2><form id="catf" autocomplete="off"><div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end"><label>Nome<input name="name" required placeholder="es. Attrezzatura, Formazione"></label><label>Macro<input name="macro" list="dl-macro" placeholder="es. PRIMARI, DISCREZIONALI (facoltativa)"></label><button class="pri">Aggiungi</button></div></form><p class="small mut" style="margin:8px 0 0">La trovi subito tra le categorie quando registri un movimento; se le dai una macro, viene scritta da sola.</p></section>
+ <section class="card"><h2>Categorie</h2><p class="mut">Rinomina una categoria per correggerla in tutti i movimenti; se scrivi il nome di una categoria esistente, le due si uniscono. Puoi anche assegnare la macro categoria a tutti i suoi movimenti.</p>
  <div class="scroll"><table class="stack"><thead><tr><th>Categoria</th><th class="num">Movimenti</th><th class="num">${Y==='all'?'Totale':'Nel '+Y}</th><th class="num">Dal primo anno</th><th>Nuovo nome</th><th>Macro</th><th><span hidden>Azioni</span></th></tr></thead><tbody>
- ${list.map(([c,x],i)=>{const top=[...x.mac].sort((a,b)=>b[1]-a[1])[0];return `<tr><td><button class="n" type="button" data-go-cat="${esc(c)}">${esc(c)}</button></td><td class="num">${x.n}</td><td class="num">${eur0(x.ty)}</td><td class="num mut">${eur0(x.t)}</td><td><input data-cn="${i}" value="${esc(c)}" aria-label="Nuovo nome per ${esc(c)}"></td><td><select data-cm="${i}" aria-label="Macro per ${esc(c)}"><option value="">${top?'Ora: '+esc(top[0])+(x.mac.size>1?' e altre':''):'Non classificata'}</option>${macs.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}<option value="__none">Togli la macro</option></select></td><td class="act"><button type="button" class="sm" data-ca="${i}" style="border:1px solid var(--line);color:var(--ink)">Applica</button></td></tr>`}).join('')}
+ ${list.map(([c,x],i)=>{const top=[...x.mac].sort((a,b)=>b[1]-a[1])[0];return `<tr><td><button class="n" type="button" data-go-cat="${esc(c)}">${esc(c)}</button></td><td class="num">${x.n}</td><td class="num">${eur0(x.ty)}</td><td class="num mut">${eur0(x.t)}</td><td><input data-cn="${i}" value="${esc(c)}" aria-label="Nuovo nome per ${esc(c)}"></td><td><select data-cm="${i}" aria-label="Macro per ${esc(c)}"><option value="">${top?'Ora: '+esc(top[0])+(x.mac.size>1?' e altre':''):'Non classificata'}</option>${macs.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}<option value="__none">Togli la macro</option></select></td><td class="act"><button type="button" class="sm" data-ca="${i}" style="border:1px solid var(--line);color:var(--ink)">Applica</button>${x.own&&!x.n?`<button type="button" class="sm" data-cdel="${i}">Elimina</button>`:''}</td></tr>`}).join('')}
  </tbody></table></div></section>`;
 }
 function setupCategorie(){
- const names=[...(()=>{const m=new Map();for(const r of allRows()){const c=norm(r.cat)||'Senza categoria';const x=m.get(c)||{t:0};if(r.type!=='in')x.t+=r.amt;m.set(c,x)}return m})()].sort((a,b)=>b[1].t-a[1].t).map(x=>x[0]);
- $('#main').onclick=e=>{const b=e.target.closest('button[data-ca]');if(!b)return;const i=+b.dataset.ca;const old=names[i];
+ const names=catRows(ui.year).map(x=>x[0]);
+ const cf=$('#catf');cf.onsubmit=ev=>{ev.preventDefault();const name=norm(cf.name.value),macro=norm(cf.macro.value);if(!name){cf.name.focus();return}
+  if(catList().some(c=>low(c)===low(name))){toast(`«${name}» c'è già`);return}snap();CATS().push({name,macro});commit(['settings']);toast(`Categoria «${name}» aggiunta`,doUndo)};
+ $('#main').onclick=e=>{const d=e.target.closest('button[data-cdel]');if(d){const nm=names[+d.dataset.cdel];snap();S.settings.cats=CATS().filter(x=>low(x.name)!==low(nm));commit(['settings']);toast(`Categoria «${nm}» eliminata`,doUndo);return}
+  const b=e.target.closest('button[data-ca]');if(!b)return;const i=+b.dataset.ca;const old=names[i];
   const nn=norm($(`[data-cn="${i}"]`).value)||old;const mac=$(`[data-cm="${i}"]`).value;
   const exist=names.find(c=>low(c)===low(nn)&&c!==old);const target=exist||nn;
   if(target===old&&!mac){toast('Nessuna modifica');return}
   snap();const keys=new Set();
+  {const k=CATS().find(x=>low(x.name)===low(old));if(k){if(exist&&target!==old)S.settings.cats=CATS().filter(x=>x!==k);else{k.name=target;if(mac)k.macro=mac==='__none'?'':mac}keys.add('settings')}}
   for(const y in S.years)for(const r of S.years[y])if((norm(r.cat)||'Senza categoria')===old){r.cat=target;if(mac)r.macro=mac==='__none'?'':mac;keys.add(y)}
   const B=S.settings.budgets;if(target!==old&&B[old]!=null){B[target]=(+B[target]||0)+(+B[old]);delete B[old];keys.add('settings')}
   for(const r of S.settings.recurring)if(r.cat===old){r.cat=target;keys.add('settings')}
@@ -690,7 +697,7 @@ function csvOut(){
  for(const y of yearsWithData()){const rs=[...S.years[y]].sort((a,b)=>a.m-b.m);for(const r of rs)lines.push([y,MESI[r.m].toUpperCase(),r.d||'',r.type==='in'?'Entrata':'Uscita',r.macro,r.cat,r.desc,q(String(r.amt.toFixed(2)).replace('.',','))].map((v,i)=>i===7?v:q(v)).join(','))}
  return lines.join('\n');
 }
-function restoreData(j){if(!j||!j.years||typeof j.years!=='object')throw new Error('non valido');snap();const old=Object.keys(S.years);const oldK=allKeys();S={years:j.years,inv:j.inv||{},leads:Array.isArray(j.leads)?j.leads:[],settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[],imports:j.settings?.imports||[],tax:j.settings?.tax||null,biz:j.settings?.biz||null,sheet:j.settings?.sheet||null}};for(const y of old)S.years[y]||=[];for(const k of oldK)if(k.startsWith('inv:'))S.inv[k.slice(4)]||=[];commit([...new Set([...oldK,...allKeys()])])}
+function restoreData(j){if(!j||!j.years||typeof j.years!=='object')throw new Error('non valido');snap();const old=Object.keys(S.years);const oldK=allKeys();S={years:j.years,inv:j.inv||{},leads:Array.isArray(j.leads)?j.leads:[],settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[],imports:j.settings?.imports||[],tax:j.settings?.tax||null,biz:j.settings?.biz||null,sheet:j.settings?.sheet||null,cats:j.settings?.cats||[]}};for(const y of old)S.years[y]||=[];for(const k of oldK)if(k.startsWith('inv:'))S.inv[k.slice(4)]||=[];commit([...new Set([...oldK,...allKeys()])])}
 /* ---------- backup su Google Drive ---------- */
 const DRV='Google Drive',DFOLD='Bilancio personale - backup';
 const drvSt=()=>{try{return JSON.parse(localStorage.getItem('mlfin.drive'))||{}}catch(e){return {}}};
@@ -1688,6 +1695,7 @@ function setupAssistente(){
 }
 
 /* ---------- render ---------- */
+document.addEventListener('change',e=>{const t=e.target;if(t.name!=='cat'||t.getAttribute('list')!=='dl-cat')return;const f=t.form,m=f&&f.querySelector('[name=macro]');if(!m||norm(m.value))return;const k=CATS().find(x=>low(x.name)===low(t.value));if(k&&k.macro)m.value=k.macro});
 function updateLists(){
  $('#dl-cat').innerHTML=catList().map(c=>`<option value="${esc(c)}">`).join('');
  $('#dl-macro').innerHTML=macroList().map(c=>`<option value="${esc(c)}">`).join('');
