@@ -598,7 +598,7 @@ function vDati(){
  </section></div>`;
 }
 function parseCSV(t){
- t=t.replace(/^\ufeff/,'');const first=t.split(/\r?\n/)[0]||'';const sep=(first.split(';').length>first.split(',').length)?';':',';
+ t=t.replace(/^\ufeff/,'');const first=t.split(/\r?\n/)[0]||'';const sep=first.includes('\t')?'\t':(first.split(';').length>first.split(',').length)?';':',';
  const rows=[];let row=[],f='',q=false;
  for(let i=0;i<t.length;i++){const c=t[i];
   if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
@@ -1273,12 +1273,7 @@ function sheetCols(h){h=h.map(x=>low(x));const f=(re,not)=>h.findIndex(x=>re.tes
  return C}
 function sheetSt(v){v=low(v);if(!v)return '';if(/persa|perso|^no\b|rifiut|non interess/.test(v))return 'persa';if(/client|chius|vint|acquist|iscritt/.test(v))return 'cliente';if(/appunt|consulenz|call|prova|fissat/.test(v))return 'appuntamento';if(/contatt|rispost|sentit|scritt|chiamat/.test(v))return 'contattata';if(/nuov|da contatt/.test(v))return 'nuova';return ''}
 let sheetBusy=false;
-async function sheetSync(auto,idIn){const Sh=SHEET(),id=idIn||Sh?.id;if(!id||sheetBusy)return;
- const m=await getMcp();if(!m){if(!auto)toast('Il foglio Google si legge solo aprendo l\'app dentro Claude');return}
- sheetBusy=true;const st=$('#shst');if(st&&!auto)st.textContent='Leggo il foglio…';
- try{const r=await m.callTool(DRV,'download_file_content',{fileId:id,exportMimeType:'text/csv'},{cache:false});
-  const rows=parseCSV(sheetText(r));if(!rows.length)throw {msg:'Il foglio è vuoto'};
-  const before=JSON.stringify(S);const H=rows[0],C=sheetCols(H);if(C.name<0)throw {msg:'Nel foglio non trovo la colonna con il nome (intestazione «Nome» o «Nome e cognome»)'};
+function leadRowsImport(rows){const H=rows[0],C=sheetCols(H);if(C.name<0)throw {msg:'Nel foglio non trovo la colonna con il nome (intestazione «Nome» o «Nome e cognome»)'};
   const g=(r,i)=>i>=0?norm(r[i]||''):'';let add=0;const fresh=[];const td=tdISO();
   for(const r of rows.slice(1)){const name=[g(r,C.name),g(r,C.sur)].filter(Boolean).join(' ');if(!name)continue;
    const pd=parseDate(g(r,C.dt));const dt=pd&&pd.y>2000?isoD(pd.y,pd.m,pd.d):td;
@@ -1288,6 +1283,13 @@ async function sheetSync(auto,idIn){const Sh=SHEET(),id=idIn||Sh?.id;if(!id||she
    const pn=parseDate(g(r,C.next));
    LEADS().push({id:uid(),dt,name,contact,ch:g(r,C.ch),serv:g(r,C.serv),st:sheetSt(g(r,C.st))||'nuova',next:pn&&pn.y>2000?isoD(pn.y,pn.m,pn.d):'',note:C.note.map(i=>g(r,i)).filter(Boolean).join(' · '),why:g(r,C.why),src:'sheet',sk,nw:true});add++;fresh.push(LEADS()[LEADS().length-1])}
   const cols=Object.entries({Data:C.dt,Nome:C.name,Cognome:C.sur,Telefono:C.tel,Email:C.mail,Instagram:C.ig,Canale:C.ch,Interesse:C.serv,Stato:C.st,Richiamare:C.next,Motivo:C.why}).filter(([k,i])=>i>=0).map(([k,i])=>[k,norm(H[i])]).concat(C.note.map(i=>['Note',norm(H[i])]));
+ return {add,fresh,cols}}
+async function sheetSync(auto,idIn){const Sh=SHEET(),id=idIn||Sh?.id;if(!id||sheetBusy)return;
+ const m=await getMcp();if(!m){if(!auto)toast('Il foglio Google si legge solo aprendo l\'app dentro Claude');return}
+ sheetBusy=true;const st=$('#shst');if(st&&!auto)st.textContent='Leggo il foglio…';
+ try{const r=await m.callTool(DRV,'download_file_content',{fileId:id,exportMimeType:'text/csv'},{cache:false});
+  const rows=parseCSV(sheetText(r));if(!rows.length)throw {msg:'Il foglio è vuoto'};
+  const before=JSON.stringify(S);const {add,fresh,cols}=leadRowsImport(rows);
   if(add&&!auto){undo.push(before);if(undo.length>30)undo.shift()}
   S.settings.sheet={...(Sh&&Sh.id===id?Sh:{}),id,url:`https://docs.google.com/spreadsheets/d/${id}/edit`,at:Date.now(),rows:rows.length-1,cols,err:''};
   commit(add?['leads','settings']:['settings'],tab==='richieste');
@@ -1306,11 +1308,11 @@ setInterval(()=>{const Sh=SHEET();if(Sh&&Sh.id&&!sheetBusy&&!(db&&!ready))sheetS
 setTimeout(()=>{const Sh=SHEET();if(Sh&&Sh.id&&!sheetBusy&&!(db&&!ready))sheetSync(true)},6000);
 function sheetCard(){const Sh=SHEET();
  if(!Sh)return `<section class="card"><h2>Collega il tuo foglio Google</h2><p class="small mut" style="margin:0 0 10px">Incolla il link del foglio dove arrivano le richieste (anche quello delle risposte di un modulo Google). L'app legge la prima scheda e aggiunge qui le richieste nuove; quelle che hai già non vengono duplicate. Servono le intestazioni in prima riga, almeno «Nome».</p>
- <div class="grid" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Link del foglio Google<input id="shurl" placeholder="https://docs.google.com/spreadsheets/d/…" inputmode="url"></label><button type="button" class="pri" id="shgo">Collega</button></div><p class="small mut" id="shst" style="margin:8px 0 0"></p></section>`;
+ <div class="grid" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Link del foglio Google<input id="shurl" placeholder="https://docs.google.com/spreadsheets/d/…" inputmode="url"></label><button type="button" class="pri" id="shgo">Collega</button></div><p class="small mut" id="shst" style="margin:8px 0 0"></p><details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:600">Oppure incolla le righe dal foglio</summary><p class="small mut" style="margin:6px 0">Nel foglio seleziona tutto (intestazioni comprese, ⌘A o Ctrl+A), copia e incolla qui: aggiunge solo le persone che non hai già.</p><textarea id="shpaste" rows="4" style="width:100%" placeholder="Incolla qui le righe copiate dal foglio"></textarea><div class="row" style="margin-top:6px"><button type="button" class="sm pri" id="shpgo">Importa le righe incollate</button></div></details></section>`;
  return `<section class="card"><div class="ch"><h2>Foglio Google collegato</h2><div class="row" style="margin:0"><button type="button" class="sm pri" id="shsync">Aggiorna dal foglio</button><a href="${esc(Sh.url)}" target="_blank" rel="noopener"><button type="button" class="sm">Apri il foglio</button></a><button type="button" class="sm" id="shoff">Scollega</button></div></div>
  <p class="small" id="shst" style="margin:6px 0 0">${Sh.err?esc(Sh.err):Sh.at?`Ultima lettura ${dtTxt(new Date(Sh.at).toISOString())} · ${Sh.rows} righe nel foglio · ${LEADS().filter(l=>l.src==='sheet').length} richieste arrivate da lì`:'Non ancora letto'}</p>
  ${Sh.cols&&Sh.cols.length?`<p class="small mut" style="margin:6px 0 0">Colonne lette: ${Sh.cols.map(([k,v])=>`${k} ← «${esc(v)}»`).join(' · ')}</p>`:''}
- <p class="small" id="shnot" style="margin:6px 0 0"></p><p class="small mut" style="margin:6px 0 0">Mentre l'app è aperta controlla il foglio ogni 3 minuti: quando arriva una persona nuova la aggiunge qui, suona, mette il numero rosso su «Richieste» e, se l'hai installata come app sul computer, ti manda una notifica. Si aggiorna anche quando apri Richieste. Le richieste nuove del foglio entrano come «Nuova» (o con lo stato scritto nel foglio); poi stato, note e richiami li gestisci qui.</p></section>`}
+ <p class="small" id="shnot" style="margin:6px 0 0"></p><p class="small mut" style="margin:6px 0 0">Mentre l'app è aperta controlla il foglio ogni 3 minuti: quando arriva una persona nuova la aggiunge qui, suona, mette il numero rosso su «Richieste» e, se l'hai installata come app sul computer, ti manda una notifica. Si aggiorna anche quando apri Richieste.  Le richieste nuove del foglio entrano come «Nuova» (o con lo stato scritto nel foglio); poi stato, note e richiami li gestisci qui.</p><details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:600">Oppure incolla le righe dal foglio</summary><p class="small mut" style="margin:6px 0">Nel foglio seleziona tutto (intestazioni comprese, ⌘A o Ctrl+A), copia e incolla qui: aggiunge solo le persone che non hai già.</p><textarea id="shpaste" rows="4" style="width:100%" placeholder="Incolla qui le righe copiate dal foglio"></textarea><div class="row" style="margin-top:6px"><button type="button" class="sm pri" id="shpgo">Importa le righe incollate</button></div></details></section>`}
 function vRichieste(){
  const Y=ui.year==='all'?null:+ui.year,all=leadsOf(Y).map(leadInfo).sort((a,b)=>String(b.l.dt).localeCompare(String(a.l.dt)));
  const n=all.length,cl=all.filter(x=>x.st==='cliente'),lost=all.filter(x=>x.st==='persa'),open=all.filter(x=>isOpen(x.st));
@@ -1357,6 +1359,7 @@ function vRichieste(){
 function setupRichieste(){
  const f=$('#lf');
  const sg=$('#shgo');if(sg)sg.onclick=()=>{const id=sheetIdOf($('#shurl').value);if(!id){toast('Incolla il link del foglio Google (docs.google.com/spreadsheets/…)');$('#shurl').focus();return}sheetSync(false,id)};
+ const sp=$('#shpgo');if(sp)sp.onclick=()=>{const t=$('#shpaste').value;const rows=parseCSV(t);if(rows.length<2){toast('Incolla anche la riga delle intestazioni e almeno una richiesta');return}const before=JSON.stringify(S);let r;try{r=leadRowsImport(rows)}catch(e){toast(e&&e.msg||'Righe non leggibili');return}if(r.add){undo.push(before);if(undo.length>30)undo.shift();commit(['leads']);leadBadge()}toast(r.add?`${r.add} ${r.add===1?'richiesta importata':'richieste importate'}`:'Nessuna richiesta nuova: le avevi già tutte',r.add?doUndo:undefined)};
  const ss=$('#shsync');if(ss)ss.onclick=()=>sheetSync(false);
  const so=$('#shoff');if(so)so.onclick=()=>{if(so.dataset.arm!=='1'){so.dataset.arm='1';so.textContent='Conferma scollega';setTimeout(()=>{if(so.isConnected){so.dataset.arm='';so.textContent='Scollega'}},5000);return}snap();delete S.settings.sheet;commit(['settings']);toast('Foglio scollegato: le richieste già importate restano',doUndo)};
  {const Sh=SHEET();if(Sh&&Sh.id&&!sheetBusy&&(!Sh.at||Date.now()-Sh.at>5*60e3))setTimeout(()=>sheetSync(true),400)}
