@@ -799,6 +799,7 @@ let scanCtl=null,thumbUrls=[],review=[];
 function openSheet(title,html){$('#shT').textContent=title;$('#shB').innerHTML=html;$('#sheet').hidden=false}
 function closeSheet(){scanCtl&&scanCtl.abort();scanCtl=null;$('#sheet').hidden=true;$('#shB').innerHTML='';for(const u of thumbUrls)URL.revokeObjectURL(u);thumbUrls=[]}
 $('#shX').onclick=closeSheet;
+$('#shB').addEventListener('click',e=>{const b=e.target.closest('button[data-led]');if(!b)return;closeSheet();ui.ledit=b.dataset.led;if(tab!=='richieste'){location.hash='#richieste';setTimeout(()=>{ui.ledit=b.dataset.led;render()},50)}else render();setTimeout(()=>$('#lfcard')?.scrollIntoView({behavior:'smooth',block:'center'}),80)});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 const scanErr={not_granted:'Non hai consentito a questa app di usare Claude.',sampling_disabled:'Claude non è disponibile per questo account.',rate_limited:'Troppe richieste: riprova tra qualche minuto.',image_rejected:'Immagine non accettata: prova con uno screenshot PNG o JPEG più piccolo.',images_unavailable:'In questa finestra non si possono inviare immagini a Claude.',refused:'Claude non ha potuto leggere queste immagini.',invalid_json:'Non sono riuscito a leggere la risposta: riprova.',session_expired:'Accedi di nuovo a Claude e riprova.'};
@@ -1265,6 +1266,19 @@ function dIt(s){const [y,m,d]=String(s||'').split('-').map(Number);return y?`${d
 const SHEET=()=>S.settings.sheet||null;
 function sheetIdOf(u){u=norm(u);const m=u.match(/\/d\/([a-zA-Z0-9_-]{20,})/)||u.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);return m?m[1]:/^[a-zA-Z0-9_-]{25,}$/.test(u)?u:null}
 function sheetText(r){try{return drvText(r)}catch(e){}for(const b of r.content||[])if(b&&b.type==='text'&&typeof b.text==='string'&&b.text.includes(','))return b.text;throw new Error('contenuto non leggibile')}
+const SST=["Fissato l'Appuntamento","Inizia il percorso ma manca il versamento","Pagato","Consulenza fatta ma non ha accettato","Mai fatto la consulenza","Contattato","Consulenza fatta ma ci pensa","Lista di attesa","In sospeso per orario","Proposta per Riccardo","Accettato Riccardo","Gente rifiutata","Consulenza a pagamento"];
+function stSelVal(l,st){return l.sst?l.sst:st==='nuova'?'':'@'+st}
+function stOpts(l,st){const cur=stSelVal(l,st);const o=[['','Da gestire'],...SST.map(x=>[x,x])];if(cur&&!o.some(x=>x[0]===cur))o.push([cur,cur.startsWith('@')?lstName(cur.slice(1)):cur]);return o.map(([v,t])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`).join('')}
+function applySt(l,v){const wasW=l.why&&(SST.includes(l.why));if(!v){l.st='nuova';l.sst=''}else if(v.startsWith('@')){l.st=v.slice(1);l.sst=''}else{l.sst=v;l.st=sheetSt(v);if(l.st==='persa'&&(!l.why||wasW))l.why=v}if(l.st!=='persa'&&wasW)l.why='';delete l.hist}
+let SHEET_CSV=(()=>{try{return localStorage.getItem('mlfin.sheetcsv')||''}catch(e){return ''}})();
+function leadForm(l){if(!SHEET_CSV||l.src!=='sheet')return null;const rows=parseCSV(SHEET_CSV);if(rows.length<2)return null;const H=rows[0],C=sheetCols(H);const g=(r,i)=>i>=0?norm(r[i]||''):'';
+ for(const r of rows.slice(1)){const k=rowSk(r,C,g);if(k&&k.sk===l.sk)return H.map((h,i)=>[norm(h),norm(r[i]||'')]).filter(([h,v])=>v&&h)}return null}
+function rowSk(r,C,g){const name=[g(r,C.name),g(r,C.sur)].filter(Boolean).join(' ');if(!name)return null;const pd=parseDate(g(r,C.dt));const dt=pd&&pd.y>2000?isoD(pd.y,pd.m,pd.d):tdISO();
+ const contact=[...new Map([g(r,C.tel),g(r,C.mail),g(r,C.ig)].filter(Boolean).map(x=>[low(x),x])).values()].join(' · ');return {name,dt,contact,sk:low(name)+'|'+dt+'|'+low(contact)}}
+function showScheda(l){const x=leadInfo(l),f=leadForm(l);
+ const head=`<div class="hb" style="grid-template-columns:auto minmax(0,1fr);margin-bottom:12px"><span class="small mut">Richiesta del</span><span>${dIt(l.dt)}</span><span class="small mut">Stato</span><span><b>${x.st==='cliente'&&x.iv.length?'Diventata cliente':esc(l.sst||lstName(x.st))}</b>${x.iv.length?` · ${x.iv.length} ${x.iv.length===1?'fattura':'fatture'}, ${eur0(x.rev)}`:''}</span>${l.contact?`<span class="small mut">Contatto</span><span>${esc(l.contact)}</span>`:''}${l.ch?`<span class="small mut">Canale</span><span>${esc(l.ch)}</span>`:''}${l.serv?`<span class="small mut">Interessata a</span><span>${esc(l.serv)}</span>`:''}${l.next?`<span class="small mut">Richiamare il</span><span>${dIt(l.next)}</span>`:''}${l.why?`<span class="small mut">Motivo</span><span>${esc(l.why)}</span>`:''}</div>`;
+ const body=f?`<h3 style="margin:14px 0 8px">Cosa ha scritto nel modulo</h3><div style="display:grid;gap:10px">${f.map(([h,v])=>`<div><div class="small mut">${esc(h)}</div><div style="white-space:pre-wrap">${esc(v)}</div></div>`).join('')}</div>`:l.src==='sheet'?'<p class="mut">Le risposte complete del modulo si vedono dopo il prossimo aggiornamento dal foglio: premi «Aggiorna» in cima a Richieste.</p>':(l.note?`<h3 style="margin:14px 0 8px">Note</h3><p style="white-space:pre-wrap">${esc(l.note)}</p>`:'<p class="mut">Richiesta aggiunta a mano: nessun modulo compilato.</p>');
+ openSheet(l.name,head+body+`<div class="row" style="margin-top:16px"><button type="button" class="sm" data-led="${esc(l.id)}">Modifica</button></div>`)}
 const NOTE_L=[[/patologi|^se s[iì],? qual/,'Patologie'],[/perch[eé] vorresti|obiettiv/,'Obiettivo'],[/osservazion|^note|commento/,'Note'],[/abiti|zona|citt[aà]|residen/,'Zona'],[/preferiresti|coach/,'Preferenza'],[/disponibil/,'Disponibilità'],[/messaggio|contattat/,'Messaggio'],[/esigenz|dettagl|domanda|descri/,'Dettagli']];
 function sheetCols(h){h=h.map(x=>low(x));const used=new Set();
  const f=(res,not)=>{for(const re of [].concat(res)){const i=h.findIndex((x,k)=>!used.has(k)&&re.test(x)&&!(not&&not.test(x)));if(i>=0){used.add(i);return i}}return -1};
@@ -1296,17 +1310,17 @@ function leadRowsImport(rows,init){const H=rows[0],C=sheetCols(H);if(C.name<0)th
    const contact=[...new Map([g(r,C.tel),g(r,C.mail),g(r,C.ig)].filter(Boolean).map(x=>[low(x),x])).values()].join(' · ');const t0=fromT(dt);
    const sk=low(name)+'|'+dt+'|'+low(contact);
    const sv=g(r,C.st),ex=LEADS().find(l=>l.sk===sk||(cliKey(l.name)===cliKey(name)&&Math.abs(fromT(l.dt)-t0)<=7));
-   if(ex){if(C.st>=0&&ex.src==='sheet'&&(ex.sst||'')!==sv){ex.sst=sv;if(sv){ex.st=sheetSt(sv);if(ex.st==='persa'&&!ex.why)ex.why=sv;delete ex.hist;delete ex.nw}else if(!ex.hist)ex.st='nuova';upd++}continue}
+   if(ex){if(C.st>=0&&ex.src==='sheet'&&(ex.fsst??ex.sst??'')!==sv){ex.fsst=sv;if(sv){applySt(ex,sv);delete ex.nw}upd++}continue}
    const old=init&&(Date.now()-new Date(dt).getTime())>30*864e5;const ch=yesNo(g(r,C.ch))?'':g(r,C.ch);
    const pn=parseDate(g(r,C.next));
-   LEADS().push({id:uid(),dt,name,contact,ch,serv:servShort(g(r,C.serv)),st:sheetSt(sv)||'nuova',sst:sv,...(sheetSt(sv)==='persa'?{why:sv}:{}),next:pn&&pn.y>2000?isoD(pn.y,pn.m,pn.d):'',note:[...new Set(C.note.map((i,k)=>{const v=g(r,i);return v&&!yesNo(v)?(C.noteL[k]?C.noteL[k]+': ':'')+v:''}).filter(Boolean))].join(' · ').slice(0,400),src:'sheet',sk,...(old||sv?{hist:old&&!sv}:{nw:true})});if(g(r,C.why))LEADS()[LEADS().length-1].why=g(r,C.why);add++;if(!old&&!sv)fresh.push(LEADS()[LEADS().length-1])}
+   LEADS().push({id:uid(),dt,name,contact,ch,serv:servShort(g(r,C.serv)),st:sheetSt(sv)||'nuova',sst:sv,fsst:sv,...(sheetSt(sv)==='persa'?{why:sv}:{}),next:pn&&pn.y>2000?isoD(pn.y,pn.m,pn.d):'',note:[...new Set(C.note.map((i,k)=>{const v=g(r,i);return v&&!yesNo(v)?(C.noteL[k]?C.noteL[k]+': ':'')+v:''}).filter(Boolean))].join(' · ').slice(0,400),src:'sheet',sk,...(old||sv?{hist:old&&!sv}:{nw:true})});if(g(r,C.why))LEADS()[LEADS().length-1].why=g(r,C.why);add++;if(!old&&!sv)fresh.push(LEADS()[LEADS().length-1])}
   const cols=Object.entries({Data:C.dt,Nome:C.name,Cognome:C.sur,Telefono:C.tel,Email:C.mail,Instagram:C.ig,Canale:C.ch,Interesse:C.serv,Stato:C.st,Richiamare:C.next,Motivo:C.why}).filter(([k,i])=>i>=0).map(([k,i])=>[k,norm(H[i])]).concat(C.note.map((i,k)=>[C.noteL[k]||'Note',norm(H[i])]));
  return {add,upd,fresh,cols}}
 async function sheetSync(auto,idIn){const Sh=SHEET(),id=idIn||Sh?.id;if(!id||sheetBusy)return;
  const m=await getMcp();if(!m){if(!auto)toast('Il foglio Google si legge solo aprendo l\'app dentro Claude');return}
  sheetBusy=true;const st=$('#shst');if(st&&!auto)st.textContent='Leggo il foglio…';
  try{const r=await m.callTool(DRV,'download_file_content',{fileId:id,exportMimeType:'text/csv'},{cache:false});
-  const rows=parseCSV(sheetText(r));if(!rows.length)throw {msg:'Il foglio è vuoto'};
+  const txt=sheetText(r);SHEET_CSV=txt;try{localStorage.setItem('mlfin.sheetcsv',txt)}catch(e){}const rows=parseCSV(txt);if(!rows.length)throw {msg:'Il foglio è vuoto'};
   const before=JSON.stringify(S);const init=!(Sh&&Sh.id===id&&Sh.at);const {add,upd,fresh,cols}=leadRowsImport(rows,init);
   if(add&&!auto){undo.push(before);if(undo.length>30)undo.shift()}
   S.settings.sheet={...(Sh&&Sh.id===id?Sh:{}),id,url:(Sh&&Sh.id===id&&Sh.url)||`https://docs.google.com/spreadsheets/d/${id}/edit`,at:Date.now(),rows:rows.length-1,cols,err:''};
@@ -1346,8 +1360,8 @@ function vRichieste(){
  const chs=leadGroup(all,x=>norm(x.l.ch)),svs=leadGroup(all,x=>norm(x.l.serv)),why=leadGroup(lost.filter(x=>!x.l.hist||x.l.why),x=>norm(x.l.why)||'motivo non scritto');
  const gTab=(rows,h)=>rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>${h}</th><th class="num">Richieste</th><th class="num">Clienti</th><th class="num">Conversione</th><th class="num">Incassato</th></tr></thead><tbody>${rows.map(([k,g])=>{const c=g.c+g.p,p=c?Math.round(g.c/c*100):null;return `<tr><td><b>${esc(k)}</b></td><td class="num">${g.n}</td><td class="num">${g.c}</td><td class="num">${p==null?'<span class="mut">—</span>':`<span class="sdc ${p>=50?'pos':p>=25?'even':'neg'}">${p}%</span>`}</td><td class="num">${g.rev?eur0(g.rev):'<span class="mut">—</span>'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="mut">Ancora nessun dato.</p>';
  const row=x=>{const l=x.l;return `<tr${ui.ledit===l.id?' class="edit"':l.nw?' class="nw"':''}><td style="white-space:nowrap">${dIt(l.dt)}</td><td><b>${esc(l.name)}</b>${l.contact?`<span class="tag">${esc(l.contact)}</span>`:''}${l.nw?'<span class="tag"><b>Nuova dal foglio</b></span>':''}${x.was?'<span class="tag">era già cliente</span>':''}${l.note?`<span class="tag clamp" title="Tocca per leggere tutto" data-clamp>${esc(l.note)}</span>`:''}</td><td>${esc(l.ch||'')}${l.serv?`<span class="tag">${esc(l.serv)}</span>`:''}</td>
-  <td>${x.st==='cliente'?`<b>Diventata cliente</b><span class="tag"><button type="button" class="linkb" data-lfat="${esc(l.id)}" title="Apri le sue fatture">${x.iv.length} ${x.iv.length===1?'fattura':'fatture'} · ${eur0(x.rev)}</button>${x.days!=null?` · dopo ${x.days} gg`:''}</span>`:`<select data-lst="${esc(l.id)}" aria-label="Stato di ${esc(l.name)}">${LST.map(([v,t])=>`<option value="${v}"${x.st===v?' selected':''}>${t}</option>`).join('')}</select>${x.st==='persa'&&l.why?`<span class="tag">${esc(l.why)}</span>`:''}${l.sst&&x.st!=='persa'?`<span class="tag">dal foglio: ${esc(l.sst)}</span>`:''}${x.st==='persa'&&l.hist&&!l.why?'<span class="tag">storico del modulo, nessuna fattura</span>':''}${isOpen(x.st)&&l.next?`<span class="tag${l.next<=td?' over':''}">richiama ${l.next<td?'dal':'il'} ${dIt(l.next)}</span>`:''}`}</td>
-  <td class="act">${x.st!=='cliente'&&x.st!=='persa'?`<button type="button" data-linv="${esc(l.id)}" title="Apre Fatture con cliente e servizio già scritti">Crea fattura</button>`:''}<button type="button" data-led="${esc(l.id)}">Modifica</button><button type="button" data-ldel="${esc(l.id)}">Elimina</button></td></tr>`};
+  <td>${x.st==='cliente'&&x.iv.length?`<b>Diventata cliente</b><span class="tag"><button type="button" class="linkb" data-lfat="${esc(l.id)}" title="Apri le sue fatture">${x.iv.length} ${x.iv.length===1?'fattura':'fatture'} · ${eur0(x.rev)}</button>${x.days!=null?` · dopo ${x.days} gg`:''}</span>`:`<select data-lst="${esc(l.id)}" aria-label="Stato di ${esc(l.name)}">${stOpts(l,x.st)}</select>${x.st==='persa'&&l.why&&l.why!==l.sst?`<span class="tag">${esc(l.why)}</span>`:''}${x.st==='persa'&&l.hist&&!l.why?'<span class="tag">storico del modulo, nessuna fattura</span>':''}${isOpen(x.st)&&l.next?`<span class="tag${l.next<=td?' over':''}">richiama ${l.next<td?'dal':'il'} ${dIt(l.next)}</span>`:''}`}</td>
+  <td class="act"><button type="button" data-lsch="${esc(l.id)}">Scheda</button>${x.st!=='cliente'&&x.st!=='persa'?`<button type="button" data-linv="${esc(l.id)}" title="Apre Fatture con cliente e servizio già scritti">Crea fattura</button>`:''}<button type="button" data-led="${esc(l.id)}">Modifica</button><button type="button" data-ldel="${esc(l.id)}">Elimina</button></td></tr>`};
  return sheetCard()+`<section class="card"><div class="ch"><h2>Richieste ${Y??'di tutti gli anni'}</h2><a href="#assistente"><button type="button" class="sm pri" id="lask">Analizza le richieste con l'assistente</button></a></div>
  <p class="mut" style="margin:6px 0 0">Le richieste dei nuovi clienti, dal primo contatto alla prima fattura. Quando a nome della persona c'è una fattura, la richiesta diventa «cliente» da sola e vedi quanto ti ha portato.</p>
  <div class="kpis"><div class="kpi acc"><span>Richieste</span><b>${n}</b><small>${open.length} aperte</small></div>
@@ -1362,7 +1376,7 @@ function vRichieste(){
   <label class="w2">Nome<input name="name" list="dl-cli" required value="${esc(e?.name)}" placeholder="Nome e cognome"></label>
   <label class="w2">Contatto<input name="contact" value="${esc(e?.contact)}" placeholder="telefono, @instagram, email"></label>
   <label class="w2">Interessata a<input name="serv" list="dl-serv" value="${esc(e?.serv)}" placeholder="es. Pacchetto 10 PT, Coaching"></label>
-  <label>Stato<select name="st">${LST.map(([v,t])=>`<option value="${v}"${(e?e.st||'nuova':'nuova')===v?' selected':''}>${t}</option>`).join('')}</select></label>
+  <label>Stato<select name="st">${stOpts(e||{},e?stOf(e):'nuova')}</select></label>
   <label>Richiamare il<input name="next" type="date" value="${esc(e?.next)}"></label>
   <label class="w2">Note<input name="note" value="${esc(e?.note)}" placeholder="obiettivo, disponibilità, budget…"></label>
   <label class="w2">Se persa, perché<input name="why" list="dl-why" value="${esc(e?.why)}" placeholder="prezzo, orari, distanza…"></label>
@@ -1388,18 +1402,19 @@ function setupRichieste(){
   else if(st==='denied'){el.innerHTML='<button type="button" class="sm" id="shnb">Riattiva le notifiche</button>';$('#shnb').onclick=()=>DESK.permissions.manage().then(render,()=>{})}
   else el.innerHTML='<span class="mut">Per le notifiche anche quando la finestra non è in primo piano, installa l\'app sul computer (tasto «Installa come app» in alto, dall\'app desktop di Claude).</span>'})();
  if(f)f.onsubmit=ev=>{ev.preventDefault();const name=norm(f.name.value);if(!name){toast('Scrivi il nome');f.name.focus();return}if(!/^\d{4}-\d{2}-\d{2}$/.test(f.dt.value)){toast('Data non valida');f.dt.focus();return}
-  const nv={dt:f.dt.value,name,contact:norm(f.contact.value),ch:norm(f.ch.value),serv:norm(f.serv.value),st:f.st.value,next:f.next.value||'',note:norm(f.note.value),why:norm(f.why.value)};
+  const nv={dt:f.dt.value,name,contact:norm(f.contact.value),ch:norm(f.ch.value),serv:norm(f.serv.value),next:f.next.value||'',note:norm(f.note.value),why:norm(f.why.value)};
   if(nv.st!=='persa')nv.why=nv.why||'';
-  snap();const l=ui.ledit&&LEADS().find(x=>x.id===ui.ledit);if(l){Object.assign(l,nv);delete l.hist}else LEADS().push({id:uid(),...nv});ui.ledit=null;ui.ladd=false;commit(['leads']);toast(l?'Richiesta aggiornata':'Richiesta aggiunta',doUndo)};
+  snap();const l0=ui.ledit&&LEADS().find(x=>x.id===ui.ledit);const l=l0||{id:uid()};Object.assign(l,nv);if(stSelVal(l,stOf(l))!==f.st.value||!l0)applySt(l,f.st.value);if(!l0)LEADS().push(l);ui.ledit=null;ui.ladd=false;commit(['leads']);toast(l0?'Richiesta aggiornata':'Richiesta aggiunta',doUndo)};
  const x=$('#lfx');if(x)x.onclick=()=>{ui.ledit=null;ui.ladd=false;render()};
  const la=$('#ladd');if(la)la.onclick=()=>{ui.ladd=true;render();$('#lfcard').scrollIntoView({behavior:'smooth',block:'center'});$('#lf').name.focus()};
  $('#lask').onclick=()=>{ui.askPre='Analizza le mie richieste di nuovi clienti: da quali canali arrivano quelli che comprano di più, quanto ci mettono a decidere, perché perdo gli altri e cosa potrei migliorare?'};
  const lq=$('#lq');lq.oninput=()=>{ui.lq=lq.value;clearTimeout(lq._t);lq._t=setTimeout(()=>{render();const n=$('#lq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
  $('#main').addEventListener('change',e=>{const t=e.target;
   if(t.name==='lfl'){ui.lf=t.value;render();return}
-  if(t.dataset.lst){const l=LEADS().find(x=>x.id===t.dataset.lst);if(!l)return;snap();l.st=t.value;delete l.hist;commit(['leads']);toast(`${l.name}: ${lstName(t.value)}${t.value==='persa'?' · scrivi il motivo con Modifica':''}`,doUndo)}});
+  if(t.dataset.lst){const l=LEADS().find(x=>x.id===t.dataset.lst);if(!l)return;snap();applySt(l,t.value);commit(['leads']);toast(`${l.name}: ${t.value?(t.value.startsWith('@')?lstName(t.value.slice(1)):t.value):'Da gestire'}`,doUndo)}});
  $('#main').addEventListener('click',e=>{const c=e.target.closest('[data-clamp]');if(c){c.classList.toggle('open');return}const b=e.target.closest('button');if(!b)return;
   if(b.dataset.led){ui.ledit=b.dataset.led;render();$('#lfcard').scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(b.dataset.lsch){const l=LEADS().find(x=>x.id===b.dataset.lsch);if(l)showScheda(l);return}
   if(b.dataset.lfat){const l=LEADS().find(x=>x.id===b.dataset.lfat);const iv=l&&leadInv(l);if(!iv||!iv.length)return;ui.fq=iv[0].client;ui.fm='';ui.fedit=null;ui.year=iv[iv.length-1].y;saveUi();location.hash='#fatture';return}
   if(b.dataset.ldel){snap();S.leads=LEADS().filter(l=>l.id!==b.dataset.ldel);commit(['leads']);toast('Richiesta eliminata',doUndo);return}
   if(b.dataset.linv){const l=LEADS().find(x=>x.id===b.dataset.linv);if(!l)return;ui.invPre={client:l.name,serv:l.serv||''};ui.fedit=null;location.hash='#fatture'}});
