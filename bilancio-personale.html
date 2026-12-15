@@ -208,7 +208,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 <header class="wrap">
   <claude-header class="top"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>ML LAB — Business</h1><small>Richieste, fatture, conti e tasse</small></div><button type="button" id="hbak" class="sm" title="Salva un backup su Google Drive">☁︎ Backup</button><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,.xlsx,.xls,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
   <div class="navrow">
-   <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#panoramica">Panoramica</a><a href="#assistente">Assistente</a><a href="#movimenti">Movimenti</a><a href="#fatture">Fatture</a><a href="#richieste">Richieste</a><a href="#business">Business</a><a href="#tasse">Fondo tasse</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
+   <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#richieste">Richieste</a><a href="#fatture">Fatture</a><a href="#movimenti">Movimenti</a><a href="#panoramica">Panoramica</a><a href="#business">Business</a><a href="#tasse">Fondo tasse</a><a href="#assistente">Assistente</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
    <div id="years" class="scroll chips" aria-label="Anno"></div>
   </div>
   <div id="hero"></div>
@@ -224,7 +224,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const MACRO_DEF=['PRIMARI','DISCREZIONALI','DUREVOLI'];
 const PAL=['#0d0d0d','#ffbf00','#9a9a96','#ffdf80','#4a4a48','#d4d4d0','#ffefbf'];
-const TABS=['panoramica','assistente','movimenti','fatture','richieste','business','tasse','ricorrenti','categorie','dati'];
+const TABS=['richieste','fatture','movimenti','panoramica','business','assistente','tasse','ricorrenti','categorie','dati'];
 const LS='mlfin.v1',LSU='mlfin.ui';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -243,7 +243,7 @@ try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.years)S=j}catch(e){}
 S.settings||={};S.settings.budgets||={};S.settings.recurring||=[];S.inv||={};
 let ui={year:null,f:{m:'',cat:'',macro:'',type:'',q:''},limit:300,edit:null,fm:'',fq:'',fedit:null};
 try{const u=JSON.parse(localStorage.getItem(LSU));if(u){ui.year=u.year??null;ui.f={...ui.f,...(u.f||{})}}}catch(e){}
-let tab='panoramica';
+let tab='richieste';
 
 const invYears=()=>Object.keys(S.inv||{}).filter(y=>S.inv[y]?.length).map(Number);
 const allKeys=()=>[...Object.keys(S.years),...Object.keys(S.inv||{}).map(y=>'inv:'+y),'settings','leads'];
@@ -281,7 +281,7 @@ async function flush(){
  try{
   while(dirty.size){const k=[...dirty][0];dirty.delete(k);
    try{
-    if(k==='settings')await db.doc(base+'/settings').set({kind:'settings',budgets:S.settings.budgets,recurring:S.settings.recurring,imports:S.settings.imports||[],tax:S.settings.tax||null,biz:S.settings.biz||null});
+    if(k==='settings')await db.doc(base+'/settings').set({kind:'settings',budgets:S.settings.budgets,recurring:S.settings.recurring,imports:S.settings.imports||[],tax:S.settings.tax||null,biz:S.settings.biz||null,sheet:S.settings.sheet||null});
     else if(k==='leads')await db.doc(base+'/leads').set({kind:'leads',rows:S.leads||[]});
     else if(k.startsWith('inv:')){const y=k.slice(4);await db.doc(base+'/f'+y).set({kind:'inv',year:+y,rows:S.inv[y]||[]})}
     else await db.doc(base+'/y'+k).set({kind:'year',year:+k,rows:S.years[k]||[]});
@@ -299,7 +299,7 @@ function applyRemote(qs){
   if(empty){if(yearsWithData().length||invYears().length||S.settings.recurring.length||(S.leads||[]).length){for(const k of allKeys())dirty.add(k);flush()}else status('Sincronizzato tra dispositivi');return}
  }
  const keep={},keepI={};for(const k of dirty)if(k.startsWith('inv:'))keepI[k.slice(4)]=S.inv[k.slice(4)];else if(k!=='settings'&&k!=='leads')keep[k]=S.years[k];
- const ns={years:{...years,...keep},inv:{...inv,...keepI},leads:dirty.has('leads')||!leads?(S.leads||[]):leads,settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null,biz:settings.biz||S.settings.biz||null}};
+ const ns={years:{...years,...keep},inv:{...inv,...keepI},leads:dirty.has('leads')||!leads?(S.leads||[]):leads,settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null,biz:settings.biz||S.settings.biz||null,sheet:settings.sheet||null}};
  if(stableStr(ns)===stableStr(S)){if(!dirty.size)status('Sincronizzato tra dispositivi');return}
  S=ns;saveLocal();if(!dirty.size)status('Sincronizzato tra dispositivi');
  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&$('#main').contains(a)){pendingRender=true;return}
@@ -683,7 +683,7 @@ function csvOut(){
  for(const y of yearsWithData()){const rs=[...S.years[y]].sort((a,b)=>a.m-b.m);for(const r of rs)lines.push([y,MESI[r.m].toUpperCase(),r.d||'',r.type==='in'?'Entrata':'Uscita',r.macro,r.cat,r.desc,q(String(r.amt.toFixed(2)).replace('.',','))].map((v,i)=>i===7?v:q(v)).join(','))}
  return lines.join('\n');
 }
-function restoreData(j){if(!j||!j.years||typeof j.years!=='object')throw new Error('non valido');snap();const old=Object.keys(S.years);const oldK=allKeys();S={years:j.years,inv:j.inv||{},leads:Array.isArray(j.leads)?j.leads:[],settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[],imports:j.settings?.imports||[],tax:j.settings?.tax||null,biz:j.settings?.biz||null}};for(const y of old)S.years[y]||=[];for(const k of oldK)if(k.startsWith('inv:'))S.inv[k.slice(4)]||=[];commit([...new Set([...oldK,...allKeys()])])}
+function restoreData(j){if(!j||!j.years||typeof j.years!=='object')throw new Error('non valido');snap();const old=Object.keys(S.years);const oldK=allKeys();S={years:j.years,inv:j.inv||{},leads:Array.isArray(j.leads)?j.leads:[],settings:{budgets:j.settings?.budgets||{},recurring:j.settings?.recurring||[],imports:j.settings?.imports||[],tax:j.settings?.tax||null,biz:j.settings?.biz||null,sheet:j.settings?.sheet||null}};for(const y of old)S.years[y]||=[];for(const k of oldK)if(k.startsWith('inv:'))S.inv[k.slice(4)]||=[];commit([...new Set([...oldK,...allKeys()])])}
 /* ---------- backup su Google Drive ---------- */
 const DRV='Google Drive',DFOLD='Bilancio personale - backup';
 const drvSt=()=>{try{return JSON.parse(localStorage.getItem('mlfin.drive'))||{}}catch(e){return {}}};
@@ -1254,6 +1254,51 @@ function leadsOf(Y){return LEADS().filter(l=>Y==null||String(l.dt||'').startsWit
 function leadInfo(l){const iv=leadInv(l),st=stOf(l),first=iv[0];const days=first?Math.max(0,Math.round((new Date(first.y,first.m,first.d||1)-new Date(l.dt))/864e5)):null;return {l,st,iv,rev:iv.reduce((a,v)=>a+(+v.amt||0),0),days,was:leadWasClient(l)}}
 function leadGroup(infos,key){const m=new Map();for(const x of infos){const k=key(x)||'—';const g=m.get(k)||{n:0,c:0,p:0,rev:0};g.n++;if(x.st==='cliente')g.c++;if(x.st==='persa')g.p++;g.rev+=x.rev;m.set(k,g)}return [...m].sort((a,b)=>b[1].n-a[1].n)}
 function dIt(s){const [y,m,d]=String(s||'').split('-').map(Number);return y?`${d} ${MESI[m-1].slice(0,3).toLowerCase()}${y!==CY?' '+y:''}`:''}
+/* foglio Google delle richieste */
+const SHEET=()=>S.settings.sheet||null;
+function sheetIdOf(u){u=norm(u);const m=u.match(/\/d\/([a-zA-Z0-9_-]{20,})/)||u.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);return m?m[1]:/^[a-zA-Z0-9_-]{25,}$/.test(u)?u:null}
+function sheetText(r){try{return drvText(r)}catch(e){}for(const b of r.content||[])if(b&&b.type==='text'&&typeof b.text==='string'&&b.text.includes(','))return b.text;throw new Error('contenuto non leggibile')}
+function sheetCols(h){h=h.map(x=>low(x));const f=(re,not)=>h.findIndex(x=>re.test(x)&&!(not&&not.test(x)));
+ const C={dt:f(/informazioni cronologiche|timestamp|data e ora|^data|data richiesta|data contatto|quando/,/nascita|richiam|ricontatt/),
+  name:f(/nome e cognome|nominativo|^nome|^name|cliente|chi sei/),sur:f(/cognome|surname/),
+  tel:f(/telefono|cellulare|^cell|whatsapp|numero/),mail:f(/mail/),ig:f(/instagram|^ig\b/),
+  ch:f(/canale|come ci hai|come mi hai|conosciut|fonte|provenienza|origine|sorgente/),
+  serv:f(/servizio|interess|pacchetto|percorso|tipo di richiesta|prodotto|cosa cerchi/),
+  st:f(/^stato|esito/),next:f(/richiam|ricontatt|follow/),why:f(/motivo|perch/)};
+ if(C.sur===C.name)C.sur=-1;if(C.name<0&&C.sur>=0){C.name=C.sur;C.sur=-1}
+ const used=new Set(Object.values(C).filter(i=>i>=0));C.note=h.map((x,i)=>i).filter(i=>!used.has(i)&&/note|messaggio|obiettiv|commento|descri|esigenz|dettagl|domanda|disponibil/.test(h[i]));
+ return C}
+function sheetSt(v){v=low(v);if(!v)return '';if(/persa|perso|^no\b|rifiut|non interess/.test(v))return 'persa';if(/client|chius|vint|acquist|iscritt/.test(v))return 'cliente';if(/appunt|consulenz|call|prova|fissat/.test(v))return 'appuntamento';if(/contatt|rispost|sentit|scritt|chiamat/.test(v))return 'contattata';if(/nuov|da contatt/.test(v))return 'nuova';return ''}
+let sheetBusy=false;
+async function sheetSync(auto,idIn){const Sh=SHEET(),id=idIn||Sh?.id;if(!id||sheetBusy)return;
+ const m=await getMcp();if(!m){if(!auto)toast('Il foglio Google si legge solo aprendo l\'app dentro Claude');return}
+ sheetBusy=true;const st=$('#shst');if(st&&!auto)st.textContent='Leggo il foglio…';
+ try{const r=await m.callTool(DRV,'download_file_content',{fileId:id,exportMimeType:'text/csv'},{cache:false});
+  const rows=parseCSV(sheetText(r));if(!rows.length)throw {msg:'Il foglio è vuoto'};
+  const before=JSON.stringify(S);const H=rows[0],C=sheetCols(H);if(C.name<0)throw {msg:'Nel foglio non trovo la colonna con il nome (intestazione «Nome» o «Nome e cognome»)'};
+  const g=(r,i)=>i>=0?norm(r[i]||''):'';let add=0;const td=tdISO();
+  for(const r of rows.slice(1)){const name=[g(r,C.name),g(r,C.sur)].filter(Boolean).join(' ');if(!name)continue;
+   const pd=parseDate(g(r,C.dt));const dt=pd&&pd.y>2000?isoD(pd.y,pd.m,pd.d):td;
+   const contact=[g(r,C.tel),g(r,C.mail),g(r,C.ig)].filter(Boolean).join(' · ');
+   const sk=low(name)+'|'+dt+'|'+low(contact);
+   if(LEADS().some(l=>l.sk===sk||(cliKey(l.name)===cliKey(name)&&l.dt===dt)))continue;
+   const pn=parseDate(g(r,C.next));
+   LEADS().push({id:uid(),dt,name,contact,ch:g(r,C.ch),serv:g(r,C.serv),st:sheetSt(g(r,C.st))||'nuova',next:pn&&pn.y>2000?isoD(pn.y,pn.m,pn.d):'',note:C.note.map(i=>g(r,i)).filter(Boolean).join(' · '),why:g(r,C.why),src:'sheet',sk});add++}
+  const cols=Object.entries({Data:C.dt,Nome:C.name,Cognome:C.sur,Telefono:C.tel,Email:C.mail,Instagram:C.ig,Canale:C.ch,Interesse:C.serv,Stato:C.st,Richiamare:C.next,Motivo:C.why}).filter(([k,i])=>i>=0).map(([k,i])=>[k,norm(H[i])]).concat(C.note.map(i=>['Note',norm(H[i])]));
+  if(add&&!auto){undo.push(before);if(undo.length>30)undo.shift()}
+  S.settings.sheet={...(Sh&&Sh.id===id?Sh:{}),id,url:`https://docs.google.com/spreadsheets/d/${id}/edit`,at:Date.now(),rows:rows.length-1,cols,err:''};
+  commit(add?['leads','settings']:['settings'],tab==='richieste');
+  if(add||!auto)toast(add?`${add} ${add===1?'nuova richiesta':'nuove richieste'} dal foglio Google`:'Foglio letto: nessuna richiesta nuova',add&&!auto?doUndo:undefined)}
+ catch(e){const msg=e&&e.msg?e.msg:e&&e.code==='tool_error'?'Non riesco ad aprire il foglio: controlla il link e che il foglio sia nel Google Drive collegato a Claude':e&&e.code?drvErr(e):'Il foglio non si legge: deve essere un foglio Google (non un file Excel caricato)';
+  if(Sh&&Sh.id===id){Sh.err=msg;saveLocal()}if(!auto)toast(msg);const s2=$('#shst');if(s2)s2.textContent=msg}
+ finally{sheetBusy=false}}
+function sheetCard(){const Sh=SHEET();
+ if(!Sh)return `<section class="card"><h2>Collega il tuo foglio Google</h2><p class="small mut" style="margin:0 0 10px">Incolla il link del foglio dove arrivano le richieste (anche quello delle risposte di un modulo Google). L'app legge la prima scheda e aggiunge qui le richieste nuove; quelle che hai già non vengono duplicate. Servono le intestazioni in prima riga, almeno «Nome».</p>
+ <div class="grid" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Link del foglio Google<input id="shurl" placeholder="https://docs.google.com/spreadsheets/d/…" inputmode="url"></label><button type="button" class="pri" id="shgo">Collega</button></div><p class="small mut" id="shst" style="margin:8px 0 0"></p></section>`;
+ return `<section class="card"><div class="ch"><h2>Foglio Google collegato</h2><div class="row" style="margin:0"><button type="button" class="sm pri" id="shsync">Aggiorna dal foglio</button><a href="${esc(Sh.url)}" target="_blank" rel="noopener"><button type="button" class="sm">Apri il foglio</button></a><button type="button" class="sm" id="shoff">Scollega</button></div></div>
+ <p class="small" id="shst" style="margin:6px 0 0">${Sh.err?esc(Sh.err):Sh.at?`Ultima lettura ${dtTxt(new Date(Sh.at).toISOString())} · ${Sh.rows} righe nel foglio · ${LEADS().filter(l=>l.src==='sheet').length} richieste arrivate da lì`:'Non ancora letto'}</p>
+ ${Sh.cols&&Sh.cols.length?`<p class="small mut" style="margin:6px 0 0">Colonne lette: ${Sh.cols.map(([k,v])=>`${k} ← «${esc(v)}»`).join(' · ')}</p>`:''}
+ <p class="small mut" style="margin:6px 0 0">Si aggiorna da solo quando apri Richieste. Le richieste nuove del foglio entrano come «Nuova» (o con lo stato scritto nel foglio); poi stato, note e richiami li gestisci qui.</p></section>`}
 function vRichieste(){
  const Y=ui.year==='all'?null:+ui.year,all=leadsOf(Y).map(leadInfo).sort((a,b)=>String(b.l.dt).localeCompare(String(a.l.dt)));
  const n=all.length,cl=all.filter(x=>x.st==='cliente'),lost=all.filter(x=>x.st==='persa'),open=all.filter(x=>isOpen(x.st));
@@ -1271,7 +1316,7 @@ function vRichieste(){
  const row=x=>{const l=x.l;return `<tr${ui.ledit===l.id?' class="edit"':''}><td style="white-space:nowrap">${dIt(l.dt)}</td><td><b>${esc(l.name)}</b>${l.contact?`<span class="tag">${esc(l.contact)}</span>`:''}${x.was?'<span class="tag">era già cliente</span>':''}${l.note?`<span class="tag">${esc(l.note)}</span>`:''}</td><td>${esc(l.ch||'')}${l.serv?`<span class="tag">${esc(l.serv)}</span>`:''}</td>
   <td>${x.st==='cliente'?`<b>Diventata cliente</b><span class="tag">${x.iv.length} fatture · ${eur0(x.rev)}${x.days!=null?` · dopo ${x.days} gg`:''}</span>`:`<select data-lst="${esc(l.id)}" aria-label="Stato di ${esc(l.name)}">${LST.map(([v,t])=>`<option value="${v}"${x.st===v?' selected':''}>${t}</option>`).join('')}</select>${x.st==='persa'&&l.why?`<span class="tag">${esc(l.why)}</span>`:''}${isOpen(x.st)&&l.next?`<span class="tag${l.next<=td?' over':''}">richiama ${l.next<td?'dal':'il'} ${dIt(l.next)}</span>`:''}`}</td>
   <td class="act">${x.st!=='cliente'&&x.st!=='persa'?`<button type="button" data-linv="${esc(l.id)}" title="Apre Fatture con cliente e servizio già scritti">Crea fattura</button>`:''}<button type="button" data-led="${esc(l.id)}">Modifica</button><button type="button" data-ldel="${esc(l.id)}">Elimina</button></td></tr>`};
- return `<section class="card"><div class="ch"><h2>Richieste ${Y??'di tutti gli anni'}</h2><a href="#assistente"><button type="button" class="sm pri" id="lask">Analizza le richieste con l'assistente</button></a></div>
+ return sheetCard()+`<section class="card"><div class="ch"><h2>Richieste ${Y??'di tutti gli anni'}</h2><a href="#assistente"><button type="button" class="sm pri" id="lask">Analizza le richieste con l'assistente</button></a></div>
  <p class="mut" style="margin:6px 0 0">Le richieste dei nuovi clienti, dal primo contatto alla prima fattura. Quando a nome della persona c'è una fattura, la richiesta diventa «cliente» da sola e vedi quanto ti ha portato.</p>
  <div class="kpis"><div class="kpi acc"><span>Richieste</span><b>${n}</b><small>${open.length} aperte</small></div>
  <div class="kpi ${closed?(pct>=50?'sdk pos':'dk'):''}"><span>Diventate clienti</span><b>${cl.length}</b><small>${closed?`${pct}% di quelle chiuse (${closed})`:'nessuna chiusa per ora'}</small></div>
@@ -1299,6 +1344,10 @@ function vRichieste(){
 }
 function setupRichieste(){
  const f=$('#lf');
+ const sg=$('#shgo');if(sg)sg.onclick=()=>{const id=sheetIdOf($('#shurl').value);if(!id){toast('Incolla il link del foglio Google (docs.google.com/spreadsheets/…)');$('#shurl').focus();return}sheetSync(false,id)};
+ const ss=$('#shsync');if(ss)ss.onclick=()=>sheetSync(false);
+ const so=$('#shoff');if(so)so.onclick=()=>{if(so.dataset.arm!=='1'){so.dataset.arm='1';so.textContent='Conferma scollega';setTimeout(()=>{if(so.isConnected){so.dataset.arm='';so.textContent='Scollega'}},5000);return}snap();delete S.settings.sheet;commit(['settings']);toast('Foglio scollegato: le richieste già importate restano',doUndo)};
+ {const Sh=SHEET();if(Sh&&Sh.id&&!sheetBusy&&(!Sh.at||Date.now()-Sh.at>5*60e3))setTimeout(()=>sheetSync(true),400)}
  f.onsubmit=ev=>{ev.preventDefault();const name=norm(f.name.value);if(!name){toast('Scrivi il nome');f.name.focus();return}if(!/^\d{4}-\d{2}-\d{2}$/.test(f.dt.value)){toast('Data non valida');f.dt.focus();return}
   const nv={dt:f.dt.value,name,contact:norm(f.contact.value),ch:norm(f.ch.value),serv:norm(f.serv.value),st:f.st.value,next:f.next.value||'',note:norm(f.note.value),why:norm(f.why.value)};
   if(nv.st!=='persa')nv.why=nv.why||'';
@@ -1616,7 +1665,7 @@ document.querySelector('header').addEventListener('click',e=>{
  if(b.dataset.y){ui.year=b.dataset.y==='all'?'all':+b.dataset.y;ui.fm='';ui.fedit=null;ui.limit=300;saveUi();render();return}
  if(b.dataset.m!=null){ui.f={m:b.dataset.m,cat:'',macro:'',type:'',q:''};saveUi();location.hash='#movimenti';return}
 });
-function route(){const h=location.hash.slice(1);tab=TABS.includes(h)?h:'panoramica';ui.edit=null;ui.redit=null;ui.ledit=null;render();}
+function route(){const h=location.hash.slice(1);tab=TABS.includes(h)?h:'richieste';ui.edit=null;ui.redit=null;ui.ledit=null;render();}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey){const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;e.preventDefault();doUndo()}});
 route();
