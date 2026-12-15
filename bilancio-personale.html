@@ -690,7 +690,7 @@ async function loadCSV(file){
  if(res.err||!res.out.length){el.innerHTML=`<div class="card" style="margin-top:16px;border-color:var(--neg)"><p class="over">${esc(res.err||'Nessuna riga valida trovata in questo file.')}</p><p class="small">Servono almeno: anno e mese (oppure una colonna Data), e un importo. ${res.cols?'Colonne trovate: '+esc(res.cols)+'.':''} Se il file è un Excel (.xlsx), salvalo prima come CSV.</p></div>`;return}
  pending=res.out;
  const nNeg=res.out.filter(x=>x.neg).length,nPos=res.out.filter(x=>!x.neg&&!x.typed).length,nT=res.out.filter(x=>x.typed).length;
- const guessIn=res.amtIsIn||/entrat|incass|ricav|stipend|income/i.test(file.name||'')||(nNeg>nPos);
+ const guessIn=res.amtIsIn||/entrat|incass|ricav|stipend|income/i.test(file.name||'')||(nNeg>0&&nNeg*2>=nPos);
  const ex=new Map();for(const y in S.years)for(const r of S.years[y])ex.set(dupKey(+y,r),r);
  const dups=res.out.filter(x=>ex.has(dupKey(x.y,x.r))).length;
  const by=new Map();for(const x of res.out){const v=by.get(x.y)||{n:0,t:0};v.n++;v.t+=x.r.amt;by.set(x.y,v)}
@@ -701,6 +701,8 @@ async function loadCSV(file){
  <div class="hb">${[...by].sort((a,b)=>a[0]-b[0]).map(([y,v])=>`<span class="n">${y}</span><span class="small mut">${v.n} movimenti${S.years[y]?.length?' · nell\'app già '+S.years[y].length:''}</span><span class="a">${eur0(v.t)}</span>`).join('')}</div>
  <div style="margin:16px 0 0"><b>Sono entrate o uscite?</b><p class="small mut" style="margin:4px 0 8px">${res.amtName?`Importo preso dalla colonna «${esc(res.amtName)}». `:''}${nT?`${nT} righe dicono già se sono entrate o uscite e le seguo. `:''}${nNeg?`${nNeg} righe hanno l'importo negativo: diventano il contrario di quello che scegli qui.`:''}${(()=>{const tx=res.out.filter(x=>x.r.tax);return tx.length?` <b>${tx.length} entrate hanno una quota per le tasse</b> (colonna «${esc(res.taxName)}», ${eur0(tx.reduce((a,x)=>a+x.r.tax,0))}): va nel fondo tasse.`:''})()}</p>
  ${nPos||nNeg?fs(rad('ipos','out',!guessIn,`Sono <b>uscite</b> (spese)${nNeg?' · i negativi diventano entrate':''}`)+rad('ipos','in',guessIn,`Sono <b>entrate</b> (stipendio, incassi, rimborsi)${nNeg?' · i negativi diventano uscite':''}`)):''}</div>
+ <div style="margin:16px 0 0"><b>Cosa importare?</b><p class="small mut" style="margin:4px 0 8px">Per un estratto conto scegli «Solo uscite»: le entrate (fatture, bonifici ricevuti) restano fuori, così non le conti due volte con le fatture.</p>
+ ${fs(rad('ionly','all',localStorage.getItem('mlfin.onlyOut')!=='1','Tutto: uscite ed entrate')+rad('ionly','out',localStorage.getItem('mlfin.onlyOut')==='1','<b>Solo uscite</b> (salta le entrate)'))}</div>
  <div style="margin:16px 0 0"><b>Come importarli?</b><p class="small mut" style="margin:4px 0 8px">${dups?`${dups} movimenti sono già nell'app (stesso mese, importo e descrizione): non li duplico, ma se avevano il tipo sbagliato lo correggo.`:'Nessuno di questi movimenti è già nell\'app.'}</p>
  ${fs(rad('imode','add',true,'Aggiungi a quelli che ci sono già')+rad('imode','rep',false,`Sostituisci: cancella prima <b>tutti</b> i movimenti${present.length?' del '+present.join(', '):''}, entrate e uscite`))}</div>
  <div class="row"><button type="button" class="pri" id="doimp">Importa</button><button type="button" id="noimp">Annulla</button></div></div>`;
@@ -709,16 +711,18 @@ async function loadCSV(file){
   if(rep)for(const y of by.keys()){S.years[y]=[];keys.add(y)}
   const posIn=(document.querySelector('[name=ipos]:checked')||{value:'out'}).value==='in';
   const ex2=new Map();for(const y in S.years)for(const r of S.years[y])ex2.set(dupKey(+y,r),{y,r});
-  const imp=uid();let added=0,fixed=0,skipped=0,nIn=0;
+  const onlyOut=(document.querySelector('[name=ionly]:checked')||{}).value==='out';try{localStorage.setItem('mlfin.onlyOut',onlyOut?'1':'0')}catch(e){}
+  const imp=uid();let added=0,fixed=0,skipped=0,nIn=0,skIn=0;
   for(const x of pending){
    if(!x.typed)x.r.type=(x.neg?!posIn:posIn)?'in':'out';
+   if(onlyOut&&x.r.type==='in'){skIn++;continue}
    const old=ex2.get(dupKey(x.y,x.r));
    if(old){let ch=false;if(old.r.type!==x.r.type){old.r.type=x.r.type;ch=true}if(x.r.tax&&+old.r.tax!==x.r.tax){old.r.tax=x.r.tax;ch=true}if(ch){fixed++;keys.add(old.y)}else skipped++;continue}
    x.r.imp=imp;(S.years[x.y]||=[]).push(x.r);keys.add(x.y);added++;if(x.r.type==='in')nIn++;
   }
   (S.settings.imports||=[]).unshift({id:imp,name:file.name||'file',at:Date.now(),n:added});S.settings.imports=S.settings.imports.slice(0,10);keys.add('settings');
   pending=null;ui.year=null;ui.f={m:'',cat:'',macro:'',type:'',q:''};saveUi();commit([...keys],false);location.hash='#movimenti';render();
-  toast(`${added} aggiunti${nIn?` (${nIn} entrate)`:''}${fixed?` · ${fixed} corretti`:''}${skipped?` · ${skipped} già presenti`:''}`,doUndo)};
+  toast(`${added} aggiunti${nIn?` (${nIn} entrate)`:''}${fixed?` · ${fixed} corretti`:''}${skipped?` · ${skipped} già presenti`:''}${skIn?` · ${skIn} entrate saltate`:''}`,doUndo)};
 }
 function csvOut(){
  const q=v=>{v=String(v??'');return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -889,6 +893,7 @@ function showReview(list,note){
  if(!review.length){openSheet('Nessun movimento trovato',`<p>Claude non ha trovato importi da registrare in questi file. Prova con uno screenshot più nitido o ritagliato sulla lista dei movimenti.</p>${thumbs()}`);return}
  const mo=i=>MESI.map((x,k)=>`<option value="${k}"${k===i?' selected':''}>${x.slice(0,3)}</option>`).join('');
  openSheet(`${review.length} movimenti trovati`,`<p class="mut">Controlla e correggi prima di aggiungerli. Quelli che sembrano già presenti (stesso mese e stesso importo) sono deselezionati.</p>${note?`<p class="small"><span class="over">${esc(note)}</span></p>`:''}${thumbs()}
+ ${review.some(r=>r.type==='in')?`<label class="chk" style="margin:4px 0 10px;font-weight:600"><input type="checkbox" id="rvOnly"> Solo uscite: togli le ${review.filter(r=>r.type==='in').length} entrate</label>`:''}
  <div class="scroll"><table class="rv stack"><thead><tr><th><span hidden>Includi</span></th><th>Data (giorno, mese, anno)</th><th>Descrizione</th><th>Categoria</th><th>Macro</th><th class="num">Importo €</th><th>Tipo</th></tr></thead><tbody>
  ${review.map((r,i)=>`<tr data-i="${i}"${r.on?'':' class="off"'}><td><input type="checkbox" data-k="on"${r.on?' checked':''} aria-label="Includi"></td>
  <td><div class="dt"><input data-k="d" inputmode="numeric" value="${r.d||''}" placeholder="gg" aria-label="Giorno"><select data-k="m" aria-label="Mese">${mo(r.m)}</select><input data-k="y" inputmode="numeric" value="${r.y}" aria-label="Anno"></div>${r.dup?'<span class="tag">forse già presente</span>':''}</td>
@@ -906,6 +911,7 @@ function showReview(list,note){
   else if(k==='m'){r.m=+e.target.value}else if(k==='y'){r.y=parseInt(e.target.value)}else if(k==='d'){const d=parseInt(e.target.value);r.d=d>=1&&d<=31?d:null}
   else r[k]=e.target.value;upd()});
  $('#shB').addEventListener('change',e=>{if(e.target.matches('select,input[type=checkbox]'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
+ {const ro=$('#rvOnly');if(ro){const ap=()=>{for(const tr of document.querySelectorAll('#shB tr[data-i]')){const r=review[+tr.dataset.i];if(r.type!=='in')continue;r.on=!ro.checked&&!r.dup;tr.classList.toggle('off',!r.on);tr.querySelector('[data-k=on]').checked=r.on}upd()};ro.checked=localStorage.getItem('mlfin.onlyOut')==='1';ro.onchange=()=>{try{localStorage.setItem('mlfin.onlyOut',ro.checked?'1':'0')}catch(e){}ap()};if(ro.checked)ap()}}
  $('#rvNo').onclick=closeSheet;
  $('#rvAdd').onclick=()=>{const on=review.filter(r=>r.on);
   const bad=on.find(r=>!(r.amt>0)||!(r.y>=1990&&r.y<=2100));if(bad){toast('Controlla importi e anni evidenziati: devono essere numeri validi');return}
@@ -1192,7 +1198,8 @@ async function importXlsx(file){
  let res;
  try{const XL=await loadXlsx();const wb=XL.read(await file.arrayBuffer(),{type:'array'});res=parseInvBook(XL,wb)}
  catch(e){openSheet('File non leggibile','<p>Non riesco ad aprire questo file Excel qui. Controlla la connessione e riprova, oppure salva il foglio come .xlsx.</p>');return}
- if(!res.out.length){openSheet('Nessuna fattura trovata','<p>Cerco una riga di intestazione con «Fattura n°» e «Importo» (come nel tuo foglio mensile), poi le righe con il numero della fattura. In questo file non ne ho trovate.</p>');return}
+ if(!res.out.length){try{const XL=await loadXlsx();const wb=XL.read(await file.arrayBuffer(),{type:'array'});const sh=wb.Sheets[wb.SheetNames[0]];const csv=XL.utils.sheet_to_csv(sh,{FS:';'});if(csv&&csv.split('\n').length>1){closeSheet();const f=new File([csv],(file.name||'estratto').replace(/\.xlsx?$/i,'')+'.csv',{type:'text/csv'});if(tab!=='dati'){location.hash='#dati';setTimeout(()=>loadCSV(f),80)}else loadCSV(f);return}}catch(e){}
+  openSheet('Nessuna fattura trovata','<p>Cerco una riga di intestazione con «Fattura n°» e «Importo» (come nel tuo foglio mensile), poi le righe con il numero della fattura. In questo file non ne ho trovate.</p>');return}
  const list=res.out;matchInv(list);
  const nw=list.filter(x=>!x.dup),lk=nw.filter(x=>x.tx),nd=nw.filter(x=>x.diff).length,un=nw.filter(x=>!x.tx),dups=list.length-nw.length;
  const by=new Map();for(const x of nw){const v=by.get(x.y)||{n:0,t:0};v.n++;v.t+=x.amt;by.set(x.y,v)}
