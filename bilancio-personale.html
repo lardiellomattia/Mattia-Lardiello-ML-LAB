@@ -2,6 +2,7 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ML LAB — Business</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 <meta name="claude:search" content="Web app per il bilancio personale: registra spese ed entrate per mese e categoria, guarda dove vanno i soldi anno per anno, registra le fatture con numerazione progressiva collegate alle entrate (importa anche il foglio fatture Excel), metti da parte il 25% per le tasse e tieni traccia delle spese ricorrenti. Importa ed esporta il foglio spese in CSV, oppure trascina uno screenshot della banca, la foto di uno scontrino o un PDF dell'estratto conto e Claude propone i movimenti da aggiungere. Grafica bianca e nera con accenti gialli: schede arrotondate con le cifre principali, grafico mensile delle uscite e pannello nero con le spese più grandi; simile a un foglio Excel di spese o a un'app di budgeting.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -35,6 +36,8 @@ nav{display:flex;gap:4px;padding:5px;background:var(--ink);border-radius:999px;m
 nav a{color:#fff;text-decoration:none;padding:9px 16px;border-radius:999px;font-weight:600;font-size:14px;opacity:.8;white-space:nowrap}
 nav a:hover{opacity:1}
 nav a.on{background:var(--acc);color:var(--ink);opacity:1}
+.nbadge{display:inline-block;min-width:20px;padding:1px 6px;margin-left:6px;border-radius:999px;background:#e5484d;color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:18px}
+tr.nw td{background:var(--accS)}
 .chips{display:flex;gap:6px;padding:4px 0}
 .chips button{min-height:38px;font-size:14px}
 .chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -1276,29 +1279,38 @@ async function sheetSync(auto,idIn){const Sh=SHEET(),id=idIn||Sh?.id;if(!id||she
  try{const r=await m.callTool(DRV,'download_file_content',{fileId:id,exportMimeType:'text/csv'},{cache:false});
   const rows=parseCSV(sheetText(r));if(!rows.length)throw {msg:'Il foglio è vuoto'};
   const before=JSON.stringify(S);const H=rows[0],C=sheetCols(H);if(C.name<0)throw {msg:'Nel foglio non trovo la colonna con il nome (intestazione «Nome» o «Nome e cognome»)'};
-  const g=(r,i)=>i>=0?norm(r[i]||''):'';let add=0;const td=tdISO();
+  const g=(r,i)=>i>=0?norm(r[i]||''):'';let add=0;const fresh=[];const td=tdISO();
   for(const r of rows.slice(1)){const name=[g(r,C.name),g(r,C.sur)].filter(Boolean).join(' ');if(!name)continue;
    const pd=parseDate(g(r,C.dt));const dt=pd&&pd.y>2000?isoD(pd.y,pd.m,pd.d):td;
    const contact=[g(r,C.tel),g(r,C.mail),g(r,C.ig)].filter(Boolean).join(' · ');
    const sk=low(name)+'|'+dt+'|'+low(contact);
    if(LEADS().some(l=>l.sk===sk||(cliKey(l.name)===cliKey(name)&&l.dt===dt)))continue;
    const pn=parseDate(g(r,C.next));
-   LEADS().push({id:uid(),dt,name,contact,ch:g(r,C.ch),serv:g(r,C.serv),st:sheetSt(g(r,C.st))||'nuova',next:pn&&pn.y>2000?isoD(pn.y,pn.m,pn.d):'',note:C.note.map(i=>g(r,i)).filter(Boolean).join(' · '),why:g(r,C.why),src:'sheet',sk});add++}
+   LEADS().push({id:uid(),dt,name,contact,ch:g(r,C.ch),serv:g(r,C.serv),st:sheetSt(g(r,C.st))||'nuova',next:pn&&pn.y>2000?isoD(pn.y,pn.m,pn.d):'',note:C.note.map(i=>g(r,i)).filter(Boolean).join(' · '),why:g(r,C.why),src:'sheet',sk,nw:true});add++;fresh.push(LEADS()[LEADS().length-1])}
   const cols=Object.entries({Data:C.dt,Nome:C.name,Cognome:C.sur,Telefono:C.tel,Email:C.mail,Instagram:C.ig,Canale:C.ch,Interesse:C.serv,Stato:C.st,Richiamare:C.next,Motivo:C.why}).filter(([k,i])=>i>=0).map(([k,i])=>[k,norm(H[i])]).concat(C.note.map(i=>['Note',norm(H[i])]));
   if(add&&!auto){undo.push(before);if(undo.length>30)undo.shift()}
   S.settings.sheet={...(Sh&&Sh.id===id?Sh:{}),id,url:`https://docs.google.com/spreadsheets/d/${id}/edit`,at:Date.now(),rows:rows.length-1,cols,err:''};
   commit(add?['leads','settings']:['settings'],tab==='richieste');
-  if(add||!auto)toast(add?`${add} ${add===1?'nuova richiesta':'nuove richieste'} dal foglio Google`:'Foglio letto: nessuna richiesta nuova',add&&!auto?doUndo:undefined)}
+  if(add){leadNotify(fresh);leadBadge()}if(add||!auto)toast(add?`${add} ${add===1?'nuova richiesta':'nuove richieste'} dal foglio Google`:'Foglio letto: nessuna richiesta nuova',add&&!auto?doUndo:undefined)}
  catch(e){const msg=e&&e.msg?e.msg:e&&e.code==='tool_error'?'Non riesco ad aprire il foglio: controlla il link e che il foglio sia nel Google Drive collegato a Claude':e&&e.code?drvErr(e):'Il foglio non si legge: deve essere un foglio Google (non un file Excel caricato)';
   if(Sh&&Sh.id===id){Sh.err=msg;saveLocal()}if(!auto)toast(msg);const s2=$('#shst');if(s2)s2.textContent=msg}
  finally{sheetBusy=false}}
+let DESK=null;const BASE_T=document.title;
+function leadBadge(){const n=LEADS().filter(l=>l.nw).length;const a=document.querySelector('#nav a[href="#richieste"]');if(a)a.innerHTML='Richieste'+(n?`<span class="nbadge" aria-label="${n} nuove">${n}</span>`:'');
+ document.title=(n?`(${n}) `:'')+BASE_T.replace(/^\(\d+\) /,'');if(DESK?.app?.dock?.setBadge)DESK.app.dock.setBadge(n?String(n):'').catch(()=>{})}
+function leadNotify(fresh){if(!fresh.length)return;const body=fresh.length===1?`Nuova richiesta: ${fresh[0].name}${fresh[0].serv?' · '+fresh[0].serv:''}${fresh[0].ch?' ('+fresh[0].ch+')':''}`:`${fresh.length} nuove richieste: ${fresh.slice(0,3).map(l=>l.name).join(', ')}${fresh.length>3?'…':''}`;
+ if(DESK?.notification)DESK.notification.show({body:body.slice(0,300)}).catch(()=>{});
+ try{const A=new (window.AudioContext||window.webkitAudioContext)();const o=A.createOscillator(),g=A.createGain();o.frequency.value=880;g.gain.setValueAtTime(.08,A.currentTime);g.gain.exponentialRampToValueAtTime(.0001,A.currentTime+.35);o.connect(g).connect(A.destination);o.start();o.stop(A.currentTime+.36)}catch(e){}}
+async function notifState(){try{return DESK?.permissions?await DESK.permissions.state('notifications'):'none'}catch(e){return 'none'}}
+setInterval(()=>{const Sh=SHEET();if(Sh&&Sh.id&&!sheetBusy&&!(db&&!ready))sheetSync(true)},3*60e3);
+setTimeout(()=>{const Sh=SHEET();if(Sh&&Sh.id&&!sheetBusy&&!(db&&!ready))sheetSync(true)},6000);
 function sheetCard(){const Sh=SHEET();
  if(!Sh)return `<section class="card"><h2>Collega il tuo foglio Google</h2><p class="small mut" style="margin:0 0 10px">Incolla il link del foglio dove arrivano le richieste (anche quello delle risposte di un modulo Google). L'app legge la prima scheda e aggiunge qui le richieste nuove; quelle che hai già non vengono duplicate. Servono le intestazioni in prima riga, almeno «Nome».</p>
  <div class="grid" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Link del foglio Google<input id="shurl" placeholder="https://docs.google.com/spreadsheets/d/…" inputmode="url"></label><button type="button" class="pri" id="shgo">Collega</button></div><p class="small mut" id="shst" style="margin:8px 0 0"></p></section>`;
  return `<section class="card"><div class="ch"><h2>Foglio Google collegato</h2><div class="row" style="margin:0"><button type="button" class="sm pri" id="shsync">Aggiorna dal foglio</button><a href="${esc(Sh.url)}" target="_blank" rel="noopener"><button type="button" class="sm">Apri il foglio</button></a><button type="button" class="sm" id="shoff">Scollega</button></div></div>
  <p class="small" id="shst" style="margin:6px 0 0">${Sh.err?esc(Sh.err):Sh.at?`Ultima lettura ${dtTxt(new Date(Sh.at).toISOString())} · ${Sh.rows} righe nel foglio · ${LEADS().filter(l=>l.src==='sheet').length} richieste arrivate da lì`:'Non ancora letto'}</p>
  ${Sh.cols&&Sh.cols.length?`<p class="small mut" style="margin:6px 0 0">Colonne lette: ${Sh.cols.map(([k,v])=>`${k} ← «${esc(v)}»`).join(' · ')}</p>`:''}
- <p class="small mut" style="margin:6px 0 0">Si aggiorna da solo quando apri Richieste. Le richieste nuove del foglio entrano come «Nuova» (o con lo stato scritto nel foglio); poi stato, note e richiami li gestisci qui.</p></section>`}
+ <p class="small" id="shnot" style="margin:6px 0 0"></p><p class="small mut" style="margin:6px 0 0">Mentre l'app è aperta controlla il foglio ogni 3 minuti: quando arriva una persona nuova la aggiunge qui, suona, mette il numero rosso su «Richieste» e, se l'hai installata come app sul computer, ti manda una notifica. Si aggiorna anche quando apri Richieste. Le richieste nuove del foglio entrano come «Nuova» (o con lo stato scritto nel foglio); poi stato, note e richiami li gestisci qui.</p></section>`}
 function vRichieste(){
  const Y=ui.year==='all'?null:+ui.year,all=leadsOf(Y).map(leadInfo).sort((a,b)=>String(b.l.dt).localeCompare(String(a.l.dt)));
  const n=all.length,cl=all.filter(x=>x.st==='cliente'),lost=all.filter(x=>x.st==='persa'),open=all.filter(x=>isOpen(x.st));
@@ -1313,7 +1325,7 @@ function vRichieste(){
  const byM=Array(12).fill(0),byMc=Array(12).fill(0);if(Y!=null)for(const x of all){const m=+String(x.l.dt).slice(5,7)-1;if(m>=0){byM[m]++;if(x.st==='cliente')byMc[m]++}}const mx=Math.max(...byM,1);
  const chs=leadGroup(all,x=>norm(x.l.ch)),svs=leadGroup(all,x=>norm(x.l.serv)),why=leadGroup(lost,x=>norm(x.l.why)||'motivo non scritto');
  const gTab=(rows,h)=>rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>${h}</th><th class="num">Richieste</th><th class="num">Clienti</th><th class="num">Conversione</th><th class="num">Incassato</th></tr></thead><tbody>${rows.map(([k,g])=>{const c=g.c+g.p,p=c?Math.round(g.c/c*100):null;return `<tr><td><b>${esc(k)}</b></td><td class="num">${g.n}</td><td class="num">${g.c}</td><td class="num">${p==null?'<span class="mut">—</span>':`<span class="sdc ${p>=50?'pos':p>=25?'even':'neg'}">${p}%</span>`}</td><td class="num">${g.rev?eur0(g.rev):'<span class="mut">—</span>'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="mut">Ancora nessun dato.</p>';
- const row=x=>{const l=x.l;return `<tr${ui.ledit===l.id?' class="edit"':''}><td style="white-space:nowrap">${dIt(l.dt)}</td><td><b>${esc(l.name)}</b>${l.contact?`<span class="tag">${esc(l.contact)}</span>`:''}${x.was?'<span class="tag">era già cliente</span>':''}${l.note?`<span class="tag">${esc(l.note)}</span>`:''}</td><td>${esc(l.ch||'')}${l.serv?`<span class="tag">${esc(l.serv)}</span>`:''}</td>
+ const row=x=>{const l=x.l;return `<tr${ui.ledit===l.id?' class="edit"':l.nw?' class="nw"':''}><td style="white-space:nowrap">${dIt(l.dt)}</td><td><b>${esc(l.name)}</b>${l.contact?`<span class="tag">${esc(l.contact)}</span>`:''}${l.nw?'<span class="tag"><b>Nuova dal foglio</b></span>':''}${x.was?'<span class="tag">era già cliente</span>':''}${l.note?`<span class="tag">${esc(l.note)}</span>`:''}</td><td>${esc(l.ch||'')}${l.serv?`<span class="tag">${esc(l.serv)}</span>`:''}</td>
   <td>${x.st==='cliente'?`<b>Diventata cliente</b><span class="tag">${x.iv.length} fatture · ${eur0(x.rev)}${x.days!=null?` · dopo ${x.days} gg`:''}</span>`:`<select data-lst="${esc(l.id)}" aria-label="Stato di ${esc(l.name)}">${LST.map(([v,t])=>`<option value="${v}"${x.st===v?' selected':''}>${t}</option>`).join('')}</select>${x.st==='persa'&&l.why?`<span class="tag">${esc(l.why)}</span>`:''}${isOpen(x.st)&&l.next?`<span class="tag${l.next<=td?' over':''}">richiama ${l.next<td?'dal':'il'} ${dIt(l.next)}</span>`:''}`}</td>
   <td class="act">${x.st!=='cliente'&&x.st!=='persa'?`<button type="button" data-linv="${esc(l.id)}" title="Apre Fatture con cliente e servizio già scritti">Crea fattura</button>`:''}<button type="button" data-led="${esc(l.id)}">Modifica</button><button type="button" data-ldel="${esc(l.id)}">Elimina</button></td></tr>`};
  return sheetCard()+`<section class="card"><div class="ch"><h2>Richieste ${Y??'di tutti gli anni'}</h2><a href="#assistente"><button type="button" class="sm pri" id="lask">Analizza le richieste con l'assistente</button></a></div>
@@ -1348,6 +1360,12 @@ function setupRichieste(){
  const ss=$('#shsync');if(ss)ss.onclick=()=>sheetSync(false);
  const so=$('#shoff');if(so)so.onclick=()=>{if(so.dataset.arm!=='1'){so.dataset.arm='1';so.textContent='Conferma scollega';setTimeout(()=>{if(so.isConnected){so.dataset.arm='';so.textContent='Scollega'}},5000);return}snap();delete S.settings.sheet;commit(['settings']);toast('Foglio scollegato: le richieste già importate restano',doUndo)};
  {const Sh=SHEET();if(Sh&&Sh.id&&!sheetBusy&&(!Sh.at||Date.now()-Sh.at>5*60e3))setTimeout(()=>sheetSync(true),400)}
+ if(LEADS().some(l=>l.nw)){for(const l of LEADS())if(l.nw)delete l.nw;commit(['leads'],false);setTimeout(leadBadge,0)}
+ (async()=>{const el=$('#shnot');if(!el)return;const st=await notifState();if(!el.isConnected)return;
+  if(st==='prompt'){el.innerHTML='<button type="button" class="sm" id="shnb">Attiva le notifiche sul computer</button>';$('#shnb').onclick=async()=>{try{const r=await DESK.permissions.request(['notifications']);toast(r.notifications==='granted'?'Notifiche attive':'Notifiche non attivate')}catch(e){toast('Notifiche non disponibili')}render()}}
+  else if(st==='granted')el.textContent='🔔 Notifiche sul computer attive.';
+  else if(st==='denied'){el.innerHTML='<button type="button" class="sm" id="shnb">Riattiva le notifiche</button>';$('#shnb').onclick=()=>DESK.permissions.manage().then(render,()=>{})}
+  else el.innerHTML='<span class="mut">Per le notifiche anche quando la finestra non è in primo piano, installa l\'app sul computer (tasto «Installa come app» in alto, dall\'app desktop di Claude).</span>'})();
  f.onsubmit=ev=>{ev.preventDefault();const name=norm(f.name.value);if(!name){toast('Scrivi il nome');f.name.focus();return}if(!/^\d{4}-\d{2}-\d{2}$/.test(f.dt.value)){toast('Data non valida');f.dt.focus();return}
   const nv={dt:f.dt.value,name,contact:norm(f.contact.value),ch:norm(f.ch.value),serv:norm(f.serv.value),st:f.st.value,next:f.next.value||'',note:norm(f.note.value),why:norm(f.why.value)};
   if(nv.st!=='persa')nv.why=nv.why||'';
@@ -1646,6 +1664,7 @@ function render(){
  $('#years').innerHTML=ys.sort((a,b)=>b-a).map(y=>`<button type="button" data-y="${y}" class="${ui.year===y?'on':''}" aria-pressed="${ui.year===y}">${y}</button>`).join('')+(ys.length>1?`<button type="button" data-y="all" class="${ui.year==='all'?'on':''}" aria-pressed="${ui.year==='all'}">Tutti gli anni</button>`:'');
  $('#afab').hidden=tab==='assistente';
  for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+tab);
+ leadBadge();
  $('#hero').innerHTML=tab==='panoramica'&&allRows().length?(ui.year==='all'?heroAll():heroYear(ui.year)):'';
  const main=$('#main');main.onclick=null;
  const mainNew=main.cloneNode(false);main.replaceWith(mainNew);
@@ -1685,7 +1704,7 @@ function drawIcon(){
  try{
   if(!window.claude||typeof window.claude.use!=='function')return;
   const d=await window.claude.use('desktop');if(!d)return;
-  if(d.app&&d.app.dock){try{await document.fonts.ready}catch(e){}d.app.dock.setIcon(drawIcon()).catch(()=>{});return}
+  if(d.app&&d.app.dock){DESK=d;leadBadge();try{await document.fonts.ready}catch(e){}d.app.dock.setIcon(drawIcon()).catch(()=>{});return}
   const b=$('#inst');
   const offer=st=>{
    if(st==='opened'||st==='cancelled')return;
