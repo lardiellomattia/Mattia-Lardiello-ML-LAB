@@ -1435,7 +1435,7 @@ function consOut(l){const s=l.sst||'';if(stOf(l)==='cliente'||/^(Pagato|Inizia i
 function consType(l){return l.cons==='paid'||l.cons==='free'?l.cons:(l.sst==='Consulenza a pagamento'?'paid':'')}
 function consDone(l){if(l.sst==='Mai fatto la consulenza')return false;return l.cons==='free'||l.cons==='paid'||CONS_DONE_ST.includes(l.sst||'')}
 const consSel=l=>`<select class="csel" data-lcons="${esc(l.id)}" aria-label="Consulenza di ${esc(l.name)}"><option value=""${!l.cons?' selected':''}>Consulenza: —</option><option value="free"${l.cons==='free'?' selected':''}>Consulenza gratuita</option><option value="paid"${l.cons==='paid'?' selected':''}>Consulenza a pagamento</option><option value="none"${l.cons==='none'?' selected':''}>Nessuna consulenza</option></select>`;
-const MON0='2026-12-15';const monStart=()=>{const b=BIZ();return /^\d{4}-\d\d-\d\d$/.test(b.mon||'')?b.mon:MON0};
+const MON0='2026-10-12';const monStart=()=>{const b=BIZ();return /^\d{4}-\d\d-\d\d$/.test(b.mon||'')?b.mon:MON0};
 function consCard(Y){
  const ms=monStart(),L=leadsOf(Y).filter(l=>String(l.dt||'')>=ms),done=L.filter(l=>l.cons!=='none'&&consDone(l)),ini=L.filter(l=>consOut(l)==='ini');
  const grp=[['paid','A pagamento'],['free','Gratuite'],['','Tipo non indicato']].map(([k,n])=>{const g=done.filter(l=>consType(l)===k);const c={};for(const [o] of COUT)c[o]=g.filter(l=>consOut(l)===o).length;return {k,n,tot:g.length,c}}).filter(g=>g.tot||g.k!=='');
