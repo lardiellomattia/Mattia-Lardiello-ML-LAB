@@ -1355,7 +1355,7 @@ function vRichieste(){
  <div class="kpi"><span>Incassato dai nuovi</span><b>${eur0(rev)}</b><small>${cl.length?`media ${eur0(rev/cl.length)} a cliente`:'fatture dopo la richiesta'}${med!=null?` · ${med} gg per decidere`:''}</small></div>
  <div class="kpi ${late?'sdk neg':''}"><span>Da richiamare</span><b>${late}</b><small>con data di ricontatto passata</small></div></div>
  ${Y!=null&&n?`<div class="mstrip scroll">${byM.map((c,k)=>`<div class="mc${byMc[k]?' pos':''}${Y===CY&&k===CM?' now':''}${Y===CY&&k>CM?' fut':''}" title="${c} richieste · ${byMc[k]} diventate clienti"><span class="mn">${MESI[k].slice(0,3)}</span><b>${c||'—'}</b><span class="mb"><i style="width:${(c/mx*100).toFixed(0)}%"></i></span><small class="sd">${byMc[k]?byMc[k]+' clienti':'&nbsp;'}</small></div>`).join('')}</div>`:''}</section>
- <div class="two"><section class="card"><h2>${e?'Modifica richiesta':'Nuova richiesta'}</h2>
+ ${e||ui.ladd?`<section class="card" id="lfcard"><div class="ch"><h2>${e?'Modifica richiesta':'Aggiungi una richiesta a mano'}</h2></div>${e?'':'<p class="small mut" style="margin:0 0 10px">Solo per chi ti contatta fuori dal modulo (WhatsApp, telefono, di persona): le richieste del modulo arrivano da sole.</p>'}
  <form id="lf" autocomplete="off"><div class="grid">
   <label>Data<input name="dt" type="date" required value="${e?esc(e.dt):tdISO()}"></label>
   <label>Canale<input name="ch" list="dl-ch" value="${esc(e?.ch)}" placeholder="Instagram, WhatsApp…"></label>
@@ -1366,13 +1366,13 @@ function vRichieste(){
   <label>Richiamare il<input name="next" type="date" value="${esc(e?.next)}"></label>
   <label class="w2">Note<input name="note" value="${esc(e?.note)}" placeholder="obiettivo, disponibilità, budget…"></label>
   <label class="w2">Se persa, perché<input name="why" list="dl-why" value="${esc(e?.why)}" placeholder="prezzo, orari, distanza…"></label>
- </div><div class="row"><button class="pri">${e?'Salva modifiche':'Aggiungi richiesta'}</button>${e?'<button type="button" id="lfx">Annulla modifica</button>':''}</div></form></section>
- <section class="card"><h2>Da dove arrivano</h2><p class="small mut" style="margin:0 0 10px">Conversione = diventate clienti su quelle chiuse (clienti + perse). Incassato = fatture dalla richiesta in poi.</p>${gTab(chs,'Canale')}</section></div>
- <section class="card"><div class="ch"><h2>Elenco</h2><input id="lq" type="search" placeholder="Cerca nome, note…" value="${esc(ui.lq||'')}" style="max-width:240px" aria-label="Cerca richieste"></div>
- <div class="seg" role="group" aria-label="Mostra">${[['gest',`Da gestire (${all.filter(x=>daGest(x.l)).length})`],['aperte','In corso'],['tutte','Tutte'],['clienti','Clienti'],['perse','Perse']].map(([v,t])=>`<label><input type="radio" name="lfl" value="${v}"${flt===v?' checked':''}><span>${t}</span></label>`).join('')}</div>
+ </div><div class="row"><button class="pri">${e?'Salva modifiche':'Aggiungi richiesta'}</button><button type="button" id="lfx">Annulla</button></div></form></section>`:''}
+ <section class="card"><div class="ch"><h2>Elenco</h2><div class="row" style="margin:0">${e||ui.ladd?'':'<button type="button" class="sm" id="ladd">+ Aggiungi a mano</button>'}<input id="lq" type="search" placeholder="Cerca nome, note…" value="${esc(ui.lq||'')}" style="max-width:240px" aria-label="Cerca richieste"></div></div>
+ <div class="scroll" style="max-width:100%"><div class="seg" role="group" aria-label="Mostra">${[['gest',`Da gestire (${all.filter(x=>daGest(x.l)).length})`],['aperte','In corso'],['tutte','Tutte'],['clienti','Clienti'],['perse','Perse']].map(([v,t])=>`<label><input type="radio" name="lfl" value="${v}"${flt===v?' checked':''}><span>${t}</span></label>`).join('')}</div></div>
  ${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Persona</th><th>Canale</th><th>Stato</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`:`<p class="mut">${n?(flt==='gest'?'Nessuna richiesta da gestire: sono tutte prese in carico.':'Nessuna richiesta in questo elenco.'):'Ancora nessuna richiesta: aggiungi la prima qui sopra.'}</p>`}</section>
- <div class="two"><section class="card"><h2>Cosa chiedono</h2>${gTab(svs,'Interesse')}</section>
- <section class="card"><h2>Perché si perdono</h2>${why.length?`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto">${why.map(([k,g])=>`<span class="n">${esc(k)}</span><span class="a">${g.n}</span>`).join('')}</div>`:'<p class="mut">Nessuna richiesta persa'+(n?'.':' per ora.')+'</p>'}<p class="small mut" style="margin:10px 0 0">Scrivi sempre il motivo quando una richiesta va persa: è il dato che ti dice cosa cambiare (prezzo, orari, offerta).</p></section></div>`;
+ <div class="two"><section class="card"><h2>Da dove arrivano</h2><p class="small mut" style="margin:0 0 10px">Conversione = diventate clienti su quelle chiuse (clienti + perse). Incassato = fatture dalla richiesta in poi.</p>${gTab(chs,'Canale')}</section>
+ <section class="card"><h2>Cosa chiedono</h2>${gTab(svs,'Interesse')}</section></div>
+ <div> <section class="card"><h2>Perché si perdono</h2>${why.length?`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto">${why.map(([k,g])=>`<span class="n">${esc(k)}</span><span class="a">${g.n}</span>`).join('')}</div>`:'<p class="mut">Nessuna richiesta persa'+(n?'.':' per ora.')+'</p>'}<p class="small mut" style="margin:10px 0 0">Scrivi sempre il motivo quando una richiesta va persa: è il dato che ti dice cosa cambiare (prezzo, orari, offerta).</p></section></div>`;
 }
 function setupRichieste(){
  const f=$('#lf');
@@ -1387,18 +1387,19 @@ function setupRichieste(){
   else if(st==='granted')el.textContent='🔔 Notifiche sul computer attive.';
   else if(st==='denied'){el.innerHTML='<button type="button" class="sm" id="shnb">Riattiva le notifiche</button>';$('#shnb').onclick=()=>DESK.permissions.manage().then(render,()=>{})}
   else el.innerHTML='<span class="mut">Per le notifiche anche quando la finestra non è in primo piano, installa l\'app sul computer (tasto «Installa come app» in alto, dall\'app desktop di Claude).</span>'})();
- f.onsubmit=ev=>{ev.preventDefault();const name=norm(f.name.value);if(!name){toast('Scrivi il nome');f.name.focus();return}if(!/^\d{4}-\d{2}-\d{2}$/.test(f.dt.value)){toast('Data non valida');f.dt.focus();return}
+ if(f)f.onsubmit=ev=>{ev.preventDefault();const name=norm(f.name.value);if(!name){toast('Scrivi il nome');f.name.focus();return}if(!/^\d{4}-\d{2}-\d{2}$/.test(f.dt.value)){toast('Data non valida');f.dt.focus();return}
   const nv={dt:f.dt.value,name,contact:norm(f.contact.value),ch:norm(f.ch.value),serv:norm(f.serv.value),st:f.st.value,next:f.next.value||'',note:norm(f.note.value),why:norm(f.why.value)};
   if(nv.st!=='persa')nv.why=nv.why||'';
-  snap();const l=ui.ledit&&LEADS().find(x=>x.id===ui.ledit);if(l){Object.assign(l,nv);delete l.hist}else LEADS().push({id:uid(),...nv});ui.ledit=null;commit(['leads']);toast(l?'Richiesta aggiornata':'Richiesta aggiunta',doUndo)};
- const x=$('#lfx');if(x)x.onclick=()=>{ui.ledit=null;render()};
+  snap();const l=ui.ledit&&LEADS().find(x=>x.id===ui.ledit);if(l){Object.assign(l,nv);delete l.hist}else LEADS().push({id:uid(),...nv});ui.ledit=null;ui.ladd=false;commit(['leads']);toast(l?'Richiesta aggiornata':'Richiesta aggiunta',doUndo)};
+ const x=$('#lfx');if(x)x.onclick=()=>{ui.ledit=null;ui.ladd=false;render()};
+ const la=$('#ladd');if(la)la.onclick=()=>{ui.ladd=true;render();$('#lfcard').scrollIntoView({behavior:'smooth',block:'center'});$('#lf').name.focus()};
  $('#lask').onclick=()=>{ui.askPre='Analizza le mie richieste di nuovi clienti: da quali canali arrivano quelli che comprano di più, quanto ci mettono a decidere, perché perdo gli altri e cosa potrei migliorare?'};
  const lq=$('#lq');lq.oninput=()=>{ui.lq=lq.value;clearTimeout(lq._t);lq._t=setTimeout(()=>{render();const n=$('#lq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
  $('#main').addEventListener('change',e=>{const t=e.target;
   if(t.name==='lfl'){ui.lf=t.value;render();return}
   if(t.dataset.lst){const l=LEADS().find(x=>x.id===t.dataset.lst);if(!l)return;snap();l.st=t.value;delete l.hist;commit(['leads']);toast(`${l.name}: ${lstName(t.value)}${t.value==='persa'?' · scrivi il motivo con Modifica':''}`,doUndo)}});
  $('#main').addEventListener('click',e=>{const c=e.target.closest('[data-clamp]');if(c){c.classList.toggle('open');return}const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.led){ui.ledit=b.dataset.led;render();$('#lf').scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(b.dataset.led){ui.ledit=b.dataset.led;render();$('#lfcard').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(b.dataset.lfat){const l=LEADS().find(x=>x.id===b.dataset.lfat);const iv=l&&leadInv(l);if(!iv||!iv.length)return;ui.fq=iv[0].client;ui.fm='';ui.fedit=null;ui.year=iv[iv.length-1].y;saveUi();location.hash='#fatture';return}
   if(b.dataset.ldel){snap();S.leads=LEADS().filter(l=>l.id!==b.dataset.ldel);commit(['leads']);toast('Richiesta eliminata',doUndo);return}
   if(b.dataset.linv){const l=LEADS().find(x=>x.id===b.dataset.linv);if(!l)return;ui.invPre={client:l.name,serv:l.serv||''};ui.fedit=null;location.hash='#fatture'}});
@@ -1706,7 +1707,7 @@ document.querySelector('header').addEventListener('click',e=>{
  if(b.dataset.y){ui.year=b.dataset.y==='all'?'all':+b.dataset.y;ui.fm='';ui.fedit=null;ui.limit=300;saveUi();render();return}
  if(b.dataset.m!=null){ui.f={m:b.dataset.m,cat:'',macro:'',type:'',q:''};saveUi();location.hash='#movimenti';return}
 });
-function route(){const h=location.hash.slice(1);tab=TABS.includes(h)?h:'richieste';ui.edit=null;ui.redit=null;ui.ledit=null;render();}
+function route(){const h=location.hash.slice(1);tab=TABS.includes(h)?h:'richieste';ui.edit=null;ui.redit=null;ui.ledit=null;ui.ladd=false;render();}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey){const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;e.preventDefault();doUndo()}});
 route();
