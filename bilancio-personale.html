@@ -1064,8 +1064,8 @@ function forfCalc(){
   // INPS pagati per cassa nell'anno: saldo dell'anno prima (giugno) + acconti dell'anno (giugno e novembre)
   const accI=p?0.8*p.C:0.8*C,P=p?(p.C-p.accI)+accI:C;
   const B=Math.max(0,R-P),Sx=B*rate/100;
-  const base=p?p.S:Sx,accS=base<51.65?0:base,acc1S=base<257.52?0:accS/2,acc2S=accS-acc1S;
-  D[y]={y,I,est,ov:ov!=null,ai,rate,R,C,accI,P,B,S:Sx,accS,acc1S,acc2S,tot:Sx+C};
+  const prv=f.prev!==false&&y>CY,base=prv||!p?Sx:p.S,accS=base<51.65?0:base,acc1S=base<257.52?0:accS/2,acc2S=accS-acc1S;
+  D[y]={y,I,est,ov:ov!=null,ai,rate,R,C,accI,P,B,S:Sx,accS,acc1S,acc2S,prv,tot:Sx+C};
  }
  for(let y=Y0;y<=Y1;y++){const d=D[y],p=D[y-1];
   d.junSaldoS=p?p.S-p.accS:0;d.junSaldoI=p?p.C-p.accI:0;d.jun=d.junSaldoS+d.junSaldoI+d.acc1S+d.accI/2;d.nov=d.acc2S+d.accI/2;d.cash=d.jun+d.nov}
@@ -1079,7 +1079,7 @@ function forfCard(){
   <li><b>INPS pagati per cassa nel ${y}</b> = saldo ${y-1} + acconti ${y} = ${p?`${eur(p.C-p.accI)} + ${eur(d.accI)}`:'stimati uguali ai dovuti'} = <b>${eur(d.P)}</b></li>
   <li><b>Base imponibile</b> = reddito lordo − INPS pagati = ${eur(d.R)} − ${eur(d.P)} = <b>${eur(d.B)}</b></li>
   <li><b>Imposta sostitutiva</b> = base × ${d.rate}% = ${eur(d.B)} × ${d.rate}% = <b>${eur(d.S)}</b>${d.rate===15&&p&&p.rate===5?' <span class="tag">primo anno al 15%</span>':''}</li>
-  <li><b>Acconti ${y}</b>: imposta = 100% dell'imposta ${y-1} = ${eur(d.accS)} (${d.acc1S?`${eur(d.acc1S)} a giugno + ${eur(d.acc2S)} a novembre`:d.accS?'tutto a novembre: sotto 257,52 €':'nessun acconto: sotto 51,65 €'}) · INPS = 80% dei contributi ${y-1} = ${eur(d.accI)} (40% + 40% = ${eur(d.accI/2)} + ${eur(d.accI/2)})</li>
+  <li><b>Acconti ${y}</b>: imposta = ${d.prv?`100% dell'imposta ${y} stimata (metodo previsionale, già al ${d.rate}%)`:`100% dell'imposta ${y-1}`} = ${eur(d.accS)} (${d.acc1S?`${eur(d.acc1S)} a giugno + ${eur(d.acc2S)} a novembre`:d.accS?'tutto a novembre: sotto 257,52 €':'nessun acconto: sotto 51,65 €'}) · INPS = 80% dei contributi ${y-1} = ${eur(d.accI)} (40% + 40% = ${eur(d.accI/2)} + ${eur(d.accI/2)})</li>
   <li><b>Saldo ${y}</b> (giugno ${y+1}) = dovuto − acconti: imposta ${eur(d.S)} − ${eur(d.accS)} = <b>${eur(d.S-d.accS)}</b> · INPS ${eur(d.C)} − ${eur(d.accI)} = <b>${eur(d.C-d.accI)}</b></li></ol></div>`};
  const sc=[];for(let y=Math.max(Y0+1,CY-1);y<=Y1;y++){const d=D[y];sc.push([`Giugno ${y}`,d.junSaldoS,d.junSaldoI,d.acc1S,d.accI/2,d.jun,y],[`Novembre ${y}`,0,0,d.acc2S,d.accI/2,d.nov,y])}
  const pays=new Map();for(const y in S.years)for(const r of S.years[y])if(isTaxPay(r)&&(r.m===5||r.m===10||r.m===6||r.m===11))pays.set(`${r.m<=6?5:10}-${y}`,(pays.get(`${r.m<=6?5:10}-${y}`)||0)+(+r.amt||0));
@@ -1105,7 +1105,8 @@ function forfCard(){
  <div class="scroll"><table class="stack"><thead><tr><th>Scadenza</th><th class="num">Saldo imposta</th><th class="num">Saldo INPS</th><th class="num">Acconto imposta</th><th class="num">Acconto INPS</th><th class="num">Totale F24</th><th class="num">Versato</th></tr></thead><tbody>
  ${sc.map(([n,a,b,c,d,t,y])=>{const k=(n.startsWith('Giugno')?5:10)+'-'+y,v=pays.get(k);return `<tr${t===peak&&t>0?' class="hi"':''}><td><b>${n}</b>${t===peak&&t>0?'<span class="tag">picco</span>':''}</td><td class="num">${a?eur(a):'—'}</td><td class="num">${b?eur(b):'—'}</td><td class="num">${c?eur(c):'—'}</td><td class="num">${d?eur(d):'—'}</td><td class="num"><b>${eur(t)}</b></td><td class="num">${v?`${eur(v)}<span class="tag">${v-t>=0?'+':'−'}${eur0(Math.abs(v-t))} sul calcolo</span>`:'—'}</td></tr>`}).join('')}
  </tbody></table></div>
- <p class="small mut" style="margin:6px 0 0">«Versato» sono gli F24 registrati in Movimenti (categoria «${esc(TX().payCat)}») a giugno/luglio e novembre/dicembre: la differenza con il calcolo ti dice quanto erano INPS e imposta. Il passaggio al 15% fa salire soprattutto il saldo di giugno dell'anno dopo, perché gli acconti dell'anno si calcolano sull'imposta dell'anno prima al 5%.</p>
+ <p class="small mut" style="margin:6px 0 0">«Versato» sono gli F24 registrati in Movimenti (categoria «${esc(TX().payCat)}») a giugno/luglio e novembre/dicembre: la differenza con il calcolo ti dice quanto erano INPS e imposta. ${f.prev!==false?`Acconti dell'imposta dal ${CY+1} con il metodo previsionale: calcolati sull'imposta stimata dell'anno stesso, quindi già al 15% da giugno ${f.start+5}. Così non c'è il picco al saldo dell'anno dopo. Se a fine anno incassi meno del previsto, gli acconti pagati in più tornano come credito nel saldo.`:`Acconti dell'imposta con il metodo storico (sull'anno prima): il passaggio al 15% arriva tutto nel saldo di giugno dell'anno dopo.`}</p>
+ <label class="chk small" style="font-weight:500;margin:6px 0 0"><input type="checkbox" data-foprev="1"${f.prev!==false?' checked':''}> Acconti dell'imposta sull'anno stesso (metodo previsionale): 15% già da giugno ${f.start+5}</label>
  <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Formule passo per passo</summary>${[CY,CY+1].filter(y=>D[y]).map(fx).join('')}</details></section>`;
 }
 async function forfWeb(){const b=$('#foweb');let sample=null;try{sample=window.claude&&await window.claude.use('sample')}catch(e){}
@@ -1121,6 +1122,7 @@ function setupForf(){const c=$('#forfcard');if(!c)return;$('#foweb').onclick=for
   if(el.dataset.fo){if(el.dataset.fo==='start'){if(!(num>=1990&&num<=2100)){toast('Anno non valido');return}f.start=Math.round(num)}else{if(!(num>0&&num<=100)){toast('Coefficiente non valido');return}f.coef=num}}
   else if(el.dataset.foi){if(num==null)delete f.inps[el.dataset.foi];else if(num>0&&num<60)f.inps[el.dataset.foi]=num;else{toast('Aliquota non valida');return}}
   else if(el.dataset.foproj){f.proj=el.checked}
+  else if(el.dataset.foprev){f.prev=el.checked}
   else if(el.dataset.foinc){if(num==null)delete f.inc[el.dataset.foinc];else f.inc[el.dataset.foinc]=num}
   else return;
   commit(['settings'])})}
