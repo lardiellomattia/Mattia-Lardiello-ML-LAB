@@ -716,16 +716,16 @@ async function loadCSV(file){
  <div class="hb">${[...by].sort((a,b)=>a[0]-b[0]).map(([y,v])=>`<span class="n">${y}</span><span class="small mut">${v.n} movimenti${S.years[y]?.length?' · nell\'app già '+S.years[y].length:''}</span><span class="a">${eur0(v.t)}</span>`).join('')}</div>
  <div style="margin:16px 0 0"><b>Sono entrate o uscite?</b><p class="small mut" style="margin:4px 0 8px">${res.amtName?`Importo preso dalla colonna «${esc(res.amtName)}». `:''}${nT?`${nT} righe dicono già se sono entrate o uscite e le seguo. `:''}${nNeg?`${nNeg} righe hanno l'importo negativo: diventano il contrario di quello che scegli qui.`:''}${(()=>{const tx=res.out.filter(x=>x.r.tax);return tx.length?` <b>${tx.length} entrate hanno una quota per le tasse</b> (colonna «${esc(res.taxName)}», ${eur0(tx.reduce((a,x)=>a+x.r.tax,0))}): va nel fondo tasse.`:''})()}</p>
  ${nPos||nNeg?fs(rad('ipos','out',!guessIn,`Sono <b>uscite</b> (spese)${nNeg?' · i negativi diventano entrate':''}`)+rad('ipos','in',guessIn,`Sono <b>entrate</b> (stipendio, incassi, rimborsi)${nNeg?' · i negativi diventano uscite':''}`)):''}</div>
- <div style="margin:16px 0 0"><b>Cosa importare?</b><p class="small mut" style="margin:4px 0 8px">Per un estratto conto scegli «Solo uscite»: le entrate (fatture, bonifici ricevuti) restano fuori, così non le conti due volte con le fatture.</p>
- ${fs(rad('ionly','all',localStorage.getItem('mlfin.onlyOut')!=='1','Tutto: uscite ed entrate')+rad('ionly','out',localStorage.getItem('mlfin.onlyOut')==='1','<b>Solo uscite</b> (salta le entrate)'))}</div>
+ <div style="margin:16px 0 0"><b>Cosa importare?</b><p class="small mut" style="margin:4px 0 8px">Per un estratto conto scegli «Solo uscite»: le entrate (fatture, bonifici ricevuti) restano fuori, così non le conti due volte con le fatture. Per un foglio degli incassi scegli «Solo entrate».</p>
+ ${fs(rad('ionly','all',onlyGet()==='all','Tutto: uscite ed entrate')+rad('ionly','out',onlyGet()==='out','<b>Solo uscite</b> (salta le entrate)')+rad('ionly','in',onlyGet()==='in','<b>Solo entrate</b> (salta le uscite)'))}</div>
  <div style="margin:16px 0 0"><div class="ch" style="align-items:baseline"><b>I movimenti</b><span class="small mut" id="iprevN"></span></div><p class="small mut" style="margin:4px 0 8px">Togli la spunta a quelli che non vuoi importare. Puoi scrivere subito la categoria (ti suggerisce quelle che usi), oppure sistemarla dopo in Movimenti.</p><div class="scroll iprev" id="iprevT"></div></div>
  <div style="margin:16px 0 0"><b>Come importarli?</b><p class="small mut" style="margin:4px 0 8px">${dups?`${dups} movimenti sono già nell'app (stesso mese, importo e descrizione): non li duplico, ma se avevano il tipo sbagliato lo correggo.`:'Nessuno di questi movimenti è già nell\'app.'}</p>
  ${fs(rad('imode','add',true,'Aggiungi a quelli che ci sono già')+rad('imode','rep',false,`Sostituisci: cancella prima <b>tutti</b> i movimenti${present.length?' del '+present.join(', '):''}, entrate e uscite`))}</div>
  <div class="row"><button type="button" class="pri" id="doimp">Importa</button><button type="button" id="noimp">Annulla</button></div></div>`;
  for(const x of pending)x.on=!ex.has(dupKey(x.y,x.r));
  const curT=x=>{const pi=(document.querySelector('[name=ipos]:checked')||{value:'out'}).value==='in';return x.typed?x.r.type:((x.neg?!pi:pi)?'in':'out')};
- const rows=()=>{const oo=(document.querySelector('[name=ionly]:checked')||{}).value==='out';const vis=pending.map((x,i)=>[x,i,curT(x)]).filter(([x,i,t])=>!(oo&&t==='in'));const sel=vis.filter(([x])=>x.on);
-  $('#iprevN').textContent=`${sel.length} da importare · uscite ${eur(sel.filter(v=>v[2]==='out').reduce((a,[x])=>a+x.r.amt,0))}${oo&&vis.length<pending.length?` · ${pending.length-vis.length} entrate nascoste`:''}`;
+ const rows=()=>{const ov=(document.querySelector('[name=ionly]:checked')||{}).value||'all';const vis=pending.map((x,i)=>[x,i,curT(x)]).filter(([x,i,t])=>ov==='all'||t===ov);const sel=vis.filter(([x])=>x.on);
+  $('#iprevN').textContent=`${sel.length} da importare${ov!=='in'?` · uscite ${eur(sel.filter(v=>v[2]==='out').reduce((a,[x])=>a+x.r.amt,0))}`:''}${ov!=='out'?` · entrate ${eur(sel.filter(v=>v[2]==='in').reduce((a,[x])=>a+x.r.amt,0))}`:''}${vis.length<pending.length?` · ${pending.length-vis.length} ${ov==='out'?'entrate':'uscite'} nascoste`:''}`;
   $('#iprevT').innerHTML=`<table class="stack"><thead><tr><th><span hidden>Includi</span></th><th>Data</th><th>Descrizione</th><th>Categoria</th><th>Tipo</th><th class="num">Importo</th></tr></thead><tbody>${vis.slice(0,600).map(([x,i,t])=>`<tr${x.on?'':' class="off"'}><td><input type="checkbox" data-pi="${i}"${x.on?' checked':''} aria-label="Importa ${esc(x.r.desc||'')}"></td><td style="white-space:nowrap">${x.r.d?x.r.d+' ':''}${MESI[x.r.m].slice(0,3).toLowerCase()} ${x.y}</td><td>${esc(x.r.desc||'')}${ex.has(dupKey(x.y,x.r))?'<span class="tag">già nell\'app</span>':''}</td><td><input data-pc="${i}" list="dl-cat" value="${esc(x.r.cat&&x.r.cat!=='Senza categoria'?x.r.cat:'')}" placeholder="Senza categoria" aria-label="Categoria di ${esc(x.r.desc||'')}" style="min-width:9em;min-height:36px;padding:4px 10px;font-size:14px"></td><td>${t==='in'?'Entrata':'Uscita'}</td><td class="num">${eur(x.r.amt)}</td></tr>`).join('')}</tbody></table>${vis.length>600?`<p class="small mut">Mostro i primi 600 di ${vis.length}.</p>`:''}`};
  rows();el.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.pc!=null){const v=norm(t.value),x=pending[+t.dataset.pc];x.r.cat=v||'Senza categoria';const k=CATS().find(c=>low(c.name)===low(v));if(k&&k.macro)x.r.macro=k.macro;return}if(t.dataset.pi!=null){pending[+t.dataset.pi].on=t.checked;t.closest('tr').classList.toggle('off',!t.checked);rows()}else if(t.name==='ipos'||t.name==='ionly')rows()});
  $('#noimp').onclick=()=>{pending=null;el.innerHTML=''};
@@ -733,11 +733,11 @@ async function loadCSV(file){
   if(rep)for(const y of by.keys()){S.years[y]=[];keys.add(y)}
   const posIn=(document.querySelector('[name=ipos]:checked')||{value:'out'}).value==='in';
   const ex2=new Map();for(const y in S.years)for(const r of S.years[y])ex2.set(dupKey(+y,r),{y,r});
-  const onlyOut=(document.querySelector('[name=ionly]:checked')||{}).value==='out';try{localStorage.setItem('mlfin.onlyOut',onlyOut?'1':'0')}catch(e){}
+  const onlyV=(document.querySelector('[name=ionly]:checked')||{}).value||'all';onlySet(onlyV);
   const imp=uid();let added=0,fixed=0,skipped=0,nIn=0,skIn=0;
   for(const x of pending){
    if(!x.typed)x.r.type=(x.neg?!posIn:posIn)?'in':'out';
-   if(onlyOut&&x.r.type==='in'){skIn++;continue}
+   if(onlyV!=='all'&&x.r.type!==onlyV){skIn++;continue}
    if(x.on===false){skipped++;continue}
    const old=ex2.get(dupKey(x.y,x.r));
    if(old){let ch=false;if(old.r.type!==x.r.type){old.r.type=x.r.type;ch=true}if(x.r.tax&&+old.r.tax!==x.r.tax){old.r.tax=x.r.tax;ch=true}if(ch){fixed++;keys.add(old.y)}else skipped++;continue}
@@ -977,7 +977,7 @@ function showReview(list,note){
  if(!review.length){openSheet('Nessun movimento trovato',`<p>Claude non ha trovato importi da registrare in questi file. Prova con uno screenshot più nitido o ritagliato sulla lista dei movimenti.</p>${thumbs()}`);return}
  const mo=i=>MESI.map((x,k)=>`<option value="${k}"${k===i?' selected':''}>${x.slice(0,3)}</option>`).join('');
  openSheet(`${review.length} movimenti trovati`,`<p class="mut">Controlla e correggi prima di aggiungerli. Quelli che sembrano già presenti (stesso mese e stesso importo) sono deselezionati.</p>${note?`<p class="small"><span class="over">${esc(note)}</span></p>`:''}${thumbs()}
- ${review.some(r=>r.type==='in')?`<label class="chk" style="margin:4px 0 10px;font-weight:600"><input type="checkbox" id="rvOnly"> Solo uscite: togli le ${review.filter(r=>r.type==='in').length} entrate</label>`:''}
+ ${review.some(r=>r.type==='in')&&review.some(r=>r.type==='out')?`<div class="rvonly" role="radiogroup" aria-label="Cosa aggiungere" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:4px 0 10px">${[['all','Tutto'],['out',`Solo uscite <span class="mut">(togli le ${review.filter(r=>r.type==='in').length} entrate)</span>`],['in',`Solo entrate <span class="mut">(togli le ${review.filter(r=>r.type==='out').length} uscite)</span>`]].map(([v,l])=>`<label class="chk" style="font-weight:600"><input type="radio" name="rvOnly" value="${v}"> ${l}</label>`).join('')}</div>`:''}
  <div class="scroll"><table class="rv stack"><thead><tr><th><span hidden>Includi</span></th><th>Data (giorno, mese, anno)</th><th>Descrizione</th><th>Categoria</th><th>Macro</th><th class="num">Importo €</th><th>Tipo</th></tr></thead><tbody>
  ${review.map((r,i)=>`<tr data-i="${i}"${r.on?'':' class="off"'}><td><input type="checkbox" data-k="on"${r.on?' checked':''} aria-label="Includi"></td>
  <td><div class="dt"><input data-k="d" inputmode="numeric" value="${r.d||''}" placeholder="gg" aria-label="Giorno"><select data-k="m" aria-label="Mese">${mo(r.m)}</select><input data-k="y" inputmode="numeric" value="${r.y}" aria-label="Anno"></div>${r.dup?'<span class="tag">forse già presente</span>':''}</td>
@@ -987,7 +987,7 @@ function showReview(list,note){
  <td><input data-k="amt" inputmode="decimal" value="${String(r.amt.toFixed(2)).replace('.',',')}" style="text-align:end;min-width:6em" aria-label="Importo"></td>
  <td><select data-k="type" aria-label="Tipo"><option value="out"${r.type==='out'?' selected':''}>Uscita</option><option value="in"${r.type==='in'?' selected':''}>Entrata</option></select></td></tr>`).join('')}
  </tbody></table></div><div class="row"><button type="button" class="pri" id="rvAdd"></button><button type="button" id="rvNo">Annulla</button><span class="small mut" id="rvTot"></span></div>`);
- const upd=()=>{const on=review.filter(r=>r.on);$('#rvAdd').textContent=on.length?`Aggiungi ${on.length} moviment${on.length===1?'o':'i'}`:'Seleziona almeno un movimento';$('#rvAdd').disabled=!on.length;$('#rvTot').textContent=on.length?'Totale uscite '+eur(sum(on.filter(r=>r.type==='out'))):''};
+ const upd=()=>{const on=review.filter(r=>r.on);$('#rvAdd').textContent=on.length?`Aggiungi ${on.length} moviment${on.length===1?'o':'i'}`:'Seleziona almeno un movimento';$('#rvAdd').disabled=!on.length;$('#rvTot').textContent=on.length?[on.some(r=>r.type==='out')?'Totale uscite '+eur(sum(on.filter(r=>r.type==='out'))):'',on.some(r=>r.type==='in')?'Totale entrate '+eur(sum(on.filter(r=>r.type==='in'))):''].filter(Boolean).join(' · '):''};
  upd();
  $('#shB').addEventListener('input',e=>{const k=e.target.dataset.k,tr=e.target.closest('tr[data-i]');if(!k||!tr)return;const r=review[+tr.dataset.i];
   if(k==='on'){r.on=e.target.checked;tr.classList.toggle('off',!r.on)}
@@ -995,7 +995,7 @@ function showReview(list,note){
   else if(k==='m'){r.m=+e.target.value}else if(k==='y'){r.y=parseInt(e.target.value)}else if(k==='d'){const d=parseInt(e.target.value);r.d=d>=1&&d<=31?d:null}
   else r[k]=e.target.value;upd()});
  $('#shB').addEventListener('change',e=>{if(e.target.matches('select,input[type=checkbox]'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
- {const ro=$('#rvOnly');if(ro){const ap=()=>{for(const tr of document.querySelectorAll('#shB tr[data-i]')){const r=review[+tr.dataset.i];if(r.type!=='in')continue;r.on=!ro.checked&&!r.dup;tr.classList.toggle('off',!r.on);tr.querySelector('[data-k=on]').checked=r.on}upd()};ro.checked=localStorage.getItem('mlfin.onlyOut')==='1';ro.onchange=()=>{try{localStorage.setItem('mlfin.onlyOut',ro.checked?'1':'0')}catch(e){}ap()};if(ro.checked)ap()}}
+ {const rg=document.querySelectorAll('#shB [name=rvOnly]');if(rg.length){const ap=v=>{for(const tr of document.querySelectorAll('#shB tr[data-i]')){const r=review[+tr.dataset.i];r.on=(v==='all'||r.type===v)&&!r.dup&&r.amt>0;tr.classList.toggle('off',!r.on);tr.querySelector('[data-k=on]').checked=r.on}upd()};const v0=onlyGet();for(const x of rg){x.checked=x.value===v0;x.onchange=()=>{if(!x.checked)return;onlySet(x.value);ap(x.value)}}if(v0!=='all')ap(v0)}}
  $('#rvNo').onclick=closeSheet;
  $('#rvAdd').onclick=()=>{const on=review.filter(r=>r.on);
   const bad=on.find(r=>!(r.amt>0)||!(r.y>=1990&&r.y<=2100));if(bad){toast('Controlla importi e anni evidenziati: devono essere numeri validi');return}
@@ -1121,6 +1121,8 @@ function setupForf(){const w=$('#foweb');if(w)w.onclick=forfWeb;
   else if(el.dataset.foinc){if(num==null)delete f.inc[el.dataset.foinc];else f.inc[el.dataset.foinc]=num}
   else return;
   commit(['settings'])})}
+const onlyGet=()=>{const v=localStorage.getItem('mlfin.only');return v==='in'||v==='out'?v:localStorage.getItem('mlfin.onlyOut')==='1'?'out':'all'};
+const onlySet=v=>{try{localStorage.setItem('mlfin.only',v);localStorage.setItem('mlfin.onlyOut',v==='out'?'1':'0')}catch(e){}};
 function vTasse(){
  const t=TX(),Y=ui.year==='all'?CY:ui.year,F=taxFund(Y),cats=taxCats(),ic=incomeCats();
  const miss=allRows().filter(r=>r.type==='in'&&!taxOf(r)&&inTaxCat(r.cat));
