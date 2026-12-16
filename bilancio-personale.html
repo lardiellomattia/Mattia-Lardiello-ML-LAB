@@ -793,8 +793,14 @@ async function drvBackup(auto){
  const put=async()=>{const parentId=await drvFolder(m);const inp={title,contentMimeType:'application/json',disableConversionToGoogleType:true,parentId};if(big)inp.base64Content={$file:{data:new Blob([body],{type:'application/json'}),name:'backup.json',type:'application/json'}};else inp.textContent=body;return m.callTool(DRV,'create_file',inp)};
  try{let r;try{r=await put()}catch(e){if(e&&e.code==='tool_error'&&drvSt().folder){drvSave({folder:null});r=await put()}else throw e}
   const f=r.payload||{};drvSave({at:Date.now(),title,url:/^https:\/\//.test(f.viewUrl||'')?f.viewUrl:''});
-  const st=$('#drvst');if(st)st.innerHTML=drvInfo();toast(auto?'Backup settimanale salvato su Google Drive':'Backup salvato su Google Drive');return true}
+  const old=f.id?await drvPrune(m,f.id):0;
+  const st=$('#drvst');if(st)st.innerHTML=drvInfo();toast((auto?'Backup settimanale salvato su Google Drive':'Backup salvato su Google Drive')+(old?` · ${old===1?'quello vecchio è':old+' vecchi sono'} nel cestino di Drive`:''));if($('#drvlist')?.children.length)drvList();return true}
  catch(e){if(!auto)toast(drvErr(e));return false}}
+// tiene un solo backup: dopo averne salvato uno nuovo, sposta nel cestino quelli vecchi dell'app
+async function drvPrune(m,keepId){try{const folder=drvSt().folder;if(!folder)return 0;
+ const r=await m.callTool(DRV,'search_files',{query:`parentId = '${folder}' and trashed = false`,pageSize:50,excludeContentSnippets:true},{cache:false});
+ const fs=(r.payload?.files||[]).filter(x=>x&&x.id&&x.id!==keepId&&/^ML LAB Business .*\.json$/i.test(x.title||''));let n=0;
+ for(const x of fs){try{await m.callTool(DRV,'trash_file',{fileId:x.id});n++}catch(e){}}return n}catch(e){return 0}}
 let drvFiles=[];
 async function drvList(){const el=$('#drvlist');if(!el)return;const m=await getMcp();if(!m){toast('Google Drive si può usare solo aprendo l\'app dentro Claude');return}
  el.innerHTML='<p class="small mut">Cerco i backup su Drive…</p>';
