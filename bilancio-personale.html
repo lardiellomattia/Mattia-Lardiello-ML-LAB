@@ -343,6 +343,8 @@ function applyRemote(qs){
  }
  const keep={},keepI={};for(const k of dirty)if(k.startsWith('inv:'))keepI[k.slice(4)]=S.inv[k.slice(4)];else if(k!=='settings'&&k!=='leads')keep[k]=S.years[k];
  const ns={years:{...years,...keep},inv:{...inv,...keepI},leads:dirty.has('leads')||!leads?(S.leads||[]):leads,settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null,biz:settings.biz||S.settings.biz||null,sheet:settings.sheet||null,cats:settings.cats||[],fatt:settings.fatt||null}};
+ if(settings&&(S.settings.fatt||settings.fatt)){const mg=fattMerge(S.settings.fatt,settings.fatt);if(ns.settings===S.settings)ns.settings={...S.settings,fatt:mg};else ns.settings.fatt=mg;
+  if(stableStr(mg)!==stableStr(settings.fatt||null)){dirty.add('settings');clearTimeout(ft);ft=setTimeout(flush,800)}}
  if(stableStr(ns)===stableStr(S)){if(!dirty.size)status('Sincronizzato tra dispositivi');return}
  S=ns;saveLocal();if(!dirty.size)status('Sincronizzato tra dispositivi');
  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&$('#main').contains(a)){pendingRender=true;return}
@@ -831,6 +833,10 @@ async function fattSync(manual){
   if(nNew){const nw=F2.items.filter(x=>x.st==='new').slice(-nNew);toast(`${nNew} ${nNew===1?'pagamento nuovo':'pagamenti nuovi'} dal Coaching da fatturare: li trovi in Home`);if(DESK?.notification)DESK.notification.show({body:(nNew===1?`Da fatturare: ${nw[0].name} ha pagato ${eur0(nw[0].amt)}${nw[0].kind?' · '+nw[0].kind:''}`:`${nNew} pagamenti da fatturare: ${nw.slice(0,3).map(x=>x.name).join(', ')}${nNew>3?'…':''}`).slice(0,300)}).catch(()=>{})}else if(manual)toast('Avvisi dal Coaching aggiornati');
  }catch(e){if(manual)toast(drvErr(e))}
  finally{fattBusy=false}}
+// unisce le scelte fatte su due dispositivi: una scelta (fattura, già fatta, ignora) vale più di «da fatturare»
+function fattMerge(a,b){if(!a)return b||null;if(!b)return a;const rk=x=>x.st==='new'?(x.undo?1:0):2;const m=new Map();
+ for(const x of [...(b.items||[]),...(a.items||[])]){const o=m.get(x.id);if(!o||rk(x)>rk(o)||(rk(x)===rk(o)&&!x.undo&&o.undo&&x.st!=='new'))m.set(x.id,x)}
+ return {files:[...new Set([...(b.files||[]),...(a.files||[])])].slice(-800),items:[...m.values()]}}
 const fattPend=()=>FT().items.filter(x=>x.st==='new'||(x.undo&&x.st!=='ign'));
 function fattMatch(it){const nm=low(norm(it.name)).split(/\s+/).filter(w=>w.length>1);if(!nm.length)return null;
  const t=new Date(it.date+'T00:00:00').getTime();
