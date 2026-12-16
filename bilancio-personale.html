@@ -360,10 +360,11 @@ function applyRemote(qs){
   if(stableStr(mg)!==stableStr(settings.fatt||null)){dirty.add('settings');clearTimeout(ft);ft=setTimeout(flush,800)}}
  if(stableStr(ns)===stableStr(S)){if(!dirty.size)status('Sincronizzato tra dispositivi');return}
  S=ns;saveLocal();if(!dirty.size)status('Sincronizzato tra dispositivi');
- const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&$('#main').contains(a)){pendingRender=true;return}
- render();
+ const a=document.activeElement;if(ptrDown||formTouched||(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&$('#main').contains(a))){pendingRender=true;return}
+ const st=formState();render();restoreForm(st);
 }
-let pendingRender=false;
+let pendingRender=false,formTouched=false;
+document.addEventListener('input',e=>{if(e.isTrusted&&e.target.closest&&e.target.closest('#main form'))formTouched=true},true);
 const stableStr=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v);
 let ptrDown=false;
 document.addEventListener('pointerdown',()=>{ptrDown=true},true);
@@ -372,7 +373,7 @@ document.addEventListener('pointercancel',()=>{ptrDown=false},true);
 document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(flushPending,50)});
 function formState(){const st={};for(const f of document.querySelectorAll('#main form[id]')){const o={};for(const el of f.elements){if(!el.name||el.type==='file'||el.type==='submit'||el.type==='button')continue;o[el.name]=el.type==='checkbox'||el.type==='radio'?{c:el.checked}:{v:el.value}}st[f.id]=o}return st}
 function restoreForm(st){for(const id in st){const f=document.getElementById(id);if(!f||f.tagName!=='FORM')continue;for(const [n,x] of Object.entries(st[id])){const el=f.elements[n];if(!el||el instanceof RadioNodeList)continue;if('c' in x)el.checked=x.c;else el.value=x.v}}}
-function flushPending(){if(!pendingRender||ptrDown)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&$('#main').contains(a))return;pendingRender=false;const st=formState();render();restoreForm(st)}
+function flushPending(){if(!pendingRender||ptrDown||formTouched)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')&&$('#main').contains(a))return;pendingRender=false;const st=formState();render();restoreForm(st)}
 async function initSync(){
  try{
   if(!window.claude||typeof window.claude.use!=='function')return;
@@ -2221,6 +2222,7 @@ function updateLists(){
  $('#dl-desc').innerHTML=[...ds.values()].slice(-400).map(c=>`<option value="${esc(c)}">`).join('');
 }
 function render(){
+ pendingRender=false;formTouched=false;
  ui.year=defYear();
  const ys0=selYears(),ys=[];for(let y=Math.min(CY,...ys0);y<=Math.max(CY,...ys0);y++)ys.push(y);
  $('#years').innerHTML=ys.sort((a,b)=>b-a).map(y=>`<option value="${y}"${ui.year===y?' selected':''}>${y}</option>`).join('')+(ys.length>1?`<option value="all"${ui.year==='all'?' selected':''}>Tutti gli anni</option>`:'');
