@@ -50,6 +50,8 @@ tr.nw td{background:var(--accS)}
 select[data-lst]{min-width:11em}
 .linkb{background:none;border:0;padding:0;min-height:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 .chips{display:flex;gap:6px;padding:4px 0}
+.ychip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;font-weight:600;cursor:pointer}.ychip.on{background:var(--ink);color:#fff;border-color:var(--ink)}.ychip input{width:auto;margin:0;accent-color:var(--acc)}
+.mctab .mcd{margin-top:3px;font-size:12px}
 .cmpbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px}.cmpbar>label{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:8px;margin:0;font-weight:600;font-size:14px}.cmpbar select{width:auto;min-width:110px}
 .ckey{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-right:14px}.ckey i{width:18px;height:0;border-top:3px solid;border-radius:2px;display:inline-block}.ckey i[style]{height:3px;border:0}.ckey i.dash{border-top:3px dashed var(--gs4)}
 .flash{animation:flash 1.2s}@keyframes flash{0%,60%{box-shadow:0 0 0 3px #f47230}100%{box-shadow:none}}
@@ -1180,6 +1182,7 @@ function setupTasse(){
  $('#tpay').onchange=e=>{const v=norm(e.target.value);if(!v)return;snap();t.payCat=v;commit(['settings'])};
  $('#main').addEventListener('change',e=>{const c=e.target.dataset?.tc;if(c==null)return;snap();const cur=new Set(taxCats().map(low));if(e.target.checked)cur.add(low(c));else cur.delete(low(c));t.cats=incomeCats().filter(x=>cur.has(low(x)));commit(['settings'])});
  const b=$('#tfill');if(b)b.onclick=()=>{snap();const keys=new Set();let n=0,tot=0;for(const y in S.years)for(const r of S.years[y])if(r.type==='in'&&!taxOf(r)&&inTaxCat(r.cat)){r.tax=Math.round(r.amt*t.rate/(100-t.rate)*100)/100;tot+=r.tax;n++;keys.add(y)}commit([...keys]);toast(`${n} entrate aggiornate: ${eur(tot)} nel fondo tasse`,doUndo)};
+ $('#main').addEventListener('change',e=>{if(e.target.name)cmpChange(e.target)});wireCmp();
  foldCards([...document.querySelectorAll('#main section.card')].slice(1));
 }
 
@@ -1524,6 +1527,15 @@ function cHover(e){const w=e.currentTarget.closest('.cwrap'),svg=w.querySelector
  const px=x*r.width/W,tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.width-tw,px+(px>r.width/2?-tw-12:12)))+'px';tip.style.top='8px'}
 function cLeave(e){const w=e.currentTarget.closest('.cwrap');w.querySelector('.gtip').hidden=true;w.querySelector('.cx').setAttribute('visibility','hidden')}
 function wireCmp(){for(const s of document.querySelectorAll('.csvg')){s.addEventListener('pointermove',cHover);s.addEventListener('pointerdown',cHover);s.addEventListener('pointerleave',cLeave)}}
+function cmpChange(el){
+  if(el.name==='ca'){ui.ca=+el.value;if(+ui.cb===ui.ca)ui.cb=null;render();return true}
+  if(el.name==='cb'){ui.cb=+el.value;render();return true}
+  if(el.name==='cper'){ui.cper=el.value;render();return true}
+  if(el.name==='cmulti'){ui.cmulti=el.value;render();return true}
+  if(el.name==='cys'){const on=[...document.querySelectorAll('#main [name=cys]:checked')].map(x=>+x.value);if(on.length<2){el.checked=true;toast('Scegli almeno due anni');return true}ui.cys=on;render();return true}
+  if(el.name==='ck'){ui.ck=el.value;render();return true}
+  if(el.name==='bxo'){ui.bxo=el.value;render();return true}
+  return false}
 function vConfronto(Y0){
  const ys=gYears();if(ys.length<2)return '<section class="card"><h2>Confronto anni</h2><p class="mut">Serve almeno un secondo anno con dati per fare un confronto.</p></section>';
  const A=ys.includes(+ui.ca)?+ui.ca:(ys.includes(+Y0)?+Y0:ys[0]);let B_y=ys.includes(+ui.cb)&&+ui.cb!==A?+ui.cb:(ys.includes(A-1)?A-1:ys.find(y=>y!==A));
@@ -1536,7 +1548,26 @@ function vConfronto(Y0){
  const up=cats.filter(x=>x[3]>0).sort((p,q)=>q[3]-p[3]).slice(0,6),dn=cats.filter(x=>x[3]<0).sort((p,q)=>p[3]-q[3]).slice(0,6);
  const ctab=(xs,t)=>`<div><h3 style="margin:0 0 8px;font-size:16px">${t}</h3>${xs.length?`<table class="stack"><thead><tr><th>Categoria</th><th class="num">${A}</th><th class="num">${B_y}</th><th class="num">Differenza</th></tr></thead><tbody>${xs.map(x=>`<tr><td><b>${esc(x[0])}</b></td><td class="num">${eur0(x[1])}</td><td class="num">${eur0(x[2])}</td><td class="num">${x[2]>0?dPill(x[1],x[2],-1)+' ':''}${x[3]>0?'+':''}${eur0(x[3])}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Nessuna.</p>'}</div>`;
  const opt=(sel,nm)=>`<select name="${nm}" aria-label="${nm==='ca'?'Anno':'Confrontato con'}">${ys.map(y=>`<option value="${y}"${y===sel?' selected':''}${nm==='cb'&&y===A?' disabled':''}>${y}</option>`).join('')}</select>`;
+ const multi=ui.cmulti==='piu',modeSeg=`<div class="seg" role="group" aria-label="Quanti anni"><label><input type="radio" name="cmulti" value="due"${multi?'':' checked'}><span>2 anni</span></label><label><input type="radio" name="cmulti" value="piu"${multi?' checked':''}><span>Più anni</span></label></div>`;
+ const perSeg=`<div class="seg" role="group" aria-label="Periodo"><label><input type="radio" name="cper" value="stesso"${intero?'':' checked'}><span>Stesso periodo</span></label><label><input type="radio" name="cper" value="intero"${intero?' checked':''}><span>Anno intero</span></label></div>
+ <div class="seg" role="group" aria-label="Spese straordinarie"><label><input type="radio" name="bxo" value="norm"${normal?' checked':''}><span>Senza straordinarie</span></label><label><input type="radio" name="bxo" value="all"${normal?'':' checked'}><span>Con straordinarie</span></label></div>`;
+ const tail=`<section class="card"><div class="ch"><h2>Mese per mese</h2><div class="seg" role="group" aria-label="Cosa confrontare">${CMPS.map(([k,n])=>`<label><input type="radio" name="ck" value="${k}"${key===k?' checked':''}><span>${n}</span></label>`).join('')}</div></div>
+ <div class="gtog" aria-hidden="true" style="margin-top:6px"><span class="ckey"><i style="background:var(--gs1)"></i>${A}</span><span class="ckey"><i class="dash"></i>${B_y} (tratteggiato)</span></div>
+ ${cmpChart(A,B_y,key,lA,lB)}<p class="small mut" style="margin:6px 0 0">Passa sul grafico per vedere i due mesi a confronto.${multi?' Gli anni del grafico si scelgono con «2 anni».':''}</p></section>`;
+ if(multi){
+  const withInv=ys.filter(y=>invOf(y).length),def=(withInv.length>=2?withInv:ys).slice(0,6);
+  let sel=(Array.isArray(ui.cys)?ui.cys.map(Number).filter(y=>ys.includes(y)):def).sort((p,q)=>q-p);if(sel.length<2)sel=def;
+  const sm=Math.min(...sel.map(lastOf)),ms=sel.map(y=>intero?lastOf(y):sm),M=sel.map((y,i)=>perMet(y,ms[i],normal));
+  const mrows=[['Fatturato','g',1,eur0],['Costi','cost',-1,eur0],[`Tasse (${String(TX().rate).replace('.',',')}%)`,'tax',0,eur0],['Ti resta','res',1,eur0],['Fatture emesse','nInv',1,String],['Fattura media','media',1,eur0],['Clienti che hanno pagato','cli',1,String],['Di cui clienti nuovi','nuovi',1,String],['Incasso per cliente','perCli',1,eur0],['Richieste arrivate','leads',1,String],['Richieste diventate clienti','conv',1,v=>v==null?'—':Math.round(v)+'%',1]];
+  return `<section class="card"><h2>Confronto anni</h2>
+ <div class="cmpbar">${modeSeg}${perSeg}</div>
+ <div class="cmpbar" role="group" aria-label="Anni da confrontare"><span class="small mut" style="font-weight:600">Anni:</span>${ys.map(y=>`<label class="ychip${sel.includes(y)?' on':''}"><input type="checkbox" name="cys" value="${y}"${sel.includes(y)?' checked':''}> ${y}</label>`).join('')}</div>
+ <p class="small mut" style="margin:8px 0 0">${intero?`Ogni anno per intero.${sel.some(y=>lastOf(y)<11)?` Il ${sel.filter(y=>lastOf(y)<11).join(', ')} non è ancora finito: il confronto non è alla pari.`:''}`:`Per tutti gli anni: ${per(sm)}, così un anno ancora in corso non sembra peggiore solo perché mancano dei mesi.`} Sotto ogni numero la differenza con l'anno prima della tabella.</p>
+ <div class="scroll"><table class="stack ctab mctab" style="margin-top:12px"><thead><tr><th>Voce</th>${sel.map(y=>`<th class="num">${y}</th>`).join('')}</tr></thead><tbody>${mrows.map(([n,k,dir,f,pct])=>`<tr><td><b>${n}</b></td>${sel.map((y,i)=>{const v=M[i][k],o=M[i+1];return `<td class="num"><b>${f(v)}</b>${o&&o[k]!=null&&(pct||o[k]>0)?`<div class="mcd">${dPill(v,o[k],dir,pct)}</div>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+ <p class="small mut" style="margin:8px 0 0">▲▼ verde = va meglio, rosso = va peggio rispetto all'anno a destra (per i costi salire è peggio). Gli anni senza fatture nell'app hanno il fatturato a zero.</p></section>
+ ${tail}`}
  return `<section class="card"><h2>Confronto anni</h2>
+ <div class="cmpbar">${modeSeg}</div>
  <div class="cmpbar"><label>Anno${opt(A,'ca')}</label><label>Confrontato con${opt(B_y,'cb')}</label>
  <div class="seg" role="group" aria-label="Periodo"><label><input type="radio" name="cper" value="stesso"${intero?'':' checked'}><span>Stesso periodo</span></label><label><input type="radio" name="cper" value="intero"${intero?' checked':''}><span>Anno intero</span></label></div>
  <div class="seg" role="group" aria-label="Spese straordinarie"><label><input type="radio" name="bxo" value="norm"${normal?' checked':''}><span>Senza straordinarie</span></label><label><input type="radio" name="bxo" value="all"${normal?'':' checked'}><span>Con straordinarie</span></label></div></div>
@@ -1545,9 +1576,7 @@ function vConfronto(Y0){
  <div class="scroll"><table class="stack ctab" style="margin-top:12px"><thead><tr><th>Voce</th><th class="num">${A}</th><th class="num">${B_y}</th><th class="num">Differenza</th></tr></thead><tbody>${rows.map(([n,va,vb,dir,f,pct])=>`<tr><td><b>${n}</b></td><td class="num"><b>${f(va)}</b></td><td class="num">${f(vb)}</td><td class="num">${dPill(va,vb,dir,pct)}${pct||f===String||vb<=0||va<0?'':`<span class="tag">${va-vb>0?'+':''}${eur0(va-vb)}</span>`}</td></tr>`).join('')}
  ${ret!=null?`<tr><td><b>Clienti del ${B_y} tornati nel ${A}</b></td><td class="num"><b>${ret} su ${b.ck.size}</b></td><td class="num"><span class="mut">—</span></td><td class="num"><span class="sdc ${ret/b.ck.size>=0.5?'pos':ret/b.ck.size>=0.3?'even':'neg'}">${Math.round(ret/b.ck.size*100)}%</span></td></tr>`:''}</tbody></table></div>
  <p class="small mut" style="margin:8px 0 0">▲▼ verde = va meglio, rosso = va peggio (per i costi salire è peggio). Per le tasse il colore è neutro.</p></section>
- <section class="card"><div class="ch"><h2>Mese per mese</h2><div class="seg" role="group" aria-label="Cosa confrontare">${CMPS.map(([k,n])=>`<label><input type="radio" name="ck" value="${k}"${key===k?' checked':''}><span>${n}</span></label>`).join('')}</div></div>
- <div class="gtog" aria-hidden="true" style="margin-top:6px"><span class="ckey"><i style="background:var(--gs1)"></i>${A}</span><span class="ckey"><i class="dash"></i>${B_y} (tratteggiato)</span></div>
- ${cmpChart(A,B_y,key,lA,lB)}<p class="small mut" style="margin:6px 0 0">Passa sul grafico per vedere i due mesi a confronto.</p></section>
+ ${tail}
  <section class="card"><h2>Dove sono cambiati i costi</h2><p class="small mut" style="margin:0 0 10px">Le categorie di spesa che sono cambiate di più tra ${B_y} e ${A} (${intero?'anni interi':per(same)}${normal?', senza le straordinarie':''}).</p><div class="two" style="gap:18px">${ctab(up,'Salite')}${ctab(dn,'Scese')}</div></section>`;
 }
 /* home */
@@ -1969,13 +1998,9 @@ function setupBusiness(){
   if(el.dataset.cwhy!=null){const x=(B.cli||{})[el.dataset.cwhy];if(x){snap();x.why=norm(el.value);commit(['settings'],false);toast('Motivo salvato')}return}
   if(el.name==='cey'){ui.cey=el.value;render();return}
   if(el.name==='gyr'){ui.gy=+el.value;render();return}
-  if(el.name==='ca'){ui.ca=+el.value;if(+ui.cb===ui.ca)ui.cb=null;render();return}
-  if(el.name==='cb'){ui.cb=+el.value;render();return}
-  if(el.name==='cper'){ui.cper=el.value;render();return}
-  if(el.name==='ck'){ui.ck=el.value;render();return}
+  if(cmpChange(el))return;
   if(el.dataset.gtr){ui.gtr=el.checked?1:0;render();return}
   if(el.dataset.gs){ui.gs={...(ui.gs||{g:1,cost:1,res:1}),[el.dataset.gs]:el.checked?1:0};render();return}
-  if(el.name==='bxo'){ui.bxo=el.value;render();return}
   if(el.name==='cmode'){snap();B.costMode=el.value;commit(['settings']);toast(el.value==='all'?'Andamento: contano tutte le spese':'Andamento: solo le categorie dello studio',doUndo);return}
   if(el.dataset.ccat!=null){const c=el.dataset.ccat;let a=costCats(B).filter(x=>low(x)!==low(c));if(el.checked)a.push(c);if(!a.length){el.checked=true;toast('Serve almeno una categoria');return}snap();B.costCats=a;B.costCat=a[0];commit(['settings']);toast(el.checked?`«${c}» conta come spesa dello studio`:`«${c}» non conta più`,doUndo)}
  });
