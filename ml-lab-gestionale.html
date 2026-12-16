@@ -12053,9 +12053,38 @@
     });
     return out;
   }
+  // visite pagate una alla volta (sezione «Solo visite» e visite segnate pagate nei percorsi)
+  function fattCollectVis() {
+    var out = {};
+    (state.clients || []).forEach(function (c) {
+      (c && Array.isArray(c.checks) ? c.checks : []).forEach(function (k) {
+        if (!k || !k.id || !('pagato' in k)) return;
+        var amt = k.importo != null && !isNaN(k.importo) ? +k.importo : (c.prezzoVisita != null ? +c.prezzoVisita : 70);
+        if (!(amt > 0)) return;
+        var id = 'vis:' + c.id + ':' + k.id;
+        out[id] = { paid: !!k.pagato, ev: { id: id, name: c.cliente || 'Cliente', amt: amt, date: k.dataPagamento || k.dataEffettiva || toISO(todayMidnight()), kind: 'Visita di monitoraggio', src: 'Solo visite', aParte: !!k.aParte } };
+      });
+    });
+    return out;
+  }
+  // ingressi alla postazione (dall'agenda + quelli aggiunti a mano)
+  function fattCollectIng() {
+    if (finState.status !== 'ok' || !finState.events || !finState.events.length) return null;
+    var out = {};
+    try {
+      var add = function (id, name, amt, paid, paidOn, day) {
+        if (!(amt > 0)) return;
+        out['ing:' + id] = { paid: !!paid, ev: { id: 'ing:' + id, name: name || 'Senza nome', amt: +amt, date: paidOn || day, kind: 'Ingresso postazione', src: 'Ingressi' } };
+      };
+      ingItems({ noSnap: true }).forEach(function (x) { add(x.id, x.name, x.amount, x.paid, x.paidOn, toISO(x.date)); });
+      var ing = (state.sp && state.sp.ing) || {};
+      Object.keys(ing).forEach(function (id) { var ov = ing[id]; if (!ov || !ov.manual || ov.eliminato || !ov.snap || out['ing:' + id]) return; add(id, ov.snap.n, ov.amount != null ? ov.amount : ingPrice(), ov.paid, ov.paid && ov.paidOn ? ov.paidOn : '', String(ov.snap.s || '').slice(0, 10)); });
+    } catch (e) { return null; }
+    return out;
+  }
   function fattScan() {
     var st = fattLoadSt(), now = new Date().toISOString(), changed = false;
-    [['sp', fattCollectSp()], ['rate', fattCollectRate()]].forEach(function (t) {
+    [['sp', fattCollectSp()], ['rate', fattCollectRate()], ['vis', fattCollectVis()], ['ing', fattCollectIng()]].forEach(function (t) {
       var type = t[0], cur = t[1]; if (!cur) return;
       var known = st.known[type] || (st.known[type] = {});
       if (!st.base[type]) { Object.keys(cur).forEach(function (k) { if (cur[k].paid) known[k] = 1; }); st.base[type] = now; changed = true; return; }
