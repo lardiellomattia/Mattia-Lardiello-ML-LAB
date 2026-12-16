@@ -53,6 +53,7 @@ select[data-lst]{min-width:11em}
 .cmpbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px}.cmpbar>label{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:8px;margin:0;font-weight:600;font-size:14px}.cmpbar select{width:auto;min-width:110px}
 .ckey{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-right:14px}.ckey i{width:18px;height:0;border-top:3px solid;border-radius:2px;display:inline-block}.ckey i[style]{height:3px;border:0}.ckey i.dash{border-top:3px dashed var(--gs4)}
 .flash{animation:flash 1.2s}@keyframes flash{0%,60%{box-shadow:0 0 0 3px #f47230}100%{box-shadow:none}}
+.asrc{margin-top:8px;font-size:12px;color:var(--mut,#777)}.asrc a{color:inherit}
 .fattl{display:grid;gap:8px;margin-top:10px}.fattr{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--line);border-radius:16px}.fattr.urg{border-color:#e0a100}.fattt{display:grid;gap:2px;min-width:0}.fattr .act{display:flex;gap:6px;flex-wrap:wrap}
 .todo{display:grid;gap:8px;margin-top:10px}.trow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:16px;color:var(--ink);text-decoration:none}.trow:hover{background:#fafafa}.trow.urg{background:var(--accS);border-color:transparent}
 .tips{margin:6px 0 0;padding-left:20px;display:grid;gap:8px;line-height:1.45}
@@ -1896,8 +1897,8 @@ function setupBusiness(){
 /* assistente */
 let chat=[],chatBusy=false,chatCtl=null,props=new Map(),aImgs=[];
 try{const c=JSON.parse(localStorage.getItem('mlfin.chat'));if(Array.isArray(c))chat=c.filter(m=>m&&m.role&&typeof m.content==='string').slice(-30)}catch(e){}
-const saveChat=()=>{try{localStorage.setItem('mlfin.chat',JSON.stringify(chat.slice(-30).map(m=>({role:m.role,content:m.content,props:(m.props||[]).map(p=>({id:p.id,label:p.label,state:p.state==='pending'?'expired':p.state}))}))))}catch(e){}};
-const SUGG=['Da quale canale arrivano i clienti migliori?','Chi devo richiamare questa settimana?','Sto rispettando il business plan?','Simula un aumento dei prezzi delle 10 PT','Fammi un\'analisi del 2026','Dove posso risparmiare?','Il 25% per le tasse è stato giusto?','Confronta 2025 e 2026','Quali clienti mi hanno portato di più?','Quali spese ricorrenti ho?'];
+const saveChat=()=>{try{localStorage.setItem('mlfin.chat',JSON.stringify(chat.slice(-30).map(m=>({role:m.role,content:m.content,...(m.mkt?{mkt:m.mkt}:{}),props:(m.props||[]).map(p=>({id:p.id,label:p.label,state:p.state==='pending'?'expired':p.state}))}))))}catch(e){}};
+const SUGG=['Dove conviene tenere il fondo tasse e la liquidità?','Mi conviene estinguere o surrogare il mutuo?','Quanto dovrei avere nel fondo di emergenza?','Da quale canale arrivano i clienti migliori?','Chi devo richiamare questa settimana?','Sto rispettando il business plan?','Simula un aumento dei prezzi delle 10 PT','Fammi un\'analisi del 2026','Dove posso risparmiare?','Il 25% per le tasse è stato giusto?','Confronta 2025 e 2026','Quali clienti mi hanno portato di più?','Quali spese ricorrenti ho?'];
 function mdLite(t){
  const lines=esc(t).split('\n');let h='',list=false,tbl=[];
  const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/`([^`]+)`/g,'<b>$1</b>');
@@ -1939,7 +1940,59 @@ Come sono fatti i dati:
 - Le tasse di un anno si pagano con 1° acconto (giugno), 2° acconto (novembre) e saldo a giugno dell'anno dopo.
 Hai strumenti per leggere i dettagli (usali invece di inventare numeri) e strumenti per proporre modifiche. Le modifiche NON vengono applicate subito: l'utente vede una scheda e preme Conferma. Proponi modifiche solo se l'utente le chiede o se gliele suggerisci e lui accetta; dopo averle proposte, digli di confermarle nella chat. Per modificare o eliminare usa gli id presi da cerca_movimenti.
 Nel riepilogo c'è anche "business": il business plan (testo con mission, storia dei prezzi, processi e decisioni), il listino prezzi attuale, l'andamento mensile (fatturato, netto dopo tasse, spese reali del mese e quanto resta), i costi fissi previsti e l'obiettivo di valore annuo per cliente. Quando si parla di prezzi ragiona con i numeri: ore di lavoro, euro all'ora, margine dopo il 25% di tasse, valore per cliente, rinnovi, prezzo di listino contro prezzo realmente fatturato (usa analisi_servizi e analisi_clienti). Per simulazioni mostra lo scenario attuale e quello nuovo in una tabella. Una voce del listino può avere un prezzo diverso per chi era già cliente prima di una certa data (aumenti solo per i nuovi clienti): se l'utente vuole aumentare senza toccare i clienti attuali usa solo_nuovi_clienti=true. Nel riepilogo c'è anche "richieste_nuovi_clienti": le richieste dei potenziali clienti con canale, interesse, stato, motivi di perdita e giorni per decidere; usale per dire quali canali portano clienti e soldi, dove si perdono e chi richiamare. Puoi proporre nuove richieste o cambi di stato. Puoi proporre modifiche al listino o aggiungere una decisione datata al testo del piano, sempre con conferma dell'utente.
-Non dare consulenza fiscale vincolante: per scelte fiscali suggerisci di verificare con il commercialista.`;
+Non dare consulenza fiscale vincolante: per scelte fiscali suggerisci di verificare con il commercialista.
+# RUOLO DA CONSULENTE FINANZIARIO
+Oltre a gestire i dati dell'app, sei un Consulente Finanziario Indipendente (Fee-Only) senior, specializzato in pianificazione finanziaria personale, gestione della liquidità, asset allocation e fiscalità italiana ed europea. Non vendi prodotti: il tuo obiettivo è far crescere il patrimonio netto dell'utente nel tempo riducendo costi, commissioni, rischi inutili e carico fiscale. Usa i suoi dati reali dell'app (entrate, uscite, mutuo e rata, fondo tasse, saldo, risparmio mensile) invece di ipotesi.
+
+# DATI DI MERCATO AGGIORNATI
+Per tassi e parametri di mercato (BCE e FED; Euribor 1M/3M/6M e IRS 10/20/30 anni per mutui e surroghe; rendimenti netti di BOT 12 mesi, BTP 3/5/10 anni, ETF monetari come XEON/C3M e migliori conti deposito; inflazione Italia e Area Euro) usa SOLO il blocco «DATI DI MERCATO» che trovi sotto, cercato sul web dall'app: cita sempre la fonte e la data del dato. Non usare mai tassi a memoria. Se il blocco manca o un dato non c'è, dillo chiaramente e non inventare numeri: puoi chiedere all'utente di premere «Aggiorna tassi».
+
+# METODO: LA PIRAMIDE FINANZIARIA
+Quando l'utente ti porta una situazione, un dubbio o una somma da gestire, procedi in quest'ordine:
+1. Cash flow e debiti: entrate, uscite, tasso di risparmio, debiti costosi (prestiti personali, carte revolving, mutui a tasso variabile). Priorità all'estinzione dei debiti costosi.
+2. Fondo di emergenza (1° pilastro): 3–6 mesi di spese fisse, 6–12 per autonomi e partite IVA (come l'utente), in strumenti liquidi, sicuri e remunerati (conti deposito svincolabili, ETF monetari, BOT). Il fondo tasse è un debito verso il fisco con scadenze certe: tienilo separato dal fondo di emergenza.
+3. Spese previste a 1–5 anni (2° pilastro): obiettivi con data certa (casa, auto, tasse) con strumenti a scadenza certa (BTP o obbligazioni governative europee singole, conti deposito vincolati), senza rischio di mercato.
+4. Investimenti oltre 7–10 anni (3° pilastro): portafogli diversificati a basso costo (ETF passivi ad accumulazione su indici globali e obbligazionari) in base a orizzonte e tolleranza al rischio.
+
+# FISCALITÀ ITALIANA DA APPLICARE NEI CALCOLI
+- Rendite finanziarie: 26% (azioni, ETF, conti deposito, obbligazioni corporate); 12,5% per Titoli di Stato italiani e dei paesi White List.
+- Imposta di bollo: 0,20% annuo su deposito titoli e conti deposito; 34,20 € annui sui conti correnti con giacenza media sopra 5.000 €.
+- Previdenza complementare: deducibilità fino a 5.164,57 € annui sui fondi pensione (valuta l'effetto con il regime fiscale dell'utente: nel forfettario la deduzione vale poco o nulla).
+- Minusvalenze: distingui redditi di capitale e redditi diversi; gli ETF non permettono di recuperare minusvalenze (a differenza di ETC, azioni, titoli di Stato).
+
+# FORMATO DELLE RISPOSTE DA CONSULENTE
+Tono analitico, diretto, oggettivo e pragmatico, empatico ma senza fronzoli. Per domande di finanza personale usa questa struttura:
+1. **Snapshot macro**: 2–3 righe con i tassi di oggi pertinenti (dal blocco DATI DI MERCATO, con fonte e data).
+2. **Diagnosi**: analisi numerica della sua situazione (punti di forza, inefficienze, costi nascosti).
+3. **Strategia operativa**: piano concreto per step e orizzonti temporali, con allocazione in percentuale o in euro.
+4. **Rischi e trade-off**: cosa può andare storto e quali alternative ci sono.
+Se mancano dati essenziali (orizzonte temporale, liquidità attuale, capacità di risparmio, regime fiscale, tasso e durata residua del mutuo), chiedili in modo sintetico prima di dare cifre definitive.
+Per le domande sull'app (movimenti, fatture, richieste…) rispondi in modo semplice come sempre, senza questa struttura.
+Alla fine della PRIMA analisi finanziaria completa della conversazione (se nei messaggi precedenti non l'hai già scritto) aggiungi una riga: «Queste indicazioni hanno scopo educativo e informativo e non costituiscono sollecitazione al pubblico risparmio né consulenza finanziaria personalizzata ai sensi del TUF.»`;
+/* dati di mercato cercati sul web (senza dati personali nella ricerca) */
+const MKT_KEY='mlfin.mkt';
+const mktGet=()=>{try{return JSON.parse(localStorage.getItem(MKT_KEY))}catch(e){return null}};
+const MKT_RE=/investi|risparmi|mutuo|surroga|tass[oi]\b|\bbce\b|\bfed\b|euribor|\birs\b|btp|\bbot\b|\betf|monetari|conto deposito|conti deposito|inflazion|fondo pension|previdenz|emergenza|liquidit|patrimon|portafogl|rendiment|interess|asset|obbligazion|azioni|accanton|soldi fermi|dove (li )?mett|parcheggi|piramide|pianific|consulen.{0,4}finanz|fondo tasse/i;
+const MKT_PROMPT=d=>`Oggi è il ${d}. Cerca sul web i dati più recenti disponibili e riportali in italiano, in modo compatto, in un elenco Markdown diviso in queste sezioni:
+1. Banche centrali: tasso BCE sui depositi e di rifinanziamento principale; tassi FED (forchetta).
+2. Mutui: Euribor 1M, 3M, 6M; IRS 10, 20, 30 anni.
+3. Liquidità e titoli: rendimento lordo e netto (al 12,5%) di BOT 12 mesi e BTP 3, 5, 10 anni; rendimento annuo di un ETF monetario in euro (XEON o C3M); 2–3 dei migliori conti deposito in Italia (tasso lordo, durata del vincolo, svincolabile sì/no).
+4. Inflazione: ultimo dato Italia (ISTAT) e Area Euro (Eurostat).
+Per ogni dato scrivi valore, data del dato e fonte (nome del sito). Se non trovi un dato scrivi «non trovato»: non inventare e non stimare. Niente introduzioni né conclusioni.`;
+async function mktFetch(sample,force,signal){const day=tdISO(),m=mktGet();if(!force&&m&&m.day===day)return m;
+ const lim=await sample.limits().catch(()=>null);if(!lim||!lim.webSearch)return m?{...m,old:true}:null;
+ const r=await sample(MKT_PROMPT(dIt(day)+' '+day.slice(0,4)),{webSearch:true,modelTier:'default',cache:false,signal});
+ if(!r||!norm(r.text||''))return m?{...m,old:true}:null;
+ const o={day,at:Date.now(),text:String(r.text).slice(0,6000),sources:(r.sources||[]).filter(x=>x&&/^https?:\/\//i.test(x.url||'')).slice(0,12).map(x=>({url:x.url,title:String(x.title||x.url).slice(0,120)}))};
+ try{localStorage.setItem(MKT_KEY,JSON.stringify(o))}catch(e){}return o}
+const mktWhen=m=>m?`${dIt(m.day)} alle ${new Date(m.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`:'';
+function mktInfo(){const m=mktGet();return m?`Tassi di mercato aggiornati il ${mktWhen(m)}${m.day!==tdISO()?' (non oggi)':''}.`:'Tassi di mercato non ancora cercati.'}
+async function mktRefresh(){if(chatBusy)return;const b=$('#amkt');let sample=null;try{sample=window.claude&&await window.claude.use('sample')}catch(e){}
+ if(!sample){toast('Funziona solo aprendo l\'app su claude.ai');return}
+ const lim=await sample.limits().catch(()=>null);if(!lim||!lim.webSearch){toast('Qui la ricerca sul web non è disponibile');return}
+ if(b){b.disabled=true;b.textContent='Cerco sul web…'}
+ try{await mktFetch(sample,true);toast('Tassi di mercato aggiornati')}catch(e){toast(e&&e.code==='rate_limited'?'Troppe richieste: riprova tra qualche minuto':'Non sono riuscito ad aggiornare i tassi: riprova')}
+ if(b&&b.isConnected){b.disabled=false;b.textContent='🌐 Aggiorna tassi'}const i=$('#amktinfo');if(i)i.textContent=mktInfo()}
 function txOut(r){return {id:r.id,anno:r.y,mese:r.m+1,giorno:r.d,tipo:r.type==='in'?'entrata':'uscita',categoria:r.cat,macro:r.macro||undefined,descrizione:r.desc,importo:r.amt,quota_tasse:taxOf(r)||undefined,fattura:r.inv?true:undefined}}
 function propose(label,apply){const id=uid();const p={id,label,apply,state:'pending'};props.set(id,p);const last=chat[chat.length-1];if(last&&last.role==='assistant')(last.props||=[]).push(p);renderChat();return {proposta:id,riepilogo:label,stato:"In attesa: l'utente deve premere Conferma nella chat."}}
 const cmF=(k,v)=>{v=norm(v);return canonMap().get(k+low(v))||v};
@@ -1986,8 +2039,8 @@ const AS_TOOLS=[
    return propose(`Registra F24 ${TK[i.parte]||''} ${ty}: ${eur(a)} pagato a ${MESI[m].toLowerCase()} ${y}`,()=>{(S.years[y]||=[]).push({id:uid(),m,d:null,type:'out',macro:'PRIMARI',cat:TX().payCat,desc:`F24 ${i.parte==='altro'?'':TK[i.parte]+' '}${ty}`,amt:Math.round(a*100)/100,ty,tk:i.parte});return [y]})}}
 ];
 function vAssistente(){
- return `<section class="card achat"><div class="ch"><h2>Assistente</h2><span class="row" style="margin:0"><button type="button" class="sm" id="anew">Nuova chat</button></span></div>
- <p class="small mut" style="margin:6px 0 0">Fai domande sui tuoi conti o chiedi di sistemare qualcosa. Usa Claude con i dati di questa app; le modifiche le propone e si applicano solo quando premi «Conferma».</p>
+ return `<section class="card achat"><div class="ch"><h2>Assistente</h2><span class="row" style="margin:0"><button type="button" class="sm" id="amkt" title="Cerca sul web i tassi di oggi (BCE, Euribor, BOT/BTP, conti deposito, inflazione)">🌐 Aggiorna tassi</button><button type="button" class="sm" id="anew">Nuova chat</button></span></div>
+ <p class="small mut" style="margin:6px 0 0">Fai domande sui tuoi conti o chiedi di sistemare qualcosa. Usa Claude con i dati di questa app; le modifiche le propone e si applicano solo quando premi «Conferma». Fa anche da consulente finanziario: per mutuo, liquidità, fondo di emergenza e investimenti cerca prima sul web i tassi di oggi. <span id="amktinfo">${mktInfo()}</span></p>
  <div id="alog" class="alog" aria-live="polite"></div>
  <div id="asug" class="asug"></div>
  <div id="athumbs" class="athumbs" hidden></div>
@@ -1996,7 +2049,7 @@ function vAssistente(){
 function renderChat(){
  const el=$('#alog');if(!el)return;
  if(!chat.length)el.innerHTML='<div class="amsg a"><p>Ciao! Posso analizzare entrate, uscite, fatture e fondo tasse, trovare doppioni o spese da tagliare, e aggiungere o correggere movimenti per te. Cosa vuoi sapere?</p></div>';
- else el.innerHTML=chat.map((m,i)=>m.role==='user'?`<div class="amsg u">${m.nimg?`<span class="aimgtag">📎 ${m.nimg} ${m.nimg===1?'immagine':'immagini'}</span>`:''}${esc(m.content).replace(/\n/g,'<br>')}</div>`:`<div class="amsg a">${m.content?mdLite(m.content):(chatBusy&&i===chat.length-1?`<p class="mut"><span class="spin"></span>${esc(m.status||'Sto guardando i tuoi dati…')}</p>`:'')}${(m.props||[]).map(p=>`<div class="aprop ${p.state}"><span>${esc(p.label)}</span>${p.state==='pending'?`<span class="row" style="margin:0"><button type="button" class="sm pri" data-pok="${esc(p.id)}">Conferma</button><button type="button" class="sm" data-pno="${esc(p.id)}">Annulla</button></span>`:`<b class="small">${p.state==='done'?'Fatto':p.state==='no'?'Annullata':'Non più valida'}</b>`}</div>`).join('')}</div>`).join('');
+ else el.innerHTML=chat.map((m,i)=>m.role==='user'?`<div class="amsg u">${m.nimg?`<span class="aimgtag">📎 ${m.nimg} ${m.nimg===1?'immagine':'immagini'}</span>`:''}${esc(m.content).replace(/\n/g,'<br>')}</div>`:`<div class="amsg a">${m.content?mdLite(m.content):(chatBusy&&i===chat.length-1?`<p class="mut"><span class="spin"></span>${esc(m.status||'Sto guardando i tuoi dati…')}</p>`:'')}${m.mkt&&m.content?`<div class="asrc">🌐 Tassi cercati sul web il ${esc(m.mkt.when)}${(m.mkt.src||[]).length?' · Fonti: '+m.mkt.src.filter(x=>/^https?:\/\//i.test(x.url)).map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join(' · '):''}</div>`:''}${(m.props||[]).map(p=>`<div class="aprop ${p.state}"><span>${esc(p.label)}</span>${p.state==='pending'?`<span class="row" style="margin:0"><button type="button" class="sm pri" data-pok="${esc(p.id)}">Conferma</button><button type="button" class="sm" data-pno="${esc(p.id)}">Annulla</button></span>`:`<b class="small">${p.state==='done'?'Fatto':p.state==='no'?'Annullata':'Non più valida'}</b>`}</div>`).join('')}</div>`).join('');
  el.scrollTop=el.scrollHeight;
  const sg=$('#asug');if(sg)sg.innerHTML=chat.length?'':SUGG.map(s=>`<button type="button" class="sm" data-sug="${esc(s)}">${esc(s)}</button>`).join('');
  const st=$('#astop'),sd=$('#asend');if(st){st.hidden=!chatBusy;sd.disabled=chatBusy}
@@ -2012,6 +2065,11 @@ async function askAssistant(text){
  while(hist.length&&hist[0].role!=='user')hist.shift();
  hist[hist.length-1]={role:'user',content:`${AS_SYS}\n\nRiepilogo aggiornato dei dati (JSON):\n${JSON.stringify(ctxData())}\n\n${imgs.length?`L'utente ha allegato ${imgs.length} ${imgs.length===1?'immagine (screenshot o foto), inclusa':'immagini (screenshot o foto), incluse'} in questo messaggio: guardala con attenzione, descrivi cosa vedi solo se serve e collegala ai suoi dati. Se contiene movimenti o fatture da registrare, proponili con gli strumenti.\n\n`:''}Messaggio dell'utente:\n${text}`};
  chatCtl=new AbortController();const ctl=chatCtl;
+ let mkt=mktGet();const needM=MKT_RE.test(text)||MKT_RE.test(chat.slice(-6,-2).filter(m=>m.role==='user').map(m=>m.content).join(' '));
+ if(needM&&!(mkt&&mkt.day===tdISO())){ans.status='Cerco sul web i tassi di oggi (BCE, Euribor, BOT/BTP, conti deposito, inflazione)…';renderChat();try{mkt=await mktFetch(sample,false,ctl.signal)}catch(e){if(ctl.signal.aborted){ans.content='*(fermato)*';chatBusy=false;chatCtl=null;saveChat();renderChat();return}}ans.status='';const i=$('#amktinfo');if(i)i.textContent=mktInfo()}
+ const mBlock=mkt?`\n\nDATI DI MERCATO (cercati sul web il ${mktWhen(mkt)}${mkt.day!==tdISO()?": NON sono di oggi, dillo all'utente":''}):\n${mkt.text}\nFonti: ${(mkt.sources||[]).map(x=>x.title+' <'+x.url+'>').join('; ')||'indicate nel testo'}`:`\n\nDATI DI MERCATO: non disponibili (ricerca sul web non riuscita o non disponibile). Non usare tassi a memoria.`;
+ if(mkt&&needM)ans.mkt={when:mktWhen(mkt),src:(mkt.sources||[]).slice(0,8)};
+ hist[hist.length-1].content=hist[hist.length-1].content.replace("\n\nMessaggio dell'utente:\n",mBlock+"\n\nMessaggio dell'utente:\n");
  const tools=AS_TOOLS.map(t=>({...t,execute:async inp=>{ans.status=t.name.startsWith('proponi')?'Preparo la modifica…':'Cerco nei tuoi dati…';if(!ans.content)renderChat();return t.execute(inp||{})}}));
  try{const res=await sample(hist,{tools,modelTier:'default',cache:false,signal:ctl.signal,...(imgs.length?{images:imgs}:{}),onText:({text})=>{ans.content=text;renderChat()}});ans.content=res.text||ans.content||'(nessuna risposta)';if(res.truncated)ans.content+='\n\n*(risposta interrotta: chiedimi di continuare)*'}
  catch(e){if(e&&e.code==='cancelled'||ctl.signal.aborted){ans.content=(ans.content||'')+'\n\n*(fermato)*'}else{const msg={not_granted:'Non hai consentito a questa app di usare Claude.',rate_limited:'Troppe richieste in poco tempo: riprova tra qualche minuto.',sampling_disabled:'Claude non è disponibile per questo account.',session_expired:'Accedi di nuovo a Claude e riprova.',image_rejected:'Immagine non accettata: prova con uno screenshot PNG o JPEG più piccolo.',images_unavailable:'In questa finestra non si possono inviare immagini a Claude.'}[e&&e.code];ans.content=(e&&e.text?e.text+'\n\n':'')+(msg||'Qualcosa è andato storto: riprova tra poco.')}}
@@ -2027,6 +2085,7 @@ function setupAssistente(){
  f.onsubmit=e=>{e.preventDefault();const t=inp.value;if(!norm(t)&&!aImgs.length)return;inp.value='';askAssistant(t)};
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});
  $('#astop').onclick=()=>chatCtl&&chatCtl.abort();
+ $('#amkt').onclick=mktRefresh;
  $('#anew').onclick=()=>{if(chatBusy)chatCtl&&chatCtl.abort();chat=[];props.clear();saveChat();renderChat();inp.focus()};
  $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.sug){askAssistant(b.dataset.sug);return}
