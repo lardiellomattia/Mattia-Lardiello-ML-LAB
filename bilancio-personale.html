@@ -297,7 +297,8 @@ let tab='home';
 const invYears=()=>Object.keys(S.inv||{}).filter(y=>S.inv[y]?.length).map(Number);
 const allKeys=()=>[...Object.keys(S.years),...Object.keys(S.inv||{}).map(y=>'inv:'+y),'settings','leads'];
 const yearsWithData=()=>Object.keys(S.years).filter(y=>S.years[y]?.length).map(Number).sort((a,b)=>a-b);
-function defYear(){const ys=yearsWithData();if(ui.year==='all')return 'all';if(ui.year&&(ys.includes(+ui.year)||+ui.year===CY))return +ui.year;return ys.includes(CY)||!ys.length?CY:ys[ys.length-1]}
+const selYears=()=>[...new Set([...yearsWithData(),...Object.keys(S.inv||{}).filter(y=>S.inv[y]?.length).map(Number)])].sort((a,b)=>a-b);
+function defYear(){const ys=selYears();if(ui.year==='all')return 'all';if(ui.year&&(ys.includes(+ui.year)||+ui.year===CY))return +ui.year;return ys.includes(CY)||!ys.length?CY:ys[ys.length-1]}
 const rowsOf=y=>(S.years[y]||[]).map(r=>({...r,y:+y}));
 const allRows=()=>yearsWithData().flatMap(rowsOf);
 const selRows=()=>ui.year==='all'?allRows():rowsOf(ui.year);
@@ -2196,7 +2197,7 @@ function updateLists(){
 }
 function render(){
  ui.year=defYear();
- const ys=yearsWithData();if(!ys.includes(CY))ys.push(CY);
+ const ys=selYears();if(!ys.includes(CY))ys.push(CY);
  $('#years').innerHTML=ys.sort((a,b)=>b-a).map(y=>`<option value="${y}"${ui.year===y?' selected':''}>${y}</option>`).join('')+(ys.length>1?`<option value="all"${ui.year==='all'?' selected':''}>Tutti gli anni</option>`:'');
  $('#afab').hidden=tab==='assistente';
  for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+tab);
