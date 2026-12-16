@@ -54,7 +54,13 @@ select[data-lst]{min-width:11em}
 .ckey{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-right:14px}.ckey i{width:18px;height:0;border-top:3px solid;border-radius:2px;display:inline-block}.ckey i[style]{height:3px;border:0}.ckey i.dash{border-top:3px dashed var(--gs4)}
 .flash{animation:flash 1.2s}@keyframes flash{0%,60%{box-shadow:0 0 0 3px #f47230}100%{box-shadow:none}}
 .asrc{margin-top:8px;font-size:12px;color:var(--mut,#777)}.asrc a{color:inherit}
-tr.hi td{background:#fff8dc}.fostep{margin-top:12px}.fostep h3{margin:12px 0 4px;font-size:16px}.fostep ol{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.5}
+tr.hi td{background:#fff8dc}.tcmp{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tfold{position:relative;border:1px solid var(--line);border-radius:4px 12px 12px 12px;padding:12px 14px;background:var(--bg);margin-top:12px}
+.tfold::before{content:"";position:absolute;left:-1px;top:-11px;width:44%;height:11px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:inherit}
+.tfold.fut{border-style:dashed}.tfold.fut::before{border-style:dashed}
+.tfh{display:grid;gap:2px;margin-bottom:8px}.tfr{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:.92rem}
+.tfd{border-top:1px solid var(--line);margin-top:4px;padding-top:7px}.tfold.tpos .tfd b{color:#1a7f4b}.tfold.tneg .tfd b{color:#c4262c}
+.fostep{margin-top:12px}.fostep h3{margin:12px 0 4px;font-size:16px}.fostep ol{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.5}
 .fattl{display:grid;gap:8px;margin-top:10px}.fattr{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--line);border-radius:16px}.fattr.urg{border-color:#e0a100}.fattt{display:grid;gap:2px;min-width:0}.fattr .act{display:flex;gap:6px;flex-wrap:wrap}
 .todo{display:grid;gap:8px;margin-top:10px}.trow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:16px;color:var(--ink);text-decoration:none}.trow:hover{background:#fafafa}.trow.urg{background:var(--accS);border-color:transparent}
 .tips{margin:6px 0 0;padding-left:20px;display:grid;gap:8px;line-height:1.45}
@@ -1071,44 +1077,33 @@ function forfCalc(){
   d.junSaldoS=p?p.S-p.accS:0;d.junSaldoI=p?p.C-p.accI:0;d.jun=d.junSaldoS+d.junSaldoI+d.acc1S+d.accI/2;d.nov=d.acc2S+d.accI/2;d.cash=d.jun+d.nov}
  return {D,Y0,Y1,coef,actual,proj,prevRest:prevAll!=null?Math.max(0,prevAll-prevYtd):null};
 }
+function forfSched(){const {D,Y0,Y1}=forfCalc(),out=[];for(let y=Y0+1;y<=Y1;y++){const d=D[y];if(!d)continue;out.push({k:`5-${y}`,n:`Giugno ${y}`,y,m:5,v:d.jun,w:`saldo ${y-1} + 1° acconto ${y}`},{k:`10-${y}`,n:`Novembre ${y}`,y,m:10,v:d.nov,w:`2° acconto ${y}`})}return out}
+function forfPaid(){const pays=new Map();for(const y in S.years)for(const r of S.years[y])if(isTaxPay(r)&&r.m>=5&&r.m<=11&&r.m!==7&&r.m!==8&&r.m!==9){const k=`${r.m<=6?5:10}-${y}`;pays.set(k,(pays.get(k)||0)+(+r.amt||0))}return pays}
 function forfCard(){
- const {D,Y0,Y1,coef,actual,proj,prevRest}=forfCalc(),f=FO(),ys=[];for(let y=Math.max(Y0,CY-2);y<=Y1;y++)ys.push(y);
- const fx=(y)=>{const d=D[y],p=D[y-1];return `<div class="fostep"><h3>Anno ${y}${d.est?' <span class="tag">stima</span>':''}</h3><ol>
-  <li><b>Reddito lordo</b> = incassi × ${pc(coef*100)} = ${eur(d.I)} × ${String(coef).replace('.',',')} = <b>${eur(d.R)}</b></li>
-  <li><b>Contributi INPS dovuti</b> = reddito lordo × ${pc(d.ai)} = ${eur(d.R)} × ${pc(d.ai)} = <b>${eur(d.C)}</b></li>
-  <li><b>INPS pagati per cassa nel ${y}</b> = saldo ${y-1} + acconti ${y} = ${p?`${eur(p.C-p.accI)} + ${eur(d.accI)}`:'stimati uguali ai dovuti'} = <b>${eur(d.P)}</b></li>
-  <li><b>Base imponibile</b> = reddito lordo − INPS pagati = ${eur(d.R)} − ${eur(d.P)} = <b>${eur(d.B)}</b></li>
-  <li><b>Imposta sostitutiva</b> = base × ${d.rate}% = ${eur(d.B)} × ${d.rate}% = <b>${eur(d.S)}</b>${d.rate===15&&p&&p.rate===5?' <span class="tag">primo anno al 15%</span>':''}</li>
-  <li><b>Acconti ${y}</b>: imposta = ${d.prv?`100% dell'imposta ${y} stimata (metodo previsionale, già al ${d.rate}%)`:`100% dell'imposta ${y-1}`} = ${eur(d.accS)} (${d.acc1S?`${eur(d.acc1S)} a giugno + ${eur(d.acc2S)} a novembre`:d.accS?'tutto a novembre: sotto 257,52 €':'nessun acconto: sotto 51,65 €'}) · INPS = 80% dei contributi ${y-1} = ${eur(d.accI)} (40% + 40% = ${eur(d.accI/2)} + ${eur(d.accI/2)})</li>
-  <li><b>Saldo ${y}</b> (giugno ${y+1}) = dovuto − acconti: imposta ${eur(d.S)} − ${eur(d.accS)} = <b>${eur(d.S-d.accS)}</b> · INPS ${eur(d.C)} − ${eur(d.accI)} = <b>${eur(d.C-d.accI)}</b></li></ol></div>`};
- const sc=[];for(let y=Math.max(Y0+1,CY-1);y<=Y1;y++){const d=D[y];sc.push([`Giugno ${y}`,d.junSaldoS,d.junSaldoI,d.acc1S,d.accI/2,d.jun,y],[`Novembre ${y}`,0,0,d.acc2S,d.accI/2,d.nov,y])}
- const pays=new Map();for(const y in S.years)for(const r of S.years[y])if(isTaxPay(r)&&(r.m===5||r.m===10||r.m===6||r.m===11))pays.set(`${r.m<=6?5:10}-${y}`,(pays.get(`${r.m<=6?5:10}-${y}`)||0)+(+r.amt||0));
- const peak=Math.max(...sc.map(x=>x[5]));
- const inpsSrc=f.inpsSrc?` · verificata online il ${esc(f.inpsSrc.when)}${f.inpsSrc.url&&/^https?:\/\//i.test(f.inpsSrc.url)?` (<a href="${esc(f.inpsSrc.url)}" target="_blank" rel="noopener noreferrer">fonte</a>)`:''}`:' · da verificare online';
- return `<section class="card" id="forfcard"><div class="ch"><h2>Calcolo del regime forfettario</h2><span class="small mut">imposta sostitutiva + INPS Gestione Separata, per cassa</span></div>
- <p class="mut" style="margin:6px 0 0">Calcolo completo come lo farebbe il commercialista: incassi dalle tue fatture, coefficiente di redditività, INPS dedotta quando la paghi, acconti con il metodo storico. Il 5% vale per i primi 5 anni d'imposta (dal ${f.start} al ${+f.start+4}), poi il 15%. È una stima: per l'F24 fa fede il commercialista.</p>
- ${(()=>{const td=tdISO(),up=[];for(let y=CY;y<=Y1;y++){const d=D[y];if(!d)continue;for(const [m,n,v,w] of [[5,'30 giugno',d.jun,`saldo ${y-1} + 1° acconto ${y}`],[10,'30 novembre',d.nov,`2° acconto ${y}`]]){const iso=`${y}-${String(m+1).padStart(2,'0')}-30`;if(iso>=td&&v>0)up.push([`${n} ${y}`,v,w,y])}}
-  const nx=up.slice(0,4),sum=new Map();for(const [n,v,w,y] of up)sum.set(y,(sum.get(y)||0)+v);
-  return `<div class="foup"><h3 class="ch3" style="margin-top:14px">Prossimi pagamenti</h3><p class="small mut" style="margin:0 0 8px">Si aggiornano da soli ogni volta che registri una fattura. Calcolati sul fatturato ${CY} registrato oggi: <b>${eur0(actual)}</b>${D[CY]&&D[CY].ov?` (stai usando ${eur0(D[CY].I)} scritto da te)`:f.proj&&proj>actual+1?` + stima fino a fine anno = <b>${eur0(proj)}</b>`:', come se l\'anno finisse oggi'}. Gli anni dopo sono ipotizzati uguali.</p>
-  <label class="chk small" style="font-weight:500;margin:0 0 10px"><input type="checkbox" data-foproj="1"${f.proj?' checked':''}> Aggiungi una stima fino al 31 dicembre${prevRest!=null?` (+${eur0(prevRest)}: quanto avevi fatturato nel ${CY-1} da oggi a fine anno)`:''}</label>
-  <div class="kpis">${nx.map(([n,v,w],i)=>`<div class="kpi${i===0?' acc':''}"><span>${n}</span><b>${eur(v)}</b><small>${w}</small></div>`).join('')}</div>
-  <p class="small" style="margin:8px 0 0">${[...sum].map(([y,v])=>`Totale F24 nel ${y}: <b>${eur(v)}</b>`).join(' · ')}</p></div>`})()}
+ const {D,Y1,actual,proj,prevRest}=forfCalc(),f=FO(),td=tdISO(),up=forfSched().filter(x=>`${x.y}-${String(x.m+1).padStart(2,'0')}-30`>=td&&x.v>0);
+ const nx=up.slice(0,4),sum=new Map();for(const x of up)sum.set(x.y,(sum.get(x.y)||0)+x.v);
+ return `<section class="card" id="forfcard"><div class="ch"><h2>Prossimi pagamenti F24</h2><span class="small mut">stima del regime forfettario</span></div>
+ <p class="small mut" style="margin:6px 0 8px">Si aggiornano da soli ogni volta che registri una fattura. Calcolati sul fatturato ${CY} registrato oggi: <b>${eur0(actual)}</b>${D[CY]&&D[CY].ov?` (stai usando ${eur0(D[CY].I)} scritto da te)`:f.proj&&proj>actual+1?` + stima fino a fine anno = <b>${eur0(proj)}</b>`:', come se l\'anno finisse oggi'}. Gli anni dopo sono ipotizzati uguali. ${f.prev!==false?`Gli acconti dell'imposta sono già al 15% dal ${f.start+5}.`:''}</p>
+ <div class="kpis">${nx.map((x,i)=>`<div class="kpi${i===0?' acc':''}"><span>30 ${x.n.toLowerCase()}</span><b>${eur(x.v)}</b><small>${x.w}</small></div>`).join('')}</div>
+ <p class="small" style="margin:8px 0 0">${[...sum].map(([y,v])=>`Totale F24 nel ${y}: <b>${eur(v)}</b> (${eur0(v/12)} al mese)`).join(' · ')}</p></section>`;
+}
+function forfCmp(){const pays=forfPaid(),td=tdISO(),all=forfSched();
+ const first=all.findIndex(x=>pays.has(x.k)),list=all.filter((x,i)=>(first<0?`${x.y}-${String(x.m+1).padStart(2,'0')}-30`>=td.slice(0,4)+'-01-01':i>=first)).slice(0,8);
+ return `<h2 style="margin-top:28px">Stimate e pagate</h2><p class="small mut" style="margin:4px 0 10px">Per ogni scadenza: quanto prevede il calcolo e quanto hai pagato davvero con gli F24 registrati qui.</p>
+ <div class="tcmp">${list.map(x=>{const p=pays.get(x.k),due=`${x.y}-${String(x.m+1).padStart(2,'0')}-30`,past=due<td,diff=p!=null?p-x.v:null,st=p==null?'':Math.abs(diff)<=Math.max(20,x.v*0.03)?'teven':diff>0?'tneg':'tpos';
+  return `<div class="tfold ${st}${p==null&&!past?' fut':''}"><div class="tfh"><b>${x.n}</b><span class="small mut">${x.w}</span></div>
+  <div class="tfr"><span>Stimate</span><b>${eur(x.v)}</b></div><div class="tfr"><span>Pagate</span><b>${p!=null?eur(p):past?'non registrato':'da pagare'}</b></div>
+  ${p!=null?`<div class="tfr tfd"><span>${st==='teven'?'Quasi uguale':diff>0?'Pagato di più':'Pagato di meno'}</span><b>${diff>=0?'+':'−'}${eur(Math.abs(diff))}</b></div>`:''}</div>`}).join('')}</div>`}
+function forfSet(){const {D,Y0,prevRest}=forfCalc(),f=FO();
+ return `<section class="card"><div class="ch"><h2>Impostazioni del calcolo forfettario</h2></div>
+ <p class="mut" style="margin:6px 0 0">Imposta sostitutiva al 5% per i primi 5 anni (dal ${f.start} al ${+f.start+4}), poi al 15%. INPS Gestione Separata dedotta quando la paghi. È una stima: per l'F24 fa fede il commercialista.</p>
  <div class="grid" style="margin-top:12px"><label>Inizio attività (anno)<input data-fo="start" inputmode="numeric" value="${esc(f.start)}"></label><label>Coefficiente di redditività %<input data-fo="coef" inputmode="decimal" value="${String(f.coef).replace('.',',')}"><small class="mut">ATECO 96.09.09: 67%</small></label>
  ${[CY-1,CY,CY+1].map(y=>`<label>Aliquota INPS ${y} %<input data-foi="${y}" inputmode="decimal" placeholder="${String(D[y]?D[y].ai:FO_INPS_DEF).replace('.',',')}" value="${f.inps[y]!=null?String(f.inps[y]).replace('.',','):''}"></label>`).join('')}</div>
- <p class="small mut" style="margin:6px 0 0">Aliquota Gestione Separata (professionisti senza cassa): ${pc(D[CY]?.ai??FO_INPS_DEF)}${inpsSrc} <button type="button" class="sm" id="foweb">🌐 Verifica online</button></p>
- <h3 class="ch3">Riepilogo per anno</h3>
- <div class="scroll"><table class="stack"><thead><tr><th>Anno</th><th class="num">Incassi</th><th class="num">Reddito lordo</th><th class="num">INPS dovuti</th><th class="num">INPS pagati nell'anno</th><th class="num">Base imponibile</th><th class="num">Aliquota</th><th class="num">Imposta</th><th class="num">Tasse + INPS</th><th class="num">% sugli incassi</th><th class="num">Netto al mese</th><th class="num">Da accantonare al mese</th></tr></thead><tbody>
- ${ys.map(y=>{const d=D[y];return `<tr${y===CY?' class="hi"':''}><td><b>${y}</b>${y===Y0?'<span class="tag">base di partenza</span>':y===CY&&!d.ov&&d.est?`<span class="tag">finora + stima fine anno</span>`:d.est?'<span class="tag">stima</span>':''}</td><td class="num"><input data-foinc="${y}" inputmode="decimal" value="${d.ov?String(d.I).replace('.',','):''}" placeholder="${eur0(d.I)}" aria-label="Incassi ${y}" style="min-height:34px;width:7.5em;text-align:end"></td><td class="num">${eur(d.R)}</td><td class="num">${eur(d.C)}</td><td class="num">${eur(d.P)}</td><td class="num">${eur(d.B)}</td><td class="num">${d.rate}%</td><td class="num"><b>${eur(d.S)}</b></td><td class="num"><b>${eur(d.tot)}</b></td><td class="num">${d.I?pc(d.tot/d.I*100,1):'—'}</td><td class="num">${eur((d.I-d.tot)/12)}</td><td class="num">${eur(d.tot/12)}</td></tr>`}).join('')}
- </tbody></table></div>
- <p class="small mut" style="margin:6px 0 0">Incassi: dalle fatture dell'anno; scrivi un numero nella casella per sostituirlo (es. la stima del ${CY+1}, o gli incassi del ${Y0} se non hai le sue fatture nell'app: servono per calcolare saldo e acconti pagati nel ${Y0+1}). Netto al mese = (incassi − tasse − INPS) ÷ 12, prima dei costi.</p>
- <h3 class="ch3">Scadenze F24: saldo e acconti</h3>
- <div class="scroll"><table class="stack"><thead><tr><th>Scadenza</th><th class="num">Saldo imposta</th><th class="num">Saldo INPS</th><th class="num">Acconto imposta</th><th class="num">Acconto INPS</th><th class="num">Totale F24</th><th class="num">Versato</th></tr></thead><tbody>
- ${sc.map(([n,a,b,c,d,t,y])=>{const k=(n.startsWith('Giugno')?5:10)+'-'+y,v=pays.get(k);return `<tr${t===peak&&t>0?' class="hi"':''}><td><b>${n}</b>${t===peak&&t>0?'<span class="tag">picco</span>':''}</td><td class="num">${a?eur(a):'—'}</td><td class="num">${b?eur(b):'—'}</td><td class="num">${c?eur(c):'—'}</td><td class="num">${d?eur(d):'—'}</td><td class="num"><b>${eur(t)}</b></td><td class="num">${v?`${eur(v)}<span class="tag">${v-t>=0?'+':'−'}${eur0(Math.abs(v-t))} sul calcolo</span>`:'—'}</td></tr>`}).join('')}
- </tbody></table></div>
- <p class="small mut" style="margin:6px 0 0">«Versato» sono gli F24 registrati in Movimenti (categoria «${esc(TX().payCat)}») a giugno/luglio e novembre/dicembre: la differenza con il calcolo ti dice quanto erano INPS e imposta. ${f.prev!==false?`Acconti dell'imposta dal ${CY+1} con il metodo previsionale: calcolati sull'imposta stimata dell'anno stesso, quindi già al 15% da giugno ${f.start+5}. Così non c'è il picco al saldo dell'anno dopo. Se a fine anno incassi meno del previsto, gli acconti pagati in più tornano come credito nel saldo.`:`Acconti dell'imposta con il metodo storico (sull'anno prima): il passaggio al 15% arriva tutto nel saldo di giugno dell'anno dopo.`}</p>
- <label class="chk small" style="font-weight:500;margin:6px 0 0"><input type="checkbox" data-foprev="1"${f.prev!==false?' checked':''}> Acconti dell'imposta sull'anno stesso (metodo previsionale): 15% già da giugno ${f.start+5}</label>
- <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Formule passo per passo</summary>${[CY,CY+1].filter(y=>D[y]).map(fx).join('')}</details></section>`;
-}
+ <p class="small mut" style="margin:6px 0 0">Aliquota Gestione Separata: ${pc(D[CY]?.ai??FO_INPS_DEF)}${f.inpsSrc?` · verificata online il ${esc(f.inpsSrc.when)}${f.inpsSrc.url&&/^https?:\/\//i.test(f.inpsSrc.url)?` (<a href="${esc(f.inpsSrc.url)}" target="_blank" rel="noopener noreferrer">fonte</a>)`:''}`:' · da verificare online'} <button type="button" class="sm" id="foweb">🌐 Verifica online</button></p>
+ <p class="small mut" style="margin:16px 0 6px">Incassi usati nel calcolo (vuoto = dalle fatture dell'app):</p>
+ <div class="grid">${[Y0,CY-1,CY,CY+1].filter((y,i,a)=>D[y]&&a.indexOf(y)===i).map(y=>`<label>Incassi ${y}${y===Y0?' (base)':y>CY?' (stima)':''}<input data-foinc="${y}" inputmode="decimal" value="${D[y].ov?String(D[y].I).replace('.',','):''}" placeholder="${eur0(D[y].I)}"></label>`).join('')}</div>
+ <div style="display:grid;gap:8px;margin-top:14px"><label class="chk small" style="font-weight:500"><input type="checkbox" data-foprev="1"${f.prev!==false?' checked':''}> Acconti dell'imposta già al 15% dal ${f.start+5} (metodo previsionale)</label>
+ <label class="chk small" style="font-weight:500"><input type="checkbox" data-foproj="1"${f.proj?' checked':''}> Aggiungi una stima fino al 31 dicembre${prevRest!=null?` (+${eur0(prevRest)}: quanto avevi fatturato nel ${CY-1} da oggi a fine anno)`:''}</label></div></section>`}
 async function forfWeb(){const b=$('#foweb');let sample=null;try{sample=window.claude&&await window.claude.use('sample')}catch(e){}
  if(!sample){toast('Funziona solo aprendo l\'app su claude.ai');return}const lim=await sample.limits().catch(()=>null);if(!lim||!lim.webSearch){toast('Qui la ricerca sul web non è disponibile');return}
  if(b){b.disabled=true;b.textContent='Cerco…'}
@@ -1116,8 +1111,8 @@ async function forfWeb(){const b=$('#foweb');let sample=null;try{sample=window.c
   const f=FO(),a=v&&v.anni||{};let n=0;snap();for(const y of [CY-1,CY,CY+1]){const x=+a[y];if(x>10&&x<40){f.inps[y]=Math.round(x*100)/100;n++}}
   f.inpsSrc={when:dIt(tdISO()),url:String(v&&v.url||''),fonte:String(v&&v.fonte||'').slice(0,80)};commit(['settings']);toast(n?`Aliquota INPS aggiornata (${n} ${n===1?'anno':'anni'})`:'Aliquota non trovata online: resta quella scritta')}
  catch(e){toast('Ricerca non riuscita: riprova');if(b&&b.isConnected){b.disabled=false;b.textContent='🌐 Verifica online'}}}
-function setupForf(){const c=$('#forfcard');if(!c)return;$('#foweb').onclick=forfWeb;
- c.addEventListener('change',e=>{const el=e.target,f=FO(),v=norm(el.value),num=v?parseAmt(v):null;
+function setupForf(){const w=$('#foweb');if(w)w.onclick=forfWeb;
+ $('#main').addEventListener('change',e=>{const el=e.target;if(!el.dataset||!(el.dataset.fo||el.dataset.foi||el.dataset.foinc||el.dataset.foproj||el.dataset.foprev))return;const f=FO(),v=norm(el.value),num=v?parseAmt(v):null;
   if(v&&!(num>=0)){toast('Numero non valido');return}snap();
   if(el.dataset.fo){if(el.dataset.fo==='start'){if(!(num>=1990&&num<=2100)){toast('Anno non valido');return}f.start=Math.round(num)}else{if(!(num>0&&num<=100)){toast('Coefficiente non valido');return}f.coef=num}}
   else if(el.dataset.foi){if(num==null)delete f.inps[el.dataset.foi];else if(num>0&&num<60)f.inps[el.dataset.foi]=num;else{toast('Aliquota non valida');return}}
@@ -1139,24 +1134,27 @@ function vTasse(){
  <div class="kpis"><div class="kpi acc"><span>Nel fondo adesso</span><b>${eur(F.now)}</b><small>messo da parte meno già pagato</small></div><div class="kpi"><span>Messo da parte nel ${Y}</span><b>${eur(F.accY)}</b><small>${String(t.rate).replace('.',',')}% delle entrate</small></div><div class="kpi"><span>Pagato nel ${Y}</span><b>${eur(F.paidY)}</b><small>categoria «${esc(t.payCat)}»</small></div>${(()=>{const fc=forfCalc().D[CY];if(!fc)return '';const diff=F.accY-fc.tot;return `<div class="kpi"><span>Tasse + INPS ${CY} (calcolo forfettario)</span><b>${eur(fc.tot)}</b><small>${pc(fc.tot/(fc.I||1)*100,1)} degli incassi · imposta ${eur0(fc.S)} + INPS ${eur0(fc.C)}${+Y===CY&&F.accY?` · col ${String(t.rate).replace('.',',')}% hai ${diff>=0?'+':'−'}${eur0(Math.abs(diff))}`:''} · <a href="#forfcard" data-forfgo="1">dettaglio</a></small></div>`})()}<div class="kpi dk"><span>Prossima scadenza</span><b>30 ${MESI[nextM].toLowerCase()} ${nextY}</b><small>${nextM===5?'saldo e 1° acconto':'2° acconto'}</small></div></div>
  <div class="due">${due.map(([m,n,w])=>{const p=F.pm[m];return `<div class="kpi ${p?'sdk pos':''}"><span>${n} ${Y} · ${w}</span><b>${p?eur(p):'—'}</b><small>${p?'pagato':(+Y<CY||(+Y===CY&&CM>m)?'nessun pagamento registrato':'da pagare')}</small>${p?'':`<div class="row" style="margin-top:10px"><button type="button" class="sm pri" data-paym="${m}">Registra il pagamento di ${n.toLowerCase()}</button></div>`}</div>`}).join('')}</div></section>
  ${forfCard()}
- ${vConfronto()}
- <div class="two"><section class="card"><h2>Registra un pagamento F24</h2><form id="tf" autocomplete="off"><div class="grid">
+ <section class="card" id="tfcard"><h2>Registra un pagamento F24</h2><form id="tf" autocomplete="off"><div class="grid">
   <label>Mese<select name="m">${MESI.map((x,k)=>`<option value="${k}"${k===defM?' selected':''}>${x}</option>`).join('')}</select></label>
   <label>Anno<input name="y" type="number" value="${defY}" required></label>
   <label class="w2">Descrizione<input name="desc" placeholder="facoltativa"></label>
  </div><div class="grid" id="tparts" style="margin-top:12px"></div><p class="small mut" id="thint" style="margin:8px 0 0"></p><div class="row"><button class="pri">Registra pagamento</button></div></form>
+ ${forfCmp()}
  ${pays.length?`<h2 style="margin-top:28px">Pagamenti registrati nel ${Y}</h2><div class="scroll"><table><tbody>${pays.map(r=>`<tr><td>${MESI[r.m]}</td><td>${esc(r.desc)}</td><td class="num">${eur(r.amt)}</td><td><select data-ty="${esc(r.id)}" aria-label="Anno a cui si riferisce" style="min-height:36px;padding:4px 10px;font-size:14px;min-width:8.5em">${r.ty==null?'<option value="">per quale anno?</option>':''}${[+Y-2,+Y-1,+Y,+Y+1].map(k=>`<option value="${k}"${r.ty===k?' selected':''}>per il ${k}</option>`).join('')}</select></td><td class="act"><button type="button" data-paydel="${esc(r.id)}">Elimina</button></td></tr>`).join('')}</tbody></table></div>`:''}
  <h2 style="margin-top:28px">Mese per mese ${Y}</h2>${rows?`<div class="scroll"><table><thead><tr><th>Mese</th><th class="num">Messo da parte</th><th class="num">Pagato</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="mut">Nessun movimento del fondo in questo anno.</p>'}</section>
- <section class="card"><h2>Impostazioni</h2><div class="grid">
+ ${vConfronto()}
+ ${forfSet()}
+ <section class="card"><h2>Impostazioni del fondo tasse</h2><div class="grid">
   <label>Percentuale da mettere da parte<input id="trate" inputmode="decimal" value="${String(t.rate).replace('.',',')}"></label>
   <label class="w2">Categoria dei pagamenti delle tasse<input id="tpay" list="dl-cat" value="${esc(t.payCat)}"></label></div>
   <p class="small mut" style="margin:16px 0 8px">Entrate da cui mettere da parte (quando aggiungi un'entrata di queste categorie, la casella «Metti da parte» è già spuntata):</p>
   ${ic.length?`<div style="display:grid;gap:6px">${ic.map(c=>`<label class="chk" style="font-weight:500"><input type="checkbox" data-tc="${esc(c)}"${cats.some(x=>low(x)===low(c))?' checked':''}> ${esc(c)}</label>`).join('')}</div>`:'<p class="mut">Non hai ancora entrate registrate.</p>'}
   ${miss.length?`<div class="taxrow" style="margin-top:16px;display:block"><b>${miss.length} entrate di queste categorie non hanno la quota tasse.</b><p class="small" style="margin:4px 0 10px">Se il loro importo è già al netto (come nel tuo foglio), calcolo la quota che avevi tolto: per 300 € netti al ${String(t.rate).replace('.',',')}% sono ${eur(300*t.rate/(100-t.rate))}.</p><button type="button" class="sm" id="tfill">Calcola la quota per queste ${miss.length} entrate</button></div>`:''}
- </section></div>`;
+ </section>`;
 }
 function setupTasse(){
- setupForf();for(const a of document.querySelectorAll('[data-forfgo]'))a.onclick=e=>{e.preventDefault();$('#forfcard')?.scrollIntoView({behavior:'smooth',block:'start'})};
+ setupForf();const fOpen=c=>{if(c&&c.classList.contains('fold')&&!c.classList.contains('open'))c.querySelector('.ftog')?.click()};
+ for(const a of document.querySelectorAll('[data-forfgo]'))a.onclick=e=>{e.preventDefault();const c=$('#forfcard');fOpen(c);c?.scrollIntoView({behavior:'smooth',block:'start'})};
  const t=TX(),f=$('#tf');
  const inp=(n,l,ph)=>`<label>${l}<input name="${n}" inputmode="decimal" placeholder="${ph||'0,00'}"></label>`;
  const parts=()=>{const m=+f.m.value,y=+f.y.value||CY;
@@ -1173,12 +1171,13 @@ function setupTasse(){
   if(el.dataset.ty){const o=findTx(el.dataset.ty);if(!o||!el.value)return;snap();o.r.ty=+el.value;if(!o.r.tk)o.r.tk=+el.value<+o.y?'saldo':'altro';commit([o.y]);toast('Pagamento attribuito al '+el.value,doUndo);return}
   if(el.dataset.due){const v=norm(el.value)?parseAmt(el.value):0;if(!(v>=0)){toast('Importo non valido');return}snap();const d=(t.due||={});if(v>0)d[el.dataset.due]=Math.round(v*100)/100;else delete d[el.dataset.due];commit(['settings'])}});
  $('#main').addEventListener('click',e=>{const b=e.target.closest('button[data-paym],button[data-paydel]');if(!b)return;
-  if(b.dataset.paym){f.m.value=b.dataset.paym;f.y.value=ui.year==='all'?CY:ui.year;parts();f.scrollIntoView({behavior:'smooth',block:'center'});f.querySelector('#tparts input').focus({preventScroll:true});return}
+  if(b.dataset.paym){fOpen($('#tfcard'));f.m.value=b.dataset.paym;f.y.value=ui.year==='all'?CY:ui.year;parts();f.scrollIntoView({behavior:'smooth',block:'center'});f.querySelector('#tparts input').focus({preventScroll:true});return}
   const o=findTx(b.dataset.paydel);if(!o)return;snap();S.years[o.y].splice(o.i,1);commit([o.y]);toast('Pagamento eliminato',doUndo)});
  $('#trate').onchange=e=>{const v=parseAmt(e.target.value);if(!(v>0&&v<100)){toast('Percentuale non valida');e.target.value=String(t.rate).replace('.',',');return}snap();t.rate=v;commit(['settings'])};
  $('#tpay').onchange=e=>{const v=norm(e.target.value);if(!v)return;snap();t.payCat=v;commit(['settings'])};
  $('#main').addEventListener('change',e=>{const c=e.target.dataset?.tc;if(c==null)return;snap();const cur=new Set(taxCats().map(low));if(e.target.checked)cur.add(low(c));else cur.delete(low(c));t.cats=incomeCats().filter(x=>cur.has(low(x)));commit(['settings'])});
  const b=$('#tfill');if(b)b.onclick=()=>{snap();const keys=new Set();let n=0,tot=0;for(const y in S.years)for(const r of S.years[y])if(r.type==='in'&&!taxOf(r)&&inTaxCat(r.cat)){r.tax=Math.round(r.amt*t.rate/(100-t.rate)*100)/100;tot+=r.tax;n++;keys.add(y)}commit([...keys]);toast(`${n} entrate aggiornate: ${eur(tot)} nel fondo tasse`,doUndo)};
+ foldCards([...document.querySelectorAll('#main section.card')].slice(1));
 }
 
 /* fatture */
