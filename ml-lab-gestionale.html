@@ -2890,6 +2890,7 @@
 
   var lastSentAt = '', lastLocalChangeAt = 0, pendingRemote = null;
   function scheduleDbSave() {
+    fattSoon();
     if (!applyingRemote) lastLocalChangeAt = Date.now();
     if (!dbReady || !stateDocRef || applyingRemote) return;
     clearTimeout(dbSaveTimer);
@@ -4679,7 +4680,7 @@
     }).catch(function (err) {
       finState.error = err || { code: 'upstream_error' };
       if (finState.status !== 'ok') finState.status = 'error';
-    }).then(function () { finState.loading = null; finState.refreshing = false; finRerender(); });
+    }).then(function () { finState.loading = null; finState.refreshing = false; finRerender(); fattSoon(); });
     return finState.loading;
   }
   function finRerender() {
@@ -12016,6 +12017,94 @@
   }
   document.getElementById('driveBackupBtn').addEventListener('click', function () { doBackupToDrive(false); });
 
+  // --- Avvisi "da fatturare" per l'app ML LAB — Business (Finanze) ---
+  // Quando un pagamento delle personal o una rata del coaching diventa saldato, lascio un piccolo file JSON
+  // nella cartella "ML LAB - da fatturare" su Google Drive: l'app Business lo legge e mostra la notifica.
+  // La prima volta registro solo i pagamenti già saldati, senza avvisare.
+  var FATT_FOLDER = 'ML LAB - da fatturare', FATT_KEY = 'mllab_fatt_v1';
+  var fattTimer = null, fattBusy = false;
+  function fattLoadSt() { try { var o = JSON.parse(localStorage.getItem(FATT_KEY) || 'null'); if (o && o.known) return o; } catch (e) { /* ignore */ } return { known: { sp: {}, rate: {} }, base: {}, q: [], folder: null, cleanAt: 0 }; }
+  function fattSaveSt(o) { try { localStorage.setItem(FATT_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
+  function fattSoon() { clearTimeout(fattTimer); fattTimer = setTimeout(fattScan, 2500); }
+  // tutti i pagamenti che esistono adesso: { id: {paid, ev} }; null se non si possono ancora leggere
+  function fattCollectSp() {
+    if (finState.status !== 'ok' || !finState.events || !finState.events.length) return null;
+    var out = {};
+    try {
+      spPayments(spBuildItems()).forEach(function (p) {
+        if (!(p.amount > 0)) return;
+        var id = p.prepag ? 'pre:' + p.key + ':' + p.prepag.id : p.id;
+        var day = p.prepag ? p.prepag.data : (p.paidOn || (p.paidAt ? String(p.paidAt).slice(0, 10) : '') || toISO(p.date));
+        out['sp:' + id] = { paid: !!p.paid, ev: { id: 'sp:' + id, name: p.name || p.key, amt: Math.round((p.paidSum || p.amount) * 100) / 100, date: day, kind: String(p.kind || 'Personal').replace(' · pagato in anticipo', ''), src: 'Personal', aParte: !!p.aParte } };
+      });
+    } catch (e) { return null; }
+    return out;
+  }
+  function fattCollectRate() {
+    var out = {};
+    (state.clients || []).forEach(function (c) {
+      var rr = c && c.pacchetto && Array.isArray(c.pacchetto.rate) ? c.pacchetto.rate : [];
+      var tot = rr.length;
+      rr.forEach(function (r) {
+        var amt = fnParseAmount(r.importo); if (!(amt > 0) || !r.id) return;
+        var id = 'rata:' + c.id + ':' + r.id;
+        out[id] = { paid: !!r.pagato, ev: { id: id, name: c.cliente || 'Cliente', amt: amt, date: r.pagatoIl || r.scadenza || toISO(todayMidnight()), kind: 'Coaching · ' + (tot > 1 ? 'rata ' + (r.numero || '') + (tot ? ' di ' + tot : '') : 'pagamento'), src: 'Coaching' } };
+      });
+    });
+    return out;
+  }
+  function fattScan() {
+    var st = fattLoadSt(), now = new Date().toISOString(), changed = false;
+    [['sp', fattCollectSp()], ['rate', fattCollectRate()]].forEach(function (t) {
+      var type = t[0], cur = t[1]; if (!cur) return;
+      var known = st.known[type] || (st.known[type] = {});
+      if (!st.base[type]) { Object.keys(cur).forEach(function (k) { if (cur[k].paid) known[k] = 1; }); st.base[type] = now; changed = true; return; }
+      Object.keys(cur).forEach(function (k) {
+        var x = cur[k];
+        if (x.paid && !known[k]) { known[k] = 1; x.ev.op = 'paid'; x.ev.at = now; st.q.push(x.ev); changed = true; }
+        // annullo solo se il pagamento c'è ancora ed è tornato da saldare (non se è uscito dall'agenda letta)
+        else if (!x.paid && known[k]) { delete known[k]; st.q.push({ op: 'unpaid', id: k, name: x.ev.name, amt: x.ev.amt, kind: x.ev.kind, src: x.ev.src, at: now }); changed = true; }
+      });
+    });
+    if (changed) fattSaveSt(st);
+    if (st.q.length) fattFlush();
+  }
+  async function fattFlush() {
+    if (fattBusy || !window.claude || typeof window.claude.use !== 'function') return;
+    var st = fattLoadSt(); if (!st.q.length) return;
+    fattBusy = true;
+    try {
+      var mcp = null; try { mcp = await window.claude.use('mcp'); } catch (e) { mcp = null; }
+      if (!mcp) return;
+      var folder = st.folder;
+      if (!folder) {
+        var r = await mcp.callTool('Google Drive', 'search_files', { query: "title = '" + FATT_FOLDER + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false", excludeContentSnippets: true, pageSize: 5 }, { cache: false });
+        folder = r && r.payload && r.payload.files && r.payload.files[0] && r.payload.files[0].id;
+        if (!folder) { var c = await mcp.callTool('Google Drive', 'create_file', { title: FATT_FOLDER, contentMimeType: 'application/vnd.google-apps.folder' }); folder = c && c.payload && c.payload.id; }
+        if (!folder) return;
+      }
+      var q = st.q.slice(), stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      try {
+        await mcp.callTool('Google Drive', 'create_file', { title: 'pagamenti ' + stamp + ' ' + Math.random().toString(36).slice(2, 6) + '.json', textContent: JSON.stringify({ app: 'ml-lab-coaching', v: 1, events: q }), contentMimeType: 'application/json', disableConversionToGoogleType: true, parentId: folder });
+      } catch (e) { st = fattLoadSt(); st.folder = null; fattSaveSt(st); return; }
+      st = fattLoadSt(); st.folder = folder;
+      var sent = {}; q.forEach(function (e) { sent[e.op + '|' + e.id + '|' + e.at] = 1; });
+      st.q = st.q.filter(function (e) { return !sent[e.op + '|' + e.id + '|' + e.at]; });
+      fattSaveSt(st);
+      if (q.some(function (e) { return e.op === 'paid'; })) toast('Avviso di pagamento inviato all\'app Business: lì trovi «da fatturare»');
+      // pulizia: i file più vecchi di 120 giorni non servono più (una volta a settimana)
+      if (Date.now() - (st.cleanAt || 0) > 7 * 864e5) {
+        st.cleanAt = Date.now(); fattSaveSt(st);
+        var lim = new Date(Date.now() - 120 * 864e5).toISOString();
+        var old = await mcp.callTool('Google Drive', 'search_files', { query: "parentId = '" + folder + "' and modifiedTime < '" + lim + "' and trashed = false", excludeContentSnippets: true, pageSize: 50 }, { cache: false });
+        var of = (old && old.payload && old.payload.files) || [];
+        for (var i = 0; i < of.length; i++) { try { await mcp.callTool('Google Drive', 'trash_file', { fileId: of[i].id }); } catch (e2) { /* pazienza */ } }
+      }
+    } catch (e) { /* riprovo alla prossima modifica o tra 5 minuti */ }
+    finally { fattBusy = false; }
+  }
+  setInterval(function () { if (fattLoadSt().q.length) fattFlush(); }, 5 * 60000);
+
   function maybeAutoBackup() {
     var d = getLastBackupDate();
     var hoursSince = d ? (new Date() - d) / 3600000 : Infinity;
@@ -12399,6 +12488,7 @@
   initSync();
   renderBackupStatus();
   setTimeout(maybeAutoBackup, 2500);
+  setTimeout(fattSoon, 6000);
   if (state.activeTab === 'appuntamenti') apStartWatch();
   if (['sedute', 'finanze', 'ingressi', 'oggi', 'anagrafica'].indexOf(state.activeTab) !== -1) finLoad(false).then(function () { if (state.activeTab === 'ingressi') ingStartPolling(); });
 })();
