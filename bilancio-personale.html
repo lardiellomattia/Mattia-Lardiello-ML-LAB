@@ -1247,7 +1247,7 @@ function vFatture(){
   <label class="w2">Categoria dell'entrata<input name="cat" list="dl-cat" value="${esc(e?.cat)}" placeholder="scelta dal servizio"></label>
  </div>
  <div class="taxrow"><label class="chk"><input type="checkbox" name="tx"${e&&e.tx===false?'':' checked'}> Metti da parte il ${rate}% per le tasse</label><span class="small mut" id="ifh"></span></div>
- <div class="row"><button class="pri">${e?'Salva modifiche':'Salva fattura'}</button>${e?'<button type="button" id="ifx">Annulla modifica</button>':''}</div></form></section>
+ <div class="row"><button class="pri">${e?'Salva modifiche':'Salva fattura'}</button><button type="button" id="ifx">${e?'Annulla modifica':'Annulla'}</button></div></form></section>
  <section class="card"><h2>Clienti principali ${Y}</h2>${cl.length?bars(cl,g):'<p class="mut">Ancora nessuna fattura.</p>'}${sv.length?`<h2 style="margin-top:28px">Servizi</h2>${bars(sv,g)}`:''}</section></div>
  <section class="card"><div class="filters" style="grid-template-columns:minmax(0,1fr)"><label>Cerca<input id="fq" type="search" placeholder="cliente, servizio, numero o note" value="${esc(ui.fq)}"></label></div><div id="ilist"></div></section>
  ${mrows?`<section class="card"><h2>Bilancio mensile ${Y}</h2><div class="scroll"><table class="stack"><thead><tr><th>Mese</th><th class="num">Incassi</th><th class="num">Netto ${100-TX().rate}%</th><th class="num">Tasse ${rate}%</th></tr></thead><tbody>${mrows}<tr class="mh"><td>Totale</td><td class="num">${eur(g)}</td><td class="num">${eur(g-tax)}</td><td class="num">${eur(tax)}</td></tr></tbody></table></div></section>`:''}`;
@@ -1294,7 +1294,7 @@ function setupFatture(){
   toast(`${ed?'Fattura aggiornata':'Fattura n° '+n+' salvata'} · entrata ${eur(splitG(v.amt,v.tx).amt)} in ${MESI[m]}`,doUndo);
   if(!ed){const nf=$('#if');nf&&nf.client.focus()}
  };
- const x=$('#ifx');if(x)x.onclick=()=>{ui.fedit=null;render()};
+ const x=$('#ifx');if(x)x.onclick=()=>{const was=ui.fedit;ui.fedit=null;render();if(!was)toast('Fattura annullata: campi svuotati')};
  $('#ixl').onclick=()=>$('#ixf').click();
  $('#ixf').onchange=e=>{const fl=e.target.files[0];e.target.value='';if(fl)importXlsx(fl)};
  const sa=$('#fsyncall');if(sa)sa.onclick=()=>{const Y=invY();snap();const keys=new Set(['inv:'+Y]);let n=0;for(const v of invOf(Y)){const t=v.txId&&findTx(v.txId);if(t&&offAmt(v,t.r)){syncTx(Y,v,keys);n++}}commit([...keys]);toast(n+' entrate allineate alle fatture',doUndo)};
