@@ -1371,22 +1371,27 @@ function bizChartCard(Y0,normal){
  const mo=bizMonths(gy,normal),last=gy===CY?CM:gy>CY?-1:11;
  const vis=GSER.filter(([k])=>on[k]);
  const W=760,H=300,L=52,R=96,T=18,Bm=34,pw=W-L-R,ph=H-T-Bm,xs=k=>L+pw*k/11;
- let lo=0,hi=0;for(const [k] of vis)for(let i=0;i<=last;i++){lo=Math.min(lo,mo[i][k]);hi=Math.max(hi,mo[i][k])}if(hi===lo)hi=lo+1000;
+ const trOn=ui.gtr!==0&&last>=2,tr={};
+ const tl=gy===CY&&last>=3?last-1:last;
+ if(trOn)for(const [k] of vis){const n=tl+1;let sx=0,sy=0,sxx=0,sxy=0;for(let i=0;i<n;i++){const v=mo[i][k];sx+=i;sy+=v;sxx+=i*i;sxy+=i*v}const b=(n*sxy-sx*sy)/(n*sxx-sx*sx),a=(sy-b*sx)/n;tr[k]={a,b,v0:a,v1:a+b*last}}
+ let lo=0,hi=0;for(const [k] of vis){for(let i=0;i<=last;i++){lo=Math.min(lo,mo[i][k]);hi=Math.max(hi,mo[i][k])}if(tr[k]){lo=Math.min(lo,tr[k].v0,tr[k].v1);hi=Math.max(hi,tr[k].v0,tr[k].v1)}}if(hi===lo)hi=lo+1000;
  const raw=(hi-lo)/6,mag=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,2.5,5,10].map(x=>x*mag).find(x=>x>=raw);
  const y0=Math.floor(lo/step)*step,y1=Math.ceil(hi/step)*step,ys_=v=>T+ph*(1-(v-y0)/(y1-y0));
  const ticks=[];for(let v=y0;v<=y1+1e-6;v+=step)ticks.push(v);
  const grid=ticks.map(v=>`<line x1="${L}" x2="${L+pw}" y1="${ys_(v).toFixed(1)}" y2="${ys_(v).toFixed(1)}" stroke="${v===0?'var(--gax)':'var(--ggrid)'}" stroke-width="1"/><text x="${L-8}" y="${(ys_(v)+4).toFixed(1)}" text-anchor="end" class="gtk">${gK(v)}</text>`).join('');
  const xl=MESI.map((m,k)=>`<text x="${xs(k).toFixed(1)}" y="${H-10}" text-anchor="middle" class="gtk${k>last?' gfut':''}">${m.slice(0,3).toLowerCase()}</text>`).join('');
  const ends=[];
+ const trl=vis.filter(([k])=>tr[k]).map(([k,n,c])=>`<line x1="${xs(0).toFixed(1)}" y1="${ys_(tr[k].v0).toFixed(1)}" x2="${xs(last).toFixed(1)}" y2="${ys_(tr[k].v1).toFixed(1)}" stroke="${c}" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity=".7"><title>Tendenza ${n}: ${tr[k].b>=0?'+':'−'}${eur0(Math.abs(tr[k].b))} al mese</title></line>`).join('');
  const lines=last<0?'':vis.map(([k,n,c])=>{const P=mo.slice(0,last+1).map((x,i)=>[xs(i),ys_(x[k])]);ends.push({n,c,v:mo[last][k],y:P[P.length-1][1]});
   return `<path d="${gSmooth(P)}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${P.map(([x,y])=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${c}" stroke="var(--gsurf)" stroke-width="2"/>`).join('')}`}).join('');
  ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<16)ends[i].y=ends[i-1].y+16;
  const lab=ends.map(e=>`<text x="${(xs(last)+10).toFixed(1)}" y="${(e.y+4).toFixed(1)}" class="glab"><tspan fill="${e.c}">●</tspan> ${e.n}</text>`).join('');
  const tot=k=>mo.slice(0,last+1).reduce((a,x)=>a+x[k],0);
  return `<section class="card"><h2>Grafico ${gy}</h2><div class="scroll" style="max-width:100%;margin-top:10px"><div class="seg" role="group" aria-label="Anno del grafico">${ys.map(y=>`<label><input type="radio" name="gyr" value="${y}"${y===gy?' checked':''}><span>${y}</span></label>`).join('')}</div></div>
- <div class="gtog" role="group" aria-label="Linee da mostrare">${GSER.map(([k,n,c])=>`<label class="gchip${on[k]?' on':''}"><input type="checkbox" data-gs="${k}"${on[k]?' checked':''}><i style="background:${c}"></i>${n}<b>${eur0(tot(k))}</b></label>`).join('')}</div>
- ${vis.length&&last>=0?`<div class="gwrap" id="gwrap" data-last="${last}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento mensile ${gy}: ${vis.map(v=>v[1]).join(', ')}" id="gsvg">${grid}${xl}${lines}${lab}<line id="gx" x1="0" x2="0" y1="${T}" y2="${T+ph}" stroke="var(--gax)" stroke-width="1" visibility="hidden"/><rect x="${L-pw/22}" y="${T}" width="${pw+pw/11}" height="${ph}" fill="transparent" id="ghit"/></svg><div class="gtip" id="gtip" hidden></div></div>`:`<p class="mut" style="margin:14px 0">${last<0?'Nessun dato per questo anno.':'Scegli almeno una linea da vedere.'}</p>`}
- <p class="small mut" style="margin:6px 0 0">Fatturato = fatture del mese (lordo). Costi = ${allCost(B_())?'le uscite del conto':'le spese dello studio'} del mese${normal?', senza le straordinarie':''}. Ti resta = fatturato meno il ${String(TX().rate).replace('.',',')}% di tasse meno i costi. Tocca le voci per mostrarle o nasconderle; passa sul grafico per i numeri del mese.</p>
+ <div class="gtog" role="group" aria-label="Linee da mostrare">${GSER.map(([k,n,c])=>`<label class="gchip${on[k]?' on':''}"><input type="checkbox" data-gs="${k}"${on[k]?' checked':''}><i style="background:${c}"></i>${n}<b>${eur0(tot(k))}</b></label>`).join('')}<label class="gchip${ui.gtr!==0?' on':''}"><input type="checkbox" data-gtr="1"${ui.gtr!==0?' checked':''}><i style="background:none;border-radius:0;height:0;width:16px;border-top:2.5px dashed currentColor"></i>Tendenza</label></div>
+ ${trOn&&vis.length?`<p class="small" style="margin:6px 0 0">Tendenza (linee tratteggiate): ${vis.map(([k,n,c])=>{const b=tr[k].b,good=k==='cost'?b<=0:b>=0;return `<span style="white-space:nowrap"><b>${n}</b> <span style="font-weight:700;color:${Math.abs(b)<1?'var(--mut,#777)':good?'#137a40':'#c4262c'}">${Math.abs(b)<1?'stabile':(b>0?'▲ +':'▼ −')+eur0(Math.abs(b))+' al mese'}</span></span>`}).join(' · ')}</p>`:''}
+ ${vis.length&&last>=0?`<div class="gwrap" id="gwrap" data-last="${last}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento mensile ${gy}: ${vis.map(v=>v[1]).join(', ')}" id="gsvg">${grid}${xl}${trl}${lines}${lab}<line id="gx" x1="0" x2="0" y1="${T}" y2="${T+ph}" stroke="var(--gax)" stroke-width="1" visibility="hidden"/><rect x="${L-pw/22}" y="${T}" width="${pw+pw/11}" height="${ph}" fill="transparent" id="ghit"/></svg><div class="gtip" id="gtip" hidden></div></div>`:`<p class="mut" style="margin:14px 0">${last<0?'Nessun dato per questo anno.':'Scegli almeno una linea da vedere.'}</p>`}
+ <p class="small mut" style="margin:6px 0 0">Fatturato = fatture del mese (lordo). Costi = ${allCost(B_())?'le uscite del conto':'le spese dello studio'} del mese${normal?', senza le straordinarie':''}. Ti resta = fatturato meno il ${String(TX().rate).replace('.',',')}% di tasse meno i costi. Le linee tratteggiate sono la tendenza: la linea dritta che segue meglio i punti dei mesi, così vedi se in media si sale o si scende.${gy===CY?' Il mese in corso non entra nel calcolo perché non è finito.':''} Tocca le voci per mostrarle o nasconderle; passa sul grafico per i numeri del mese.</p>
  <details style="margin-top:8px"><summary class="small mut" style="cursor:pointer">Vedi i numeri</summary><div class="scroll"><table class="stack"><thead><tr><th>Mese</th>${GSER.map(([k,n])=>`<th class="num">${n}</th>`).join('')}</tr></thead><tbody>${mo.slice(0,Math.max(0,last+1)).map((x,i)=>`<tr><td>${MESI[i]}</td>${GSER.map(([k])=>`<td class="num">${eur0(x[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></section>`;
 }
 const B_=()=>BIZ();
@@ -1877,6 +1882,7 @@ function setupBusiness(){
   if(el.name==='cb'){ui.cb=+el.value;render();return}
   if(el.name==='cper'){ui.cper=el.value;render();return}
   if(el.name==='ck'){ui.ck=el.value;render();return}
+  if(el.dataset.gtr){ui.gtr=el.checked?1:0;render();return}
   if(el.dataset.gs){ui.gs={...(ui.gs||{g:1,cost:1,res:1}),[el.dataset.gs]:el.checked?1:0};render();return}
   if(el.name==='bxo'){ui.bxo=el.value;render();return}
   if(el.name==='cmode'){snap();B.costMode=el.value;commit(['settings']);toast(el.value==='all'?'Andamento: contano tutte le spese':'Andamento: solo le categorie dello studio',doUndo);return}
