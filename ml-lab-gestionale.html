@@ -5257,6 +5257,9 @@
   var spOpenKey = null, spFolderAuto = '', spFolderAllPays = false;
   function openSpClient(key) { openSpFolder(key); }
   function openSpFolder(key) {
+    // aperta da Finanze (o da altre schede) il mese delle Sedute può non essere ancora impostato: uso quello che stai guardando
+    if (state.activeTab === 'finanze' && fnView.month) spView.month = fnView.month;
+    if (!spView.month) spView.month = spMonthStart(todayMidnight());
     if (spOpenKey !== key) spFolderAllPays = false;
     var s = spClientSummaries().filter(function (x) { return x.key === key; })[0];
     var c = state.sp.clients[key];
