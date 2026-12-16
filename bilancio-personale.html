@@ -1054,7 +1054,8 @@ function forfCalc(){
  const CD=now.getDate(),upTo=v=>v.m<CM||(v.m===CM&&(v.d||1)<=CD);
  const actual=invBy.get(CY)||0,prevAll=invBy.get(CY-1),prevYtd=allInv().filter(v=>v.y===CY-1&&upTo(v)).reduce((a,v)=>a+(+v.amt||0),0);
  const doy=(now-new Date(CY,0,1))/864e5+1,proj=prevAll!=null?actual+Math.max(0,prevAll-prevYtd):(doy>=30?actual*365/doy:actual);
- const auto=y=>y===CY?proj:invBy.has(y)&&y<CY?invBy.get(y):y<first?(invBy.get(first)||0):proj;
+ const base=f.proj?proj:actual;
+ const auto=y=>y===CY?base:invBy.has(y)&&y<CY?invBy.get(y):y<first?(invBy.get(first)||0):base;
  const D={};
  for(let y=Y0;y<=Y1;y++){
   const ov=f.inc[y]!=null&&f.inc[y]!==''?+f.inc[y]:null,I=ov!=null?ov:auto(y),est=ov==null&&(y>=CY?Math.abs(I-actual)>1||y>CY:!invBy.has(y));
@@ -1088,7 +1089,8 @@ function forfCard(){
  <p class="mut" style="margin:6px 0 0">Calcolo completo come lo farebbe il commercialista: incassi dalle tue fatture, coefficiente di redditività, INPS dedotta quando la paghi, acconti con il metodo storico. Il 5% vale per i primi 5 anni d'imposta (dal ${f.start} al ${+f.start+4}), poi il 15%. È una stima: per l'F24 fa fede il commercialista.</p>
  ${(()=>{const td=tdISO(),up=[];for(let y=CY;y<=Y1;y++){const d=D[y];if(!d)continue;for(const [m,n,v,w] of [[5,'30 giugno',d.jun,`saldo ${y-1} + 1° acconto ${y}`],[10,'30 novembre',d.nov,`2° acconto ${y}`]]){const iso=`${y}-${String(m+1).padStart(2,'0')}-30`;if(iso>=td&&v>0)up.push([`${n} ${y}`,v,w,y])}}
   const nx=up.slice(0,4),sum=new Map();for(const [n,v,w,y] of up)sum.set(y,(sum.get(y)||0)+v);
-  return `<div class="foup"><h3 class="ch3" style="margin-top:14px">Prossimi pagamenti</h3><p class="small mut" style="margin:0 0 8px">Si aggiornano da soli ogni volta che registri una fattura. Fatturato ${CY}: <b>${eur0(actual)}</b> finora${D[CY]&&!D[CY].ov&&proj>actual+1?` → stima a fine anno <b>${eur0(proj)}</b> (${prevRest!=null?`+${eur0(prevRest)} che nel ${CY-1} avevi fatturato da oggi a fine anno`:'in proporzione ai giorni passati'})`:D[CY]&&D[CY].ov?` (stai usando ${eur0(D[CY].I)} scritto da te)`:''}.</p>
+  return `<div class="foup"><h3 class="ch3" style="margin-top:14px">Prossimi pagamenti</h3><p class="small mut" style="margin:0 0 8px">Si aggiornano da soli ogni volta che registri una fattura. Calcolati sul fatturato ${CY} registrato oggi: <b>${eur0(actual)}</b>${D[CY]&&D[CY].ov?` (stai usando ${eur0(D[CY].I)} scritto da te)`:f.proj&&proj>actual+1?` + stima fino a fine anno = <b>${eur0(proj)}</b>`:', come se l\'anno finisse oggi'}. Gli anni dopo sono ipotizzati uguali.</p>
+  <label class="chk small" style="font-weight:500;margin:0 0 10px"><input type="checkbox" data-foproj="1"${f.proj?' checked':''}> Aggiungi una stima fino al 31 dicembre${prevRest!=null?` (+${eur0(prevRest)}: quanto avevi fatturato nel ${CY-1} da oggi a fine anno)`:''}</label>
   <div class="kpis">${nx.map(([n,v,w],i)=>`<div class="kpi${i===0?' acc':''}"><span>${n}</span><b>${eur(v)}</b><small>${w}</small></div>`).join('')}</div>
   <p class="small" style="margin:8px 0 0">${[...sum].map(([y,v])=>`Totale F24 nel ${y}: <b>${eur(v)}</b>`).join(' · ')}</p></div>`})()}
  <div class="grid" style="margin-top:12px"><label>Inizio attività (anno)<input data-fo="start" inputmode="numeric" value="${esc(f.start)}"></label><label>Coefficiente di redditività %<input data-fo="coef" inputmode="decimal" value="${String(f.coef).replace('.',',')}"><small class="mut">ATECO 96.09.09: 67%</small></label>
@@ -1096,7 +1098,7 @@ function forfCard(){
  <p class="small mut" style="margin:6px 0 0">Aliquota Gestione Separata (professionisti senza cassa): ${pc(D[CY]?.ai??FO_INPS_DEF)}${inpsSrc} <button type="button" class="sm" id="foweb">🌐 Verifica online</button></p>
  <h3 class="ch3">Riepilogo per anno</h3>
  <div class="scroll"><table class="stack"><thead><tr><th>Anno</th><th class="num">Incassi</th><th class="num">Reddito lordo</th><th class="num">INPS dovuti</th><th class="num">INPS pagati nell'anno</th><th class="num">Base imponibile</th><th class="num">Aliquota</th><th class="num">Imposta</th><th class="num">Tasse + INPS</th><th class="num">% sugli incassi</th><th class="num">Netto al mese</th><th class="num">Da accantonare al mese</th></tr></thead><tbody>
- ${ys.map(y=>{const d=D[y];return `<tr${y===CY?' class="hi"':''}><td><b>${y}</b>${y===Y0?'<span class="tag">base di partenza</span>':y===CY&&!d.ov&&d.est?`<span class="tag">finora ${eur0(actual)} · stima fine anno</span>`:d.est?'<span class="tag">stima</span>':''}</td><td class="num"><input data-foinc="${y}" inputmode="decimal" value="${d.ov?String(d.I).replace('.',','):''}" placeholder="${eur0(d.I)}" aria-label="Incassi ${y}" style="min-height:34px;width:7.5em;text-align:end"></td><td class="num">${eur(d.R)}</td><td class="num">${eur(d.C)}</td><td class="num">${eur(d.P)}</td><td class="num">${eur(d.B)}</td><td class="num">${d.rate}%</td><td class="num"><b>${eur(d.S)}</b></td><td class="num"><b>${eur(d.tot)}</b></td><td class="num">${d.I?pc(d.tot/d.I*100,1):'—'}</td><td class="num">${eur((d.I-d.tot)/12)}</td><td class="num">${eur(d.tot/12)}</td></tr>`}).join('')}
+ ${ys.map(y=>{const d=D[y];return `<tr${y===CY?' class="hi"':''}><td><b>${y}</b>${y===Y0?'<span class="tag">base di partenza</span>':y===CY&&!d.ov&&d.est?`<span class="tag">finora + stima fine anno</span>`:d.est?'<span class="tag">stima</span>':''}</td><td class="num"><input data-foinc="${y}" inputmode="decimal" value="${d.ov?String(d.I).replace('.',','):''}" placeholder="${eur0(d.I)}" aria-label="Incassi ${y}" style="min-height:34px;width:7.5em;text-align:end"></td><td class="num">${eur(d.R)}</td><td class="num">${eur(d.C)}</td><td class="num">${eur(d.P)}</td><td class="num">${eur(d.B)}</td><td class="num">${d.rate}%</td><td class="num"><b>${eur(d.S)}</b></td><td class="num"><b>${eur(d.tot)}</b></td><td class="num">${d.I?pc(d.tot/d.I*100,1):'—'}</td><td class="num">${eur((d.I-d.tot)/12)}</td><td class="num">${eur(d.tot/12)}</td></tr>`}).join('')}
  </tbody></table></div>
  <p class="small mut" style="margin:6px 0 0">Incassi: dalle fatture dell'anno; scrivi un numero nella casella per sostituirlo (es. la stima del ${CY+1}, o gli incassi del ${Y0} se non hai le sue fatture nell'app: servono per calcolare saldo e acconti pagati nel ${Y0+1}). Netto al mese = (incassi − tasse − INPS) ÷ 12, prima dei costi.</p>
  <h3 class="ch3">Scadenze F24: saldo e acconti</h3>
@@ -1118,6 +1120,7 @@ function setupForf(){const c=$('#forfcard');if(!c)return;$('#foweb').onclick=for
   if(v&&!(num>=0)){toast('Numero non valido');return}snap();
   if(el.dataset.fo){if(el.dataset.fo==='start'){if(!(num>=1990&&num<=2100)){toast('Anno non valido');return}f.start=Math.round(num)}else{if(!(num>0&&num<=100)){toast('Coefficiente non valido');return}f.coef=num}}
   else if(el.dataset.foi){if(num==null)delete f.inps[el.dataset.foi];else if(num>0&&num<60)f.inps[el.dataset.foi]=num;else{toast('Aliquota non valida');return}}
+  else if(el.dataset.foproj){f.proj=el.checked}
   else if(el.dataset.foinc){if(num==null)delete f.inc[el.dataset.foinc];else f.inc[el.dataset.foinc]=num}
   else return;
   commit(['settings'])})}
