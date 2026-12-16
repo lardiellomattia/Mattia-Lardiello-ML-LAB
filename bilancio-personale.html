@@ -167,6 +167,8 @@ td.num,th.num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowra
 tr.mh td{background:var(--soft);font-weight:700;font-size:15px;border-bottom:0}
 tr.mh td:first-child{border-radius:12px}
 tr.mh td .num{float:inline-end}
+tr.fmh td,.stack tr.fmh td{padding:0}.stack tr.fmh td::before{display:none}.stack tr.fmh{padding-block:4px;border-bottom:0}.fmo{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;cursor:pointer;font-weight:700;font-size:15px;border-radius:12px}.fmo:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.fmo[disabled]{cursor:default}.fmo[disabled] .fchev{display:none}
+.fmo .fchev{background:#fff;flex:none}.fmh.open .fmo .fchev{transform:rotate(90deg)}.fmo .fmc{font-weight:500;font-size:13px;color:var(--mut);white-space:nowrap}.fmo .fmn,.fmo .num{white-space:nowrap}@media(max-width:600px){.fmo{gap:8px;padding:10px;font-size:14px}.fmo .fmc{font-size:12px}}.fmo .num{margin-inline-start:auto;float:none}
 tr.edit td{background:var(--accS)}
 .dark th{color:#ffffffa0;border-color:#ffffff22}
 .dark td{border-color:#ffffff16}
@@ -1261,13 +1263,21 @@ function renderInvList(){
  const rs=invOf(Y).filter(v=>(!ui.fdiff||(()=>{const t=v.txId&&findTx(v.txId);return t&&offAmt(v,t.r)})())&&(sel==null||v.m===sel)&&(!q||low([v.n,v.client,v.serv,v.note,v.pay].join(' ')).includes(q))).sort((a,b)=>b.m-a.m||(b.d||0)-(a.d||0)||(+b.n||0)-(+a.n||0));
  if(!rs.length){el.innerHTML=`<p class="empty">${invOf(Y).length?'Nessuna fattura con questi filtri.':'Nessuna fattura nel '+Y+'. Aggiungila qui sopra o importa il foglio Excel delle fatture.'}</p>`;return}
  const mt=new Map();for(const v of rs)mt.set(v.m,(mt.get(v.m)||0)+v.amt);
+ const mc=new Map();for(const v of rs)mc.set(v.m,(mc.get(v.m)||0)+1);
+ const allOpen=!!(q||sel!=null||ui.fdiff),em=ui.fedit&&(rs.find(v=>v.id===ui.fedit)||{}).m;
+ if(!ui.fopen||ui.fopenY!==Y){ui.fopen=new Set([rs[0].m]);ui.fopenY=Y}if(em!=null)ui.fopen.add(em);
+ const isOpen=m=>allOpen||ui.fopen.has(m);
  let last=null,body='';
- for(const v of rs){if(v.m!==last){last=v.m;body+=`<tr class="mh"><td colspan="7">${MESI[v.m]} ${Y}<span class="num"> ${eur(mt.get(v.m))}</span></td></tr>`}
+ for(const v of rs){if(v.m!==last){last=v.m;const o=isOpen(v.m);body+=`<tr class="mh fmh${o?' open':''}"><td colspan="7"><button type="button" class="fmo" data-fmo="${v.m}" aria-expanded="${o}"${allOpen?' disabled':''}><span class="fchev" aria-hidden="true">›</span><span class="fmn">${MESI[v.m]} ${Y}</span><span class="fmc">${mc.get(v.m)} ${mc.get(v.m)===1?'fattura':'fatture'}</span><span class="num"> ${eur(mt.get(v.m))}</span></button></td></tr>`}
+  if(!isOpen(v.m))continue;
   const t=v.txId&&findTx(v.txId);
   body+=`<tr${ui.fedit===v.id?' class="edit"':''}><td><b>${esc(v.n)}</b></td><td style="white-space:nowrap">${v.d?v.d+' '+MESI[v.m].slice(0,3).toLowerCase():''}</td><td>${esc(v.client)}${v.note&&low(v.note)!==low(v.pay)?`<span class="tag">${esc(v.note)}</span>`:''}</td><td>${esc(v.serv)}${v.cat?`<span class="tag">${esc(v.cat)}</span>`:''}</td><td>${esc(v.pay)}</td><td class="num">${eur(v.amt)}${t?`<span class="tag${offAmt(v,t.r)?' over':''}">entrata ${eur(t.r.amt)}${taxOf(t.r)?' + fondo '+eur(t.r.tax):''}${offAmt(v,t.r)?' · importo diverso':''}</span>`:'<span class="tag over">senza entrata</span>'}</td><td class="act">${t?(offAmt(v,t.r)?`<button type="button" data-fsync="${esc(v.id)}" title="Porta l'entrata all'importo della fattura">Allinea</button>`:''):`<button type="button" data-frel="${esc(v.id)}">Crea entrata</button>`}<button type="button" data-fed="${esc(v.id)}">Modifica</button><button type="button" data-fdel="${esc(v.id)}">Elimina</button></td></tr>`}
- el.innerHTML=`<div class="sum"><span>${rs.length} fatture</span><span>Totale <b>${eur(sum(rs))}</b></span>${ui.fdiff?'<span class="pill">solo importi diversi</span>':''}${ui.fq||sel!=null||ui.fdiff?'<button type="button" class="sm" id="fclr">Togli i filtri</button>':''}</div><div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Data</th><th>Cliente</th><th>Servizio</th><th>Pagamento</th><th class="num">Importo</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${body}</tbody></table></div>`;
+ el.innerHTML=`<div class="sum"><span>${rs.length} fatture</span><span>Totale <b>${eur(sum(rs))}</b></span>${ui.fdiff?'<span class="pill">solo importi diversi</span>':''}${ui.fq||sel!=null||ui.fdiff?'<button type="button" class="sm" id="fclr">Togli i filtri</button>':''}${allOpen||mc.size<2?'':`<button type="button" class="sm" data-fmo="${ui.fopen.size>=mc.size?'none':'all'}">${ui.fopen.size>=mc.size?'Chiudi tutti i mesi':'Apri tutti i mesi'}</button>`}</div><div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Data</th><th>Cliente</th><th>Servizio</th><th>Pagamento</th><th class="num">Importo</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function setupFatture(){
+ $('#ilist')?.addEventListener('click',e=>{const b=e.target.closest('[data-fmo]');if(!b)return;const k=b.dataset.fmo,Y=invY();
+  if(k==='all')ui.fopen=new Set(invOf(Y).map(v=>v.m));else if(k==='none')ui.fopen=new Set();else{const m=+k;if(ui.fopen.has(m))ui.fopen.delete(m);else ui.fopen.add(m)}
+  renderInvList();if(k!=='all'&&k!=='none')$(`#ilist [data-fmo="${k}"]`)?.focus({preventScroll:true})});
  const f=$('#if');
  const hint=()=>{const a=parseAmt(f.amt.value),sp=splitG(a>0?a:0,f.tx.checked);$('#ifh').textContent=a>0?(f.tx.checked?`${eur(sp.amt)} a te in Movimenti, ${eur(sp.tax)} nel fondo tasse`:`${eur(a)} tutti a te, niente al fondo tasse`):'L\'importo è il totale della fattura.'};
  hint();f.amt.addEventListener('input',hint);f.tx.addEventListener('change',hint);
