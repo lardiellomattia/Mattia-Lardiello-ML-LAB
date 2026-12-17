@@ -1610,6 +1610,7 @@
 
   .an-tag-agenda { background: #E8F7EE; color: #1E9E5A; }
 </style>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
 </head>
 <body>
 <div class="shell">
@@ -1661,9 +1662,43 @@
         <span id="clientCount"></span>
         <div id="syncStatus" style="font-size:11px;color:var(--ink-muted);margin-top:2px;"></div>
       </div>
+      <a id="goBiz" class="btn ghost" href="https://claude.ai/artifact/FcPHySQyU5ULC8XJBfgGSz" target="mllab-business" title="Apri ML LAB — Business" style="text-decoration:none;align-self:center;white-space:nowrap">Business ↗</a>
       <div class="user-pill"><span class="user-avatar">ML</span><span class="user-name">Mattia L.</span></div>
     </div>
   </header>
+  <script>
+  // Apre l'app ML LAB — Business installata sul Mac (non il browser). Fuori dall'app, o se non riesce, apre il link.
+  (function(){
+    var DSK=null, DST='versione nel browser o nel pannello di Claude';
+    try{ if(window.claude&&typeof window.claude.use==='function') window.claude.use('desktop').then(function(d){ if(!d){ DST='desktop non disponibile'; return; } if(d.childProcess&&d.app&&d.app.dock){ DSK=d; if(d.window&&d.window.place) d.window.place({anchor:'center',width:screen.availWidth,height:screen.availHeight}).catch(function(){}); var g=document.getElementById('goBiz'); if(g){ g.removeAttribute('href'); g.removeAttribute('target'); g.setAttribute('role','button'); g.tabIndex=0; g.style.cursor='pointer'; g.textContent='Apri app Business'; } } }).catch(function(){}); else DST='runtime assente'; }catch(e){}
+    function note(msg,lab,act){
+      var n=document.getElementById('goBizNote');
+      if(!n){ n=document.createElement('div'); n.id='goBizNote'; n.setAttribute('role','status'); n.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#111;color:#fff;padding:12px 14px;border-radius:12px;font-size:13px;max-width:min(520px,92vw);display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)'; document.body.appendChild(n); }
+      n.textContent=''; var s=document.createElement('span'); s.textContent=msg; n.appendChild(s);
+      if(lab){ var b=document.createElement('button'); b.type='button'; b.textContent=lab; b.style.cssText='background:#fff;color:#111;border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;white-space:nowrap'; b.onclick=function(){ n.remove(); act(); }; n.appendChild(b); }
+      clearTimeout(note.t); note.t=setTimeout(function(){ n.remove(); },8000);
+    }
+    document.addEventListener('click',function(e){
+      var a=e.target.closest&&e.target.closest('#goBiz'); if(!a) return;
+      if(!DSK){ setTimeout(function(){ note('Aperto nel browser: questa finestra non è l\'app installata ('+DST+').'); },50); return; }
+      e.preventDefault();
+      var cmd="a=\"$HOME/Applications/Claude Apps/ML LAB — Business.app\"\nif [ -d \"$a\" ]; then open \"$a\"; exit $?; fi\np=$(mdfind 'kMDItemContentType == \"com.apple.application-bundle\" && kMDItemFSName == \"*ML LAB*Business*.app\"c' | grep '/Claude Apps/' | grep -v '/.Trash/' | head -1)\n[ -n \"$p\" ] && open \"$p\""; // apre l'app installata da Claude (non una scorciatoia di Chrome con lo stesso nome); se è già aperta la porta davanti
+      var fail=function(why){ note(why,'Apri nel browser',function(){ window.open('https://claude.ai/artifact/FcPHySQyU5ULC8XJBfgGSz','_blank'); }); };
+      (async function(){
+        try{
+          if(!DSK.permissions) return fail('Questa versione dell\'app Claude non permette di aprire un\'altra app.');
+          if((await DSK.os.platform())!=='darwin') return fail('L\'apertura diretta funziona solo su Mac.');
+          var st=await DSK.permissions.state('full-access');
+          if(st==='prompt') st=(await DSK.permissions.request(['full-access']))['full-access'];
+          if(st==='denied') return note('Per aprire l\'altra app serve il permesso «Accesso completo».','Permessi',function(){ DSK.permissions.manage().catch(function(){}); });
+          if(st!=='granted') return fail('Il permesso «Accesso completo» non è disponibile per questa app ('+st+').');
+          var r=await DSK.childProcess.exec(cmd,{timeout:15000});
+          if(!r||r.code!==0) return fail('Non trovo l\'app «ML LAB — Business» sul Mac: installala dall\'app Claude (Installa come app).');
+        }catch(err){ fail('Non riesco ad aprire l\'app: '+String(err&&err.message||err).slice(0,120)); }
+      })();
+    });
+  })();
+  </script>
 
   <div id="alertBanner" style="display:none;"></div>
 
