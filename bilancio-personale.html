@@ -2309,7 +2309,7 @@ function drawIcon(){
  try{
   if(!window.claude||typeof window.claude.use!=='function'){DSTATE='runtime assente';return}
   const d=await window.claude.use('desktop');if(!d){DSTATE='desktop non disponibile';return}
-  if(d.app&&d.app.dock){DESK=d;DSTATE='app';{const ga=$('#goCoach');if(ga){ga.removeAttribute('href');ga.removeAttribute('target');const gb=ga.querySelector('button');if(gb){gb.textContent='Apri app Coaching';gb.tabIndex=0}}}leadBadge();try{await document.fonts.ready}catch(e){}d.app.dock.setIcon(drawIcon()).catch(()=>{});return}
+  if(d.app&&d.app.dock){DESK=d;DSTATE='app';d.window&&d.window.place&&d.window.place({anchor:'center',width:screen.availWidth,height:screen.availHeight}).catch(()=>{});{const ga=$('#goCoach');if(ga){ga.removeAttribute('href');ga.removeAttribute('target');const gb=ga.querySelector('button');if(gb){gb.textContent='Apri app Coaching';gb.tabIndex=0}}}leadBadge();try{await document.fonts.ready}catch(e){}d.app.dock.setIcon(drawIcon()).catch(()=>{});return}
   const b=$('#inst');
   const offer=st=>{
    if(st==='opened'||st==='cancelled')return;
