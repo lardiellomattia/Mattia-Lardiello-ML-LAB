@@ -2280,7 +2280,7 @@ initSync();
 function openOtherApp(e,name,pat,url){
  if(!DESK){if(DSTATE!=='app')setTimeout(()=>toast('Aperto nel browser: questa finestra non è l\'app installata ('+(DSTATE==='in caricamento'?'versione nel browser o nel pannello di Claude':DSTATE)+').'),50);return}
  e.preventDefault();
- const cmd=`open -a "${name}" 2>/dev/null || { p=$(mdfind 'kMDItemContentType == "com.apple.application-bundle" && kMDItemFSName == "${pat}"c' | head -1); [ -n "$p" ] && open "$p"; }`;
+ const cmd="p=$(mdfind 'kMDItemContentType == \"com.apple.application-bundle\" && kMDItemFSName == \"*ML LAB*Coaching*.app\"c' | head -1); if [ -z \"$p\" ]; then open -a \"ML LAB — Gestione Coaching\"; exit $?; fi; id=$(mdls -name kMDItemCFBundleIdentifier -raw \"$p\" 2>/dev/null); if [ -n \"$id\" ] && [ \"$id\" != \"(null)\" ] && [ \"$(osascript -e \"application id \\\"$id\\\" is running\" 2>/dev/null)\" = \"true\" ]; then osascript -e \"tell application id \\\"$id\\\" to activate\" >/dev/null 2>&1 || open \"$p\"; else open \"$p\"; fi"; // se l'app è già aperta la porta in primo piano, altrimenti la apre
  const fail=why=>toast(why,()=>window.open(url,'_blank'),'Apri nel browser');
  (async()=>{
   try{
