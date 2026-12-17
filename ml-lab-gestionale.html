@@ -649,6 +649,37 @@
   .sp-pay-btn:hover, .sp-pay-btn:focus { background: #FFBF00; border-color: #FFBF00; color: #000; filter: brightness(1.05); }
   .sp-set-tariff { background: none; border: none; padding: 0; color: #B26A00; font-weight: 700; font-size: 12.5px; cursor: pointer; text-decoration: underline; }
   .sp-warn { background: #FFF7E3; border: 1px solid #F6DFA6; border-radius: 12px; padding: 9px 14px; font-size: 13px; margin-bottom: 12px; }
+  .seg-btn { position: relative; align-self: center; }
+  .seg-btn-n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--urgent); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+  .seg-modal { max-width: 760px; }
+  .seg-hello { font-weight: 800; font-size: 18px; margin-bottom: 10px; }
+  .seg-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .seg-kpi div { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; }
+  .seg-kpi b { display: block; font-size: 20px; } .seg-kpi span { font-size: 12px; color: var(--ink-muted); }
+  .seg-warn { background: var(--urgent-soft); color: var(--urgent); border-radius: 12px; padding: 8px 12px; margin: 8px 0; font-size: 13px; font-weight: 600; }
+  .seg-info { background: var(--accent-soft); border-radius: 12px; padding: 8px 12px; margin: 8px 0; font-size: 13px; }
+  .seg-info a { color: inherit; font-weight: 700; }
+  .seg-h { margin: 16px 0 6px; font-size: 14px; }
+  .seg-ol, .seg-ul { margin: 0 0 8px; padding-left: 20px; font-size: 13.5px; line-height: 1.5; }
+  .seg-none { font-size: 13px; color: var(--ink-muted); padding: 6px 0; }
+  .seg-det { margin-top: 8px; border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; }
+  .seg-det summary { cursor: pointer; font-weight: 700; font-size: 13.5px; }
+  .seg-card { border: 1px solid var(--border); border-left: 4px solid var(--warning); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
+  .seg-card.sev5 { border-left-color: var(--urgent); } .seg-card.sev3 { border-left-color: var(--review); } .seg-card.sev2 { border-left-color: var(--ok); }
+  .seg-card-t { font-size: 14px; } .seg-card-d { font-size: 12.5px; color: var(--ink-muted); margin-top: 3px; }
+  .seg-msg { background: #E7F8EE; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; margin-top: 8px; white-space: normal; }
+  .seg-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .seg-n { background: var(--urgent); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+  .seg-mnav { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .seg-bars { display: flex; gap: 8px; align-items: flex-end; margin: 6px 0 4px; }
+  .seg-bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 96px; }
+  .seg-bar i { display: block; width: 70%; min-height: 3px; background: var(--accent); border-radius: 6px 6px 0 0; }
+  .seg-bar.seg-over i { background: var(--urgent); } .seg-bar.seg-empty i { background: var(--border); }
+  .seg-bar span { font-size: 11px; text-align: center; color: var(--ink-muted); margin-top: 3px; }
+  .seg-week { font-size: 13px; }
+  .seg-days { display: flex; flex-wrap: wrap; gap: 8px; } .seg-day { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink); }
+  .seg-day input { width: auto; }
+  @media (max-width: 760px) { .seg-btn-t { display: none; } }
   .cs-pend { margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--line, #ddd); border-radius: 12px; }
   .cs-pend-title { font-weight: 700; font-size: 13px; margin-bottom: 6px; }
   .cs-pend-row { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -1662,6 +1693,7 @@
         <span id="clientCount"></span>
         <div id="syncStatus" style="font-size:11px;color:var(--ink-muted);margin-top:2px;"></div>
       </div>
+      <button id="segBtn" class="btn small seg-btn" title="Il tuo segretario: briefing, cose da approvare, consulente">🧑‍💼 <span class="seg-btn-t">Segretario</span> <span id="segBtnN" class="seg-btn-n" style="display:none;"></span></button>
       <a id="goBiz" class="btn ghost" href="https://claude.ai/artifact/FcPHySQyU5ULC8XJBfgGSz" target="mllab-business" title="Apri ML LAB — Business" style="text-decoration:none;align-self:center;white-space:nowrap">Business ↗</a>
       <div class="user-pill"><span class="user-avatar">ML</span><span class="user-name">Mattia L.</span></div>
     </div>
@@ -1956,6 +1988,14 @@
 </div>
 
 <datalist id="spTarList"></datalist><datalist id="spConsList"><option value="50"><option value="70"><option value="80"><option value="100"></datalist>
+<!-- Segretario -->
+<div class="overlay" id="segOverlay">
+  <div class="modal wide seg-modal">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div><h2>🧑‍💼 Il tuo segretario</h2><div class="modal-sub">Prepara il lavoro, tu approvi. Niente parte senza il tuo tocco.</div></div><button class="btn small ghost" id="segClose">✕ Chiudi</button></div>
+    <div class="folder-tabs seg-tabs"><button class="folder-tab-btn" data-segtab="oggi">☀️ Oggi</button><button class="folder-tab-btn" data-segtab="coda">📥 Da approvare</button><button class="folder-tab-btn" data-segtab="cons">📊 Consulente</button><button class="folder-tab-btn" data-segtab="prof">⚙️ Profilo</button></div>
+    <div id="segBody"></div>
+  </div>
+</div>
 <!-- Modal tariffe clienti -->
 <div class="overlay" id="spTariffeOverlay">
   <div class="modal" style="max-width:560px;">
@@ -2979,7 +3019,7 @@
     if (cloned.anag && Array.isArray(cloned.anag.people) && !anOpenId) { state.anag = { people: cloned.anag.people, rejected: cloned.anag.rejected || {}, noAuto: cloned.anag.noAuto || {}, purged: cloned.anag.purged || {} }; try { localStorage.setItem(STORAGE_KEY_AN, JSON.stringify(state.anag)); } catch (e) { /* ignore */ } }
     if (Array.isArray(cloned.nutriCartelle)) { state.nutriCartelle = cloned.nutriCartelle; try { localStorage.setItem(STORAGE_KEY_NUC, JSON.stringify(state.nutriCartelle)); } catch (e) { /* ignore */ } }
     if (Array.isArray(cloned.nutri) && !nuOpenId) { state.nutri = cloned.nutri; try { localStorage.setItem(STORAGE_KEY_NU, JSON.stringify(state.nutri)); } catch (e) { /* ignore */ } }
-    if (cloned.sp && typeof cloned.sp === 'object') { state.sp = { clients: cloned.sp.clients || {}, pay: cloned.sp.pay || {}, ing: cloned.sp.ing || {}, ingPrezzo: cloned.sp.ingPrezzo, manual: cloned.sp.manual || {}, ignore: cloned.sp.ignore || {}, links: cloned.sp.links || {}, alias: cloned.sp.alias || {}, affitti: cloned.sp.affitti || { list: [], pag: {} }, collab: cloned.sp.collab || { list: [] }, costi: cloned.sp.costi || { list: [], pag: {}, spese: [] } }; try { localStorage.setItem(STORAGE_KEY_SP, JSON.stringify(state.sp)); } catch (e) { /* ignore */ } }
+    if (cloned.sp && typeof cloned.sp === 'object') { state.sp = { clients: cloned.sp.clients || {}, pay: cloned.sp.pay || {}, ing: cloned.sp.ing || {}, ingPrezzo: cloned.sp.ingPrezzo, manual: cloned.sp.manual || {}, ignore: cloned.sp.ignore || {}, links: cloned.sp.links || {}, alias: cloned.sp.alias || {}, affitti: cloned.sp.affitti || { list: [], pag: {} }, collab: cloned.sp.collab || { list: [] }, costi: cloned.sp.costi || { list: [], pag: {}, spese: [] }, segr: cloned.sp.segr || {} }; try { localStorage.setItem(STORAGE_KEY_SP, JSON.stringify(state.sp)); } catch (e) { /* ignore */ } }
     if (cloned.wa && typeof cloned.wa === 'object') { state.wa = { phones: cloned.wa.phones || {}, flags: cloned.wa.flags || {} }; try { localStorage.setItem(STORAGE_KEY_WA, JSON.stringify(state.wa)); } catch (e) { /* ignore */ } }
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.clients)); } catch (e) { /* ignore */ }
     try { localStorage.setItem(STORAGE_KEY_CONSULENZE, JSON.stringify(state.consulenze)); } catch (e) { /* ignore */ }
@@ -4635,7 +4675,7 @@
   function spPacLabel(p) { return p === 0 ? 'Consulenza' : p + ' PT'; }
   var STORAGE_KEY_SP = 'mllab_sedute_v1';
   function loadSp() {
-    try { var raw = localStorage.getItem(STORAGE_KEY_SP); if (raw) { var o = JSON.parse(raw); if (o && typeof o === 'object') return { clients: o.clients || {}, pay: o.pay || {}, ing: o.ing || {}, ingPrezzo: o.ingPrezzo, manual: o.manual || {}, ignore: o.ignore || {}, links: o.links || {}, alias: o.alias || {}, affitti: o.affitti || { list: [], pag: {} }, collab: o.collab || { list: [] }, costi: o.costi || { list: [], pag: {}, spese: [] } }; } } catch (e) { /* ignore */ }
+    try { var raw = localStorage.getItem(STORAGE_KEY_SP); if (raw) { var o = JSON.parse(raw); if (o && typeof o === 'object') return { clients: o.clients || {}, pay: o.pay || {}, ing: o.ing || {}, ingPrezzo: o.ingPrezzo, manual: o.manual || {}, ignore: o.ignore || {}, links: o.links || {}, alias: o.alias || {}, affitti: o.affitti || { list: [], pag: {} }, collab: o.collab || { list: [] }, costi: o.costi || { list: [], pag: {}, spese: [] }, segr: o.segr || {} }; } } catch (e) { /* ignore */ }
     return { clients: {}, pay: {}, ing: {} };
   }
   function saveSp() {
@@ -4731,6 +4771,7 @@
     return finState.loading;
   }
   function finRerender() {
+    if (typeof segIsOpen === 'function' && segIsOpen() && seg.tab !== 'prof') segRender();
     if (state.activeTab === 'sedute') { renderSeduteStats(); renderSeduteList(); }
     if (state.activeTab === 'finanze') { renderFinanzeStats(); renderFinanzeList(); }
     if (state.activeTab === 'ingressi') { renderIngressiStats(); renderIngressiList(); }
@@ -6689,6 +6730,7 @@
       'SCADENZE: quando Mattia chiede "cosa ho da fare", "com\'è la giornata/settimana" o "quali scadenze ho", usa riepilogo con tipo "scadenze" e rispondi SEMPRE in questo ordine: 1) 🔴 Scaduto / urgente (entro 48 ore o stato rosso: check passati, pagamenti e rate in ritardo, promemoria in ritardo); 2) 🟠🔵 In arrivo nei prossimi 7 giorni (appuntamenti, check fissati, check da fissare entro 15 giorni, mesocicli in chiusura, compleanni, solleciti WhatsApp); 3) 🟣 Preparazione 8-30 giorni (rate in scadenza, rinnovi stimati, check consegnati da revisionare, verifiche pagamento, fatture da emettere, cartella Drive "ML LAB - da fatturare", accantonamento mensile per tasse e INPS). Per ogni voce indica data (GG/MM/AAAA), cliente e l\'azione concreta successiva. Se una fascia è vuota dillo in una riga. ' +
       'CARICO: se in un giorno o in una settimana si accumulano troppi appuntamenti o scadenze (guarda carico_agenda_7_giorni), segnalalo e proponi cosa spostare o anticipare. Clienti in pausa: escludili dalle urgenze ma segnala la data di ripresa. Appuntamenti non riconosciuti: segnalali. Gli ingressi restano salvati anche se l\'appuntamento viene cancellato. ' +
       'OGNI SCADENZA HA UNO STEP SUCCESSIVO: quando crei o aggiorni un check, una rata o un promemoria, assicurati che abbia data esatta, cliente collegato (senza duplicare dati) e azione successiva (es. proporre orari su WhatsApp a passi di 15 minuti, verificare incasso, preparare fattura, mettere in pausa). Check online consegnato: non è scaduto, va il promemoria "Revisionare check Nome" al primo venerdì. Richiesta di pagamento inviata: promemoria "Verificare pagamento Nome" e "Fattura pagamento Nome" al venerdì successivo; quando incassa, segna la rata pagata con la data effettiva (data in gestisci_rata) così in Finanze cade nel mese giusto. Se manca un dato indispensabile (data, importo), chiedi solo quello. ' +
+      (function () { var P = segP(), GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato']; return 'PROFILO DI LAVORO di Mattia (rispettalo sempre): orario ' + P.oraInizio + '-' + P.oraFine + ', giorni liberi: ' + ((P.liberi || []).map(function (i) { return GG[i]; }).join(', ') || 'nessuno') + ', massimo ' + P.maxSedute + ' appuntamenti al giorno, check da ' + P.durata + ' minuti, accantonamento tasse e INPS ' + P.tassePct + '% dell\'utile, sollecito pagamenti dopo ' + P.giorniSollecito + ' giorni, tono dei messaggi ' + P.tono + ', firma "' + P.firma + '". Nell\'app c\'è anche il pannello Segretario (briefing, proposte da approvare, consulente): puoi suggerire a Mattia di aprirlo. '; })() +
       'PRIVACY (tassativa): nei testi per WhatsApp e nelle notifiche metti SOLO nome, data e ora. Mai peso, misure, body scanner, anamnesi, piani nutrizionali o dati sanitari. ' +
       'Oggi è ' + AS_GIORNI[t.getDay()] + ' ' + toISO(t) + ' (fuso Europe/Rome). ' +
       'Nei titoli dell\'agenda Mattia scrive le sedute come "1a PT Nome Cognome", "2a PT Nome"… e le consulenze come "Consulenza Nome". I pacchetti sono da 1, 5 o 10 PT; dopo l\'ultima seduta si riparte da 1a PT. ' +
@@ -12464,6 +12506,264 @@
   });
   window.addEventListener('scroll', closeDatePicker, true);
   window.addEventListener('resize', closeDatePicker);
+
+  // ================= SEGRETARIO: briefing del giorno, proposte da approvare, consulente, profilo =================
+  // Il segretario prepara il lavoro (messaggi, orari liberi, solleciti) e tu approvi con un tocco. Niente parte da solo.
+  var SEG_DEF = { oraInizio: '07:00', oraFine: '21:00', liberi: [0], maxSedute: 8, durata: 60, tassePct: 25, giorniSollecito: 7, inattivoGiorni: 30, tono: 'amichevole', firma: 'Mattia – ML LAB', briefing: true };
+  var SEG_DAY_KEY = 'mllab_seg_day_v1';
+  var seg = { tab: 'oggi', mese: null };
+  function segRoot() { state.sp.segr = state.sp.segr || {}; return state.sp.segr; }
+  function segP() { var p = segRoot().profilo || {}, o = {}; Object.keys(SEG_DEF).forEach(function (k) { o[k] = p[k] != null ? p[k] : SEG_DEF[k]; }); return o; }
+  function segSnooze() { var r = segRoot(); return r.snooze || (r.snooze = {}); }
+  function segHm(s) { var p = String(s || '0:0').split(':'); return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0); }
+  function segMm(m) { return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); }
+  function segGg(iso) { var x = fromISO(iso); return x ? pad2(x.getDate()) + '/' + pad2(x.getMonth() + 1) + '/' + x.getFullYear() : (iso || ''); }
+  function segDLong(iso) { var d = fromISO(iso); return GIORNI[d.getDay()] + ' ' + d.getDate() + ' ' + MESI[d.getMonth()]; }
+  function segNome(n) { return String(n || '').split(' ')[0]; }
+  function segSaluto(n) { return segP().tono === 'formale' ? 'Buongiorno ' + segNome(n) + ',' : 'Ciao ' + segNome(n) + '!'; }
+  function segFirma() { var f = segP().firma; return f ? '\n' + f : ''; }
+  function segPhoneClient(c) { var per = diPersonForClient(c); return (per && anPhone(per)) || c.telefono || ''; }
+  function segPhoneName(nome) { var t = anTok(nome), p = ((state.anag && state.anag.people) || []).filter(function (x) { return !x.eliminato && anTok(x.nome) === t; })[0]; return p ? anPhone(p) : ''; }
+  // appuntamenti a orario di un giorno (dall'agenda letta), senza i pasti
+  function segDayEvents(iso) {
+    return (finState.events || []).filter(function (e) { return e.start && e.start.dateTime && toISO(new Date(e.start.dateTime)) === iso && !/^pasto\b/i.test((e.summary || '').trim()); });
+  }
+  function segBusy(iso) {
+    var out = segDayEvents(iso).map(function (e) { var s = new Date(e.start.dateTime), en = e.end && e.end.dateTime ? new Date(e.end.dateTime) : new Date(s.getTime() + 3600000); return [s.getHours() * 60 + s.getMinutes(), toISO(en) !== iso ? 1440 : en.getHours() * 60 + en.getMinutes()]; });
+    (state.clients || []).forEach(function (c) { (c.checks || []).forEach(function (k) {
+      (k.proposte || []).forEach(function (pr) { if (pr.data === iso && pr.ora) { var m = segHm(pr.ora); out.push([m, m + (pr.dur || 60)]); } });
+      if (k.dataFissata === iso && k.oraFissata && !k.dataEffettiva) { var m2 = segHm(k.oraFissata); out.push([m2, m2 + 60]); }
+    }); });
+    return out;
+  }
+  // primi orari liberi (uno per giorno, giorni diversi) dentro l'orario di lavoro, saltando giorni liberi e giorni già pieni
+  function segFreeSlots(n, used) {
+    var P = segP(), dur = parseInt(P.durata, 10) || 60, h0 = segHm(P.oraInizio), h1 = segHm(P.oraFine), out = [];
+    used = used || {};
+    for (var i = 1; i <= 28 && out.length < n; i++) {
+      var d = addDays(todayMidnight(), i), iso = toISO(d);
+      if ((P.liberi || []).indexOf(d.getDay()) !== -1) continue;
+      if (segDayEvents(iso).length >= (parseInt(P.maxSedute, 10) || 99)) continue;
+      var busy = segBusy(iso).concat(used[iso] || []);
+      for (var m = h0; m + dur <= h1; m += 30) {
+        if (busy.every(function (b) { return m + dur <= b[0] || m >= b[1]; })) { out.push({ data: iso, ora: segMm(m), dur: dur }); (used[iso] = used[iso] || []).push([m, m + dur]); break; }
+      }
+    }
+    return out;
+  }
+  function segCheckMsg(c, slots) {
+    return segSaluto(c.cliente) + ' Per il prossimo check ti propongo:\n' + slots.map(function (s) { return '• ' + segDLong(s.data) + ' alle ' + s.ora; }).join('\n') + '\n' + (slots.length > 1 ? 'Quale preferisci?' : 'Ti va bene?') + segFirma();
+  }
+  function segNextWorkday(from) { var P = segP(), d = addDays(from || todayMidnight(), 1); for (var i = 0; i < 7 && (P.liberi || []).indexOf(d.getDay()) !== -1; i++) d = addDays(d, 1); return d; }
+  // ---- proposte da approvare
+  function segProposals() {
+    var P = segP(), today = todayMidnight(), oggi = toISO(today), sn = segSnooze(), out = [], used = {};
+    var live = function (k) { return !sn[k] || sn[k] <= oggi; };
+    var ageDays = function (iso) { var d = fromISO(String(iso || '').slice(0, 10)); return d ? Math.round((today - d) / 86400000) : 999; };
+    (state.clients || []).forEach(function (c) {
+      if (clientPausa(c)) return;
+      var k = nextPendingCheck(c);
+      if (k && k.consegnato && live('rev:' + k.id)) out.push({ key: 'rev:' + k.id, sev: 3, ico: '🟣', title: 'Revisionare il check di ' + c.cliente, det: 'Consegnato il ' + segGg(k.consegnato) + ': non è scaduto, ma va revisionato.', acts: [['open', 'Apri e revisiona', 1], ['snooze', 'Rimanda']], c: c, chk: k, kind: 'rev' });
+      else if (k && !k.dataFissata && !k.dataEffettiva) {
+        var due = daysUntil(k.dataPrevista);
+        var inviata = k.propostaInviata && ageDays(k.propostaInviata) < 3;
+        if (due != null && due <= 15 && !inviata && live('chk:' + k.id)) {
+          var slots = finState.status === 'ok' ? segFreeSlots(3, used) : [];
+          out.push({ key: 'chk:' + k.id, sev: due < 0 ? 5 : 4, ico: due < 0 ? '🔴' : '🟠', title: 'Fissare il check di ' + c.cliente, det: (due < 0 ? 'Scaduto da ' + (-due) + ' giorni' : 'Previsto il ' + segGg(k.dataPrevista)) + (slots.length ? ' · ti propongo: ' + slots.map(function (s) { return GIORNI[fromISO(s.data).getDay()].slice(0, 3) + ' ' + fromISO(s.data).getDate() + ' alle ' + s.ora; }).join(', ') : ' · agenda non ancora letta'), msg: slots.length ? segCheckMsg(c, slots) : '', slots: slots, acts: slots.length ? [['wa', 'Invia proposta WhatsApp', 1], ['edit', 'Modifica orari'], ['snooze', 'Rimanda']] : [['edit', 'Apri agenda', 1], ['snooze', 'Rimanda']], c: c, chk: k, kind: 'chk' });
+        }
+      }
+      ((c.pacchetto && c.pacchetto.rate) || []).forEach(function (r) {
+        if (r.pagato || !r.scadenza || r.scadenza > oggi) return;
+        if (!r.richiestaInviata) {
+          if (!live('rata:' + r.id)) return;
+          out.push({ key: 'rata:' + r.id, sev: 5, ico: '🔴', title: 'Rata scaduta di ' + c.cliente, det: 'Rata ' + (r.numero || '') + (r.importo ? ' · € ' + r.importo : '') + ' scaduta il ' + segGg(r.scadenza) + '. Invio la richiesta di pagamento?', msg: segSaluto(c.cliente) + ' Ti ricordo il pagamento della rata in scadenza il ' + segGg(r.scadenza) + '. Grazie!' + segFirma(), acts: [['payreq', 'Invia richiesta WhatsApp', 1], ['paid', 'È già pagata'], ['snooze', 'Rimanda']], c: c, r: r, kind: 'rata' });
+        } else if (ageDays(r.richiestaInviata) >= (parseInt(P.giorniSollecito, 10) || 7) && ageDays(r.sollecitoIl) >= (parseInt(P.giorniSollecito, 10) || 7) && live('soll:' + r.id)) {
+          out.push({ key: 'soll:' + r.id, sev: 4, ico: '🟠', title: 'Sollecitare ' + c.cliente, det: 'Richiesta inviata il ' + segGg(r.richiestaInviata) + (r.sollecitoIl ? ', ultimo sollecito il ' + segGg(r.sollecitoIl) : '') + ': la rata ' + (r.numero || '') + ' non risulta ancora pagata.', msg: segSaluto(c.cliente) + ' Ti scrivo per ricordarti il pagamento della rata scaduta il ' + segGg(r.scadenza) + '. Fammi sapere quando riesci, grazie!' + segFirma(), acts: [['soll', 'Invia sollecito WhatsApp', 1], ['paid', 'È già pagata'], ['snooze', 'Rimanda']], c: c, r: r, kind: 'soll' });
+        }
+      });
+    });
+    (state.promemoria || []).forEach(function (pm) {
+      if (pm.fatto || !pm.data || pm.data >= oggi || !live('pm:' + pm.id)) return;
+      out.push({ key: 'pm:' + pm.id, sev: pm.prioritario ? 5 : 4, ico: pm.prioritario ? '🔴' : '🟠', title: pm.testo, det: 'Promemoria del ' + segGg(pm.data) + ' in ritardo' + (pm.nota ? ' · ' + pm.nota : ''), acts: [['done', '✓ Fatto', 1], ['move', 'Sposta a ' + GIORNI[segNextWorkday().getDay()]], ['snooze', 'Rimanda']], pm: pm, kind: 'pm' });
+    });
+    (state.consulenze || []).forEach(function (x) {
+      var a = ageDays(x.data);
+      if (x.percorsoIniziato || x.affidato || x.nonInteressato || a < 7 || a > 60 || (x.ricontattata && ageDays(x.ricontattata) < 14) || !live('cons:' + x.id)) return;
+      out.push({ key: 'cons:' + x.id, sev: 2, ico: '💡', title: 'Ricontattare ' + x.nome, det: 'Consulenza del ' + segGg(x.data) + ', non ha ancora iniziato un percorso.', msg: segSaluto(x.nome) + ' Come stai? Volevo sapere se hai avuto modo di pensare al percorso di cui abbiamo parlato. Se vuoi ne parliamo quando ti è comodo.' + segFirma(), acts: [['recon', 'Invia messaggio WhatsApp', 1], ['noint', 'Non interessata/o'], ['snooze', 'Rimanda']], x: x, kind: 'cons' });
+    });
+    if (finState.status === 'ok') {
+      var max = parseInt(P.maxSedute, 10) || 0;
+      for (var i = 0; i <= 7 && max; i++) {
+        var iso = toISO(addDays(today, i)), n = segDayEvents(iso).length;
+        if (n > max && live('over:' + iso)) out.push({ key: 'over:' + iso, sev: 3, ico: '⚠️', title: 'Giornata troppo piena: ' + segDLong(iso), det: n + ' appuntamenti (il tuo massimo è ' + max + '): valuta cosa spostare o anticipare.', acts: [['agenda', 'Apri agenda', 1], ['snooze', 'Ok, la tengo così']], iso: iso, kind: 'over' });
+      }
+    }
+    return out.sort(function (a, b) { return b.sev - a.sev; });
+  }
+  function segSetSnooze(key, days) { segSnooze()[key] = toISO(addDays(todayMidnight(), days || 2)); saveSp(); }
+  function segOpenClientCheck(c, chk, withAgenda) {
+    segClose(); state.activeTab = clientTab(c); addBtnLabel(); render(); openFolder(c.id);
+    setTimeout(function () { var b = document.querySelector('[data-ftab="check"]'); if (b) b.click(); if (withAgenda) agOpen(c, chk); }, 80);
+  }
+  function segAct(it, a) {
+    var oggi = toISO(todayMidnight()), refresh = function () { segRender(); segUpdateBtn(); };
+    if (a === 'snooze') { segSetSnooze(it.key, it.kind === 'over' ? 8 : 2); toast('Rimandato: te lo ripropongo più avanti'); return refresh(); }
+    if (it.kind === 'chk') {
+      if (a === 'wa') {
+        it.chk.proposte = it.slots.map(function (s) { return { data: s.data, ora: s.ora, dur: s.dur }; }); saveClients();
+        apWaOpen(segPhoneClient(it.c), it.msg, function () { it.chk.propostaInviata = new Date().toISOString(); saveClients(); refresh(); }, 'Proposta orari check');
+        return;
+      }
+      if (a === 'edit') { if (it.slots && it.slots.length) { it.chk.proposte = it.slots.map(function (s) { return { data: s.data, ora: s.ora, dur: s.dur }; }); saveClients(); } return segOpenClientCheck(it.c, it.chk, true); }
+    }
+    if (it.kind === 'rev' && a === 'open') return segOpenClientCheck(it.c, it.chk, false);
+    if (it.kind === 'rata' || it.kind === 'soll') {
+      if (a === 'paid') { it.r.pagato = true; it.r.pagatoIl = oggi; payReqVerified(it.r); saveClients(); toast('✓ Rata segnata pagata oggi'); return refresh(); }
+      if (a === 'payreq') { apWaOpen(segPhoneClient(it.c), it.msg, function () { var nr = nextUnpaidRata(it.c.pacchetto); if (nr && nr.id === it.r.id) setPayRequest(it.c, true); else { it.r.richiestaInviata = oggi; payReqPromemoria(it.c, it.r, true, it.r); saveClients(); } refresh(); }, 'Richiesta di pagamento'); return; }
+      if (a === 'soll') { apWaOpen(segPhoneClient(it.c), it.msg, function () { it.r.sollecitoIl = oggi; saveClients(); refresh(); }, 'Sollecito di pagamento'); return; }
+    }
+    if (it.kind === 'pm') {
+      if (a === 'done') { it.pm.fatto = true; it.pm.fattoIl = new Date().toISOString(); savePromemoria(); toast('✓ Fatto'); render(); return refresh(); }
+      if (a === 'move') { it.pm.data = toISO(segNextWorkday()); savePromemoria(); toast('Spostato a ' + segGg(it.pm.data)); render(); return refresh(); }
+    }
+    if (it.kind === 'cons') {
+      if (a === 'recon') { apWaOpen(segPhoneName(it.x.nome), it.msg, function () { it.x.ricontattata = oggi; saveConsulenze(); refresh(); }, 'Ricontatto consulenza'); return; }
+      if (a === 'noint') { it.x.nonInteressato = oggi; saveConsulenze(); toast('Segnata come non interessata/o'); return refresh(); }
+    }
+    if (it.kind === 'over' && a === 'agenda') { segClose(); var b = document.querySelector('.side-btn[data-tab="appuntamenti"]'); if (b) b.click(); }
+  }
+  // ---- consulente: numeri del mese, clienti a rischio, opportunità, settimana
+  function segConsulente(m) {
+    var P = segP(), today = todayMidnight(), out = { mese: spMonthLabel(m), inc: 0, prev: 0, costi: 0, rischio: [], opp: [], sett: [], vuoti: [], pieni: [], fatti: 0, nuovi: 0 };
+    if (finState.status === 'ok') {
+      try { var d = fnCompute(), t = fnSourceTotals(d, m); FN_SOURCES.forEach(function (s) { out.inc += t[s[0]].inc; out.prev += t[s[0]].sosp; });
+        d.est.forEach(function (e) { var dd = Math.round((e.date - today) / 86400000); if (dd >= 0 && dd <= 14) out.opp.push(e.name + ': rinnovo ' + e.kind.replace(' (stima)', '') + ' previsto verso il ' + segGg(toISO(e.date)) + ' · proponi il rinnovo'); });
+      } catch (e) { /* ignore */ }
+    }
+    try { out.costi = costiTot(m).tot || 0; } catch (e) { /* ignore */ }
+    out.utile = out.inc - out.costi; out.tasse = Math.max(0, out.utile) * (parseFloat(P.tassePct) || 0) / 100;
+    var att = attentionDetails();
+    (state.clients || []).forEach(function (c) {
+      if (clientPausa(c)) return;
+      var why = [];
+      if (att.scadutiIds.indexOf(c.id) !== -1) why.push(att.details[c.id].reasons.join(', '));
+      var lc = c.dataUltimoContatto ? Math.round((today - fromISO(c.dataUltimoContatto)) / 86400000) : null;
+      if (lc != null && lc >= (parseInt(P.inattivoGiorni, 10) || 30)) why.push('nessun contatto da ' + lc + ' giorni');
+      var rd = daysUntil(c.dataRinnovo); if (rd != null && rd >= 0 && rd <= 15) why.push('rinnovo tra ' + rd + ' giorni');
+      if (why.length) out.rischio.push(c.cliente + ': ' + why.join(' · '));
+      (c.checks || []).forEach(function (k) { var de = fromISO(k.dataEffettiva); if (de && today - de <= 7 * 86400000 && de <= today) out.fatti++; });
+      var di = fromISO(c.dataInizioPercorso); if (di && today - di <= 7 * 86400000 && di <= today) out.nuovi++;
+    });
+    (state.consulenze || []).forEach(function (x) { var a = Math.round((today - fromISO(x.data)) / 86400000); if (!x.percorsoIniziato && !x.affidato && !x.nonInteressato && a >= 0 && a <= 60) out.opp.push(x.nome + ': consulenza del ' + segGg(x.data) + ' non ancora convertita'); });
+    if (finState.status === 'ok') {
+      var max = parseInt(P.maxSedute, 10) || 0;
+      for (var i = 1; i <= 7; i++) {
+        var dd = addDays(today, i), iso = toISO(dd), n = segDayEvents(iso).length;
+        if ((P.liberi || []).indexOf(dd.getDay()) !== -1) continue;
+        out.sett.push({ iso: iso, n: n });
+        if (max && n > max) out.pieni.push(segDLong(iso) + ' (' + n + ')'); else if (!n) out.vuoti.push(segDLong(iso));
+      }
+    }
+    return out;
+  }
+  // ---- interfaccia
+  function segIsOpen() { var o = document.getElementById('segOverlay'); return !!(o && o.classList.contains('open')); }
+  function segOpen(tab) { seg.tab = tab || seg.tab || 'oggi'; document.getElementById('segOverlay').classList.add('open'); segRender(); if (finState.status !== 'ok') finLoad(false).then(function () { if (segIsOpen()) segRender(); segUpdateBtn(); }, function () {}); }
+  function segClose() { document.getElementById('segOverlay').classList.remove('open'); }
+  function segUpdateBtn() {
+    var b = document.getElementById('segBtnN'); if (!b) return;
+    var n = 0; try { n = segProposals().length; } catch (e) { n = 0; }
+    b.textContent = n || ''; b.style.display = n ? '' : 'none';
+  }
+  function segList(arr, empty) { return arr.length ? '<ul class="seg-ul">' + arr.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('') + '</ul>' : '<div class="seg-none">' + empty + '</div>'; }
+  function segRender() {
+    var body = document.getElementById('segBody'); if (!body) return;
+    var props = segProposals(), P = segP(), t = new Date(), h = t.getHours();
+    document.querySelectorAll('#segOverlay [data-segtab]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-segtab') === seg.tab); if (b.getAttribute('data-segtab') === 'coda') b.innerHTML = '📥 Da approvare' + (props.length ? ' <span class="seg-n">' + props.length + '</span>' : ''); });
+    var html = '';
+    if (seg.tab === 'oggi') {
+      var S = asScadenze(), oggiIso = toISO(todayMidnight()), nOggi = segDayEvents(oggiIso).length, max = parseInt(P.maxSedute, 10) || 0;
+      var top = S['1_urgente'].concat(S['2_prossimi_7_giorni']).slice(0, 3);
+      html += '<div class="seg-hello">' + (h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera') + ' Mattia · ' + GIORNI[t.getDay()] + ' ' + t.getDate() + ' ' + MESI[t.getMonth()] + '</div>' +
+        '<div class="seg-kpi"><div><b>' + S['1_urgente'].length + '</b><span>urgenti</span></div><div><b>' + (finState.status === 'ok' ? nOggi : '…') + '</b><span>appuntamenti oggi</span></div><div><b>' + props.length + '</b><span>da approvare</span></div></div>';
+      if (max && nOggi > max) html += '<div class="seg-warn">⚠️ Oggi hai ' + nOggi + ' appuntamenti, oltre il tuo massimo di ' + max + ': valuta cosa spostare.</div>';
+      if (t.getDay() === 5) html += '<div class="seg-info">📊 È venerdì: la <a href="#" data-segtab="cons">revisione della settimana</a> è pronta.</div>';
+      if (t.getDate() <= 3) html += '<div class="seg-info">📊 Inizio mese: l\'<a href="#" data-segtab="cons" data-segmese="prev">analisi del mese scorso</a> è pronta.</div>';
+      html += '<h4 class="seg-h">⭐ Le 3 cose più importanti</h4>' + (top.length ? '<ol class="seg-ol">' + top.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('') + '</ol>' : '<div class="seg-none">Niente di urgente: giornata tranquilla 👌</div>') +
+        (props.length ? '<button class="btn primary small" data-segtab="coda">📥 Vedi le ' + props.length + ' cose che ho già preparato</button>' : '') +
+        '<details class="seg-det"><summary>🔴 Scaduto / urgente (' + S['1_urgente'].length + ')</summary>' + segList(S['1_urgente'], 'Niente di scaduto.') + '</details>' +
+        '<details class="seg-det"><summary>🟠 Prossimi 7 giorni (' + S['2_prossimi_7_giorni'].length + ')</summary>' + segList(S['2_prossimi_7_giorni'], 'Niente in arrivo.') + '</details>' +
+        '<details class="seg-det"><summary>🟣 Da preparare: 8-30 giorni (' + S['3_pipeline_8_30_giorni'].length + ')</summary>' + segList(S['3_pipeline_8_30_giorni'], 'Niente da preparare.') + '</details>' +
+        (S.note.length ? '<details class="seg-det"><summary>ℹ️ Note (' + S.note.length + ')</summary>' + segList(S.note, '') + '</details>' : '');
+    } else if (seg.tab === 'coda') {
+      html += '<div class="modal-sub" style="margin-bottom:10px;">Ho preparato io il lavoro: tu approvi, modifichi o rimandi. Niente viene inviato senza il tuo tocco.</div>' +
+        (props.length ? props.map(function (it, i) {
+          return '<div class="seg-card sev' + it.sev + '"><div class="seg-card-t">' + it.ico + ' <strong>' + escapeHtml(it.title) + '</strong></div><div class="seg-card-d">' + escapeHtml(it.det) + '</div>' +
+            (it.msg ? '<div class="seg-msg">' + escapeHtml(it.msg).replace(/\n/g, '<br>') + '</div>' : '') +
+            '<div class="seg-acts">' + it.acts.map(function (a) { return '<button class="btn small' + (a[2] ? ' primary' : '') + '" data-segi="' + i + '" data-sega="' + a[0] + '">' + escapeHtml(a[1]) + '</button>'; }).join('') + '</div></div>';
+        }).join('') : '<div class="seg-none">Tutto in ordine: non ho niente da proporti adesso ✅</div>');
+    } else if (seg.tab === 'cons') {
+      if (!seg.mese) seg.mese = spMonthStart(todayMidnight());
+      var C = segConsulente(seg.mese), eur = function (v) { return spEuro(Math.round(v)); };
+      html += '<div class="seg-mnav"><button class="btn small" data-segm="-1">‹</button><strong>' + escapeHtml(C.mese) + '</strong><button class="btn small" data-segm="1">›</button></div>' +
+        (finState.status !== 'ok' ? '<div class="seg-info">Leggo l\'agenda per i numeri delle sedute…</div>' : '') +
+        '<div class="seg-kpi"><div><b>' + eur(C.inc) + '</b><span>incassato</span></div><div><b>' + eur(C.prev) + '</b><span>ancora da incassare</span></div><div><b>' + eur(C.costi) + '</b><span>costi</span></div><div><b>' + eur(C.utile) + '</b><span>utile</span></div></div>' +
+        '<div class="seg-info">🏦 Accantona per tasse e INPS: <strong>' + eur(C.tasse) + '</strong> (' + P.tassePct + '% dell\'utile, da Profilo).</div>' +
+        '<h4 class="seg-h">📅 Settimana</h4><div class="seg-week">Ultimi 7 giorni: <b>' + C.fatti + '</b> check svolti · <b>' + C.nuovi + '</b> nuovi percorsi.</div>' +
+        (C.sett.length ? '<div class="seg-bars">' + C.sett.map(function (x) { var mx = parseInt(P.maxSedute, 10) || 8; return '<div class="seg-bar' + (x.n > mx ? ' seg-over' : (!x.n ? ' seg-empty' : '')) + '"><i style="height:' + Math.max(3, Math.min(64, Math.round(x.n / mx * 64))) + 'px"></i><span>' + GIORNI[fromISO(x.iso).getDay()].slice(0, 3) + '<br>' + x.n + '</span></div>'; }).join('') + '</div>' : '') +
+        (C.pieni.length ? '<div class="seg-warn">⚠️ Giorni troppo pieni: ' + escapeHtml(C.pieni.join(', ')) + ' → sposta o anticipa qualcosa.</div>' : '') +
+        (C.vuoti.length ? '<div class="seg-info">🕳 Giorni ancora liberi: ' + escapeHtml(C.vuoti.join(', ')) + ' → buoni per fissare check o consulenze.</div>' : '') +
+        '<h4 class="seg-h">⚠️ Clienti a rischio (' + C.rischio.length + ')</h4>' + segList(C.rischio, 'Nessun cliente a rischio.') +
+        '<h4 class="seg-h">💡 Opportunità (' + C.opp.length + ')</h4>' + segList(C.opp, 'Nessuna opportunità in vista.') +
+        '<div style="margin-top:12px;"><button class="btn small" id="segAskCoach">💬 Chiedi un parere al Virtual ML Coach</button></div>';
+    } else {
+      var GG = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+      html += '<div class="modal-sub" style="margin-bottom:10px;">Insegna al segretario come lavori: lo usa per proporre orari, avvisarti dei sovraccarichi, preparare i messaggi e calcolare le tasse.</div>' +
+        '<div class="form-grid">' +
+        '<div><label>Inizio giornata</label><input type="time" step="900" data-segp="oraInizio" value="' + P.oraInizio + '"></div>' +
+        '<div><label>Fine giornata</label><input type="time" step="900" data-segp="oraFine" value="' + P.oraFine + '"></div>' +
+        '<div class="full"><label>Giorni liberi (non propongo orari)</label><div class="seg-days">' + GG.map(function (g, i) { return '<label class="seg-day"><input type="checkbox" data-segday="' + i + '"' + ((P.liberi || []).indexOf(i) !== -1 ? ' checked' : '') + '> ' + g + '</label>'; }).join('') + '</div></div>' +
+        '<div><label>Massimo appuntamenti al giorno</label><input type="number" min="1" max="30" data-segp="maxSedute" value="' + P.maxSedute + '"></div>' +
+        '<div><label>Durata check proposti (minuti)</label><input type="number" min="15" step="15" data-segp="durata" value="' + P.durata + '"></div>' +
+        '<div><label>% da accantonare per tasse e INPS</label><input type="number" min="0" max="80" data-segp="tassePct" value="' + P.tassePct + '"></div>' +
+        '<div><label>Giorni prima di sollecitare un pagamento</label><input type="number" min="1" max="60" data-segp="giorniSollecito" value="' + P.giorniSollecito + '"></div>' +
+        '<div><label>Cliente "a rischio" dopo giorni senza contatto</label><input type="number" min="7" max="120" data-segp="inattivoGiorni" value="' + P.inattivoGiorni + '"></div>' +
+        '<div><label>Tono dei messaggi WhatsApp</label><select class="form-input" data-segp="tono"><option value="amichevole"' + (P.tono === 'amichevole' ? ' selected' : '') + '>Amichevole (Ciao Laura!)</option><option value="formale"' + (P.tono === 'formale' ? ' selected' : '') + '>Formale (Buongiorno Laura,)</option></select></div>' +
+        '<div class="full"><label>Firma dei messaggi</label><input type="text" data-segp="firma" value="' + escapeHtml(P.firma) + '"></div>' +
+        '<div class="full"><label class="ap-check"><input type="checkbox" data-segp="briefing"' + (P.briefing ? ' checked' : '') + '> Apri il briefing alla prima apertura del giorno</label></div>' +
+        '</div><div class="ap-hint" style="margin-top:8px;">🔒 I messaggi preparati contengono solo nome, data e ora: mai importi, misure o dati di salute.</div>';
+    }
+    body.innerHTML = html;
+    body.querySelectorAll('[data-segtab]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); seg.tab = b.getAttribute('data-segtab'); if (b.getAttribute('data-segmese') === 'prev') seg.mese = spAddMonths(spMonthStart(todayMidnight()), -1); segRender(); }); });
+    body.querySelectorAll('[data-sega]').forEach(function (b) { b.addEventListener('click', function () { var it = props[parseInt(b.getAttribute('data-segi'), 10)]; if (it) segAct(it, b.getAttribute('data-sega')); }); });
+    body.querySelectorAll('[data-segm]').forEach(function (b) { b.addEventListener('click', function () { seg.mese = spAddMonths(seg.mese, parseInt(b.getAttribute('data-segm'), 10)); segRender(); }); });
+    var ask = document.getElementById('segAskCoach'); if (ask) ask.addEventListener('click', function () { segClose(); document.getElementById('asFab').click(); setTimeout(function () { var i = document.getElementById('asInput'); if (i && !i.value) { i.value = 'Da consulente: analizza il mio mese e dimmi le 3 azioni più utili per far crescere lo studio.'; i.focus(); } }, 150); });
+    var save = function () { var r = segRoot(); r.profilo = r.profilo || {}; return r.profilo; };
+    body.querySelectorAll('[data-segp]').forEach(function (inp) { inp.addEventListener('change', function () {
+      var k = inp.getAttribute('data-segp'), pr = save(), v = inp.type === 'checkbox' ? inp.checked : inp.value;
+      if (inp.type === 'number') { v = parseFloat(v); if (isNaN(v)) v = SEG_DEF[k]; }
+      if (inp.type === 'time' && !/^\d{2}:\d{2}$/.test(v)) v = SEG_DEF[k];
+      pr[k] = v; saveSp(); segUpdateBtn(); toast('Profilo del segretario salvato');
+    }); });
+    body.querySelectorAll('[data-segday]').forEach(function (cb) { cb.addEventListener('change', function () {
+      var pr = save(); pr.liberi = Array.prototype.map.call(body.querySelectorAll('[data-segday]:checked'), function (x) { return parseInt(x.getAttribute('data-segday'), 10); }); saveSp(); toast('Giorni liberi salvati');
+    }); });
+  }
+  (function () {
+    var ov = document.getElementById('segOverlay');
+    ov.addEventListener('click', function (e) { if (e.target === ov) segClose(); });
+    document.getElementById('segClose').addEventListener('click', segClose);
+    document.querySelectorAll('#segOverlay .seg-tabs [data-segtab]').forEach(function (b) { b.addEventListener('click', function () { seg.tab = b.getAttribute('data-segtab'); segRender(); }); });
+    document.getElementById('segBtn').addEventListener('click', function () { segOpen('oggi'); });
+    setInterval(segUpdateBtn, 120000);
+    // briefing alla prima apertura del giorno (su questo dispositivo)
+    setTimeout(function () {
+      segUpdateBtn();
+      var day = toISO(todayMidnight()), last = null;
+      try { last = localStorage.getItem(SEG_DAY_KEY); } catch (e) { last = day; }
+      if (segP().briefing && last !== day) { try { localStorage.setItem(SEG_DAY_KEY, day); } catch (e) { /* ignore */ } segOpen('oggi'); }
+    }, 1200);
+  })();
 
   // --- Banner scadenze + notifiche Mac ---
   var NOTIFY_KEY = 'mllab_last_notified_ids_v1';
