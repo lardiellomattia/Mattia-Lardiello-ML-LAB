@@ -6546,9 +6546,10 @@
         }
         throw new Error('azione non valida');
       } },
-    { name: 'riepilogo', description: 'Riepilogo: tipo "urgenze" (cose da fare dal banner: check, pagamenti, rinnovi, clienti in attesa di pagamento) oppure "finanze" (incassato, da incassare e provenienza del mese, YYYY-MM).',
-      inputSchema: { type: 'object', properties: { tipo: { type: 'string', enum: ['urgenze', 'finanze'] }, mese: { type: 'string' } }, required: ['tipo'] },
+    { name: 'riepilogo', description: 'Riepilogo: tipo "scadenze" (DA USARE per "cosa ho da fare", "com\'è la giornata/settimana", "quali scadenze ho": tutto diviso in 1_urgente, 2_prossimi_7_giorni, 3_pipeline_8_30_giorni, più carico di lavoro per giorno), "urgenze" (solo il banner: check, pagamenti, rinnovi, attese di pagamento) oppure "finanze" (incassato, da incassare e provenienza del mese, YYYY-MM).',
+      inputSchema: { type: 'object', properties: { tipo: { type: 'string', enum: ['scadenze', 'urgenze', 'finanze'] }, mese: { type: 'string' } }, required: ['tipo'] },
       execute: function (inp) {
+        if (inp.tipo === 'scadenze') return asEnsureCalendar().then(asScadenze, asScadenze);
         if (inp.tipo === 'urgenze') {
           var att = attentionDetails();
           return { scaduti: att.scadutiIds.map(function (id) { return att.details[id].cliente + ': ' + att.details[id].reasons.join(', '); }),
@@ -6578,6 +6579,70 @@
         return 'Aperta la pagina ' + inp.pagina;
       } }
   ];
+  // tutte le scadenze dello studio in tre fasce di priorità, per "cosa ho da fare"
+  function asScadenze() {
+    var today = todayMidnight(), oggi = toISO(today), d7 = toISO(addDays(today, 7)), d15 = toISO(addDays(today, 15)), d30 = toISO(addDays(today, 30)), now = new Date();
+    var gg = function (iso) { var x = fromISO(iso); return x ? pad2(x.getDate()) + '/' + pad2(x.getMonth() + 1) + '/' + x.getFullYear() : iso; };
+    var U = [], B = [], P = [], carico = {}, note = [];
+    var att = attentionDetails();
+    att.scadutiIds.forEach(function (id) { U.push(att.details[id].cliente + ': ' + att.details[id].reasons.join(', ')); });
+    att.avvicinamentoIds.forEach(function (id) {
+      var d = att.details[id], rev = d.reasons.filter(function (r) { return /revisionare/.test(r); }), alt = d.reasons.filter(function (r) { return !/revisionare/.test(r); });
+      if (alt.length) B.push(d.cliente + ': ' + alt.join(', '));
+      if (rev.length) P.push(d.cliente + ': ' + rev.join(', ') + ' (stato viola, non scaduto)');
+    });
+    att.attesa.forEach(function (a) { P.push(a.cliente + ': richiesta di pagamento inviata da ' + a.days + ' giorni, verificare incasso'); });
+    (state.promemoria || []).forEach(function (pm) {
+      if (pm.fatto || !pm.data) return;
+      var t = 'Promemoria "' + pm.testo + '" del ' + gg(pm.data) + (pm.prioritario ? ' (prioritario)' : '');
+      if (pm.data < oggi) U.push(t + ' · IN RITARDO');
+      else if (pm.data === oggi) (pm.prioritario ? U : B).push(t + ' · oggi');
+      else if (pm.data <= d7) B.push(t);
+      else if (pm.data <= d30) P.push(t);
+    });
+    (state.clients || []).forEach(function (c) {
+      var pz = clientPausa(c), pf = clientPausaFutura(c);
+      if (pz) note.push(c.cliente + ' in pausa fino al ' + gg(pz.al) + ' (esclusa dalle urgenze; alla ripresa ricalcolare i giorni non usati)');
+      if (pf) note.push(c.cliente + ': pausa programmata dal ' + gg(pf.dal) + ' al ' + gg(pf.al));
+      if (pz) return;
+      (c.checks || []).forEach(function (k) {
+        if (k.dataEffettiva || k.consegnato || !k.dataFissata) return;
+        if (k.dataFissata >= oggi && k.dataFissata <= d7) B.push(c.cliente + ': check ' + (k.tipoCheck || '') + ' #' + k.numero + ' fissato il ' + gg(k.dataFissata));
+      });
+      var rr = (c.pacchetto && c.pacchetto.rate) || [];
+      rr.forEach(function (r) {
+        if (r.pagato || !r.scadenza) return;
+        if (r.scadenza > d7 && r.scadenza <= d30) P.push(c.cliente + ': rata ' + (r.numero || '') + (r.importo ? ' € ' + r.importo : '') + ' in scadenza il ' + gg(r.scadenza) + (r.richiestaInviata ? ' (richiesta già inviata)' : ''));
+      });
+      if (c.dataRinnovo && c.dataRinnovo > d7 && c.dataRinnovo <= d30) P.push(c.cliente + ': rinnovo del percorso il ' + gg(c.dataRinnovo));
+    });
+    try { trAttention().forEach(function (x) { (x.sev === 'scaduto' ? U : B).push('Allenamento · ' + x.name + ': ' + x.what); }); } catch (e) { /* ignore */ }
+    try { if (state.anag) { anSync(); anBirthdays(7).forEach(function (b) { B.push('🎂 Compleanno di ' + b.p.nome + ' il ' + gg(toISO(b.date)) + (b.days === 0 ? ' (oggi)' : '')); }); } } catch (e) { /* ignore */ }
+    Object.keys((state.wa && state.wa.flags) || {}).forEach(function (id) {
+      var f = state.wa.flags[id]; if (!f || f.sentAt || !f.start) return;
+      var st = new Date(f.start); if (st < now || st > addDays(today, 3)) return;
+      var due = new Date(st.getTime() - (f.when || 1440) * 60000);
+      B.push('Sollecito WhatsApp per "' + (f.title || 'appuntamento') + '" (' + gg(toISO(st)) + ' ' + pad2(st.getHours()) + ':' + pad2(st.getMinutes()) + ')' + (due <= now ? ' · DA INVIARE ORA' : ' · da inviare il ' + gg(toISO(due))));
+    });
+    if (finState.status === 'ok') {
+      finState.events.forEach(function (e) {
+        if (!e.start || !e.start.dateTime) return;
+        var st = new Date(e.start.dateTime), k = toISO(st);
+        if (k < oggi || k > d7 || /^pasto\b/i.test((e.summary || '').trim())) return;
+        (carico[k] = carico[k] || []).push(pad2(st.getHours()) + ':' + pad2(st.getMinutes()) + ' ' + (e.summary || '').trim());
+      });
+      try {
+        var d = fnCompute();
+        d.pays.forEach(function (p) { if (!p.aParte && p.status === 'da-saldare') U.push(p.name + ': ' + p.kind + ' del ' + gg(toISO(p.date)) + ' da saldare (€ ' + p.residuo + ')'); });
+        d.est.forEach(function (e) { var k = toISO(e.date); if (k >= oggi && k <= d30) P.push(e.name + ': rinnovo stimato ' + e.kind + ' verso il ' + gg(k) + (e.amount ? ' (€ ' + e.amount + ')' : ' (tariffa da impostare)')); });
+      } catch (e) { /* ignore */ }
+      try { var nu = spUnrecognized().length; if (nu) note.push(nu + ' appuntamenti in agenda non riconosciuti (né PT né consulenza): controllali in Sedute personal → Da controllare'); } catch (e) { /* ignore */ }
+    } else note.push('Agenda Google Calendar non ancora letta: appuntamenti e sedute non inclusi');
+    var fatt = (state.promemoria || []).filter(function (pm) { return !pm.fatto && /^Fattura pagamento/i.test(pm.testo || ''); }).length;
+    if (fatt) P.push(fatt + ' fatture da emettere (promemoria "Fattura pagamento"); controlla anche la cartella Drive "ML LAB - da fatturare"');
+    var giorni = Object.keys(carico).sort().map(function (k) { return { giorno: AS_GIORNI[fromISO(k).getDay()] + ' ' + gg(k), appuntamenti: carico[k].length, elenco: carico[k].sort() }; });
+    return { oggi: AS_GIORNI[today.getDay()] + ' ' + gg(oggi), '1_urgente': U, '2_prossimi_7_giorni': B, '3_pipeline_8_30_giorni': P, carico_agenda_7_giorni: giorni, note: note };
+  }
   function asRules() {
     var t = new Date();
     var cal = [];
@@ -6585,7 +6650,11 @@
     var pend = asState.pending ? 'ANTEPRIMA ATTUALMENTE MOSTRATA (non ancora creata), preparata con: ' + JSON.stringify(asState.pending.params) + '. Se Mattia chiede modifiche, richiama prepara_appuntamenti partendo da questi parametri e cambiando SOLO ciò che chiede. ' : '';
     if (asState.pendingEdit) pend += 'ANTEPRIMA DI MODIFICA ATTUALMENTE MOSTRATA (non ancora applicata), preparata con: ' + JSON.stringify(asState.pendingEdit.params) + '. Per correggerla richiama modifica_appuntamenti con tutti i parametri aggiornati. ';
     var clienti = Object.keys(state.sp.clients || {}).map(function (k) { return state.sp.clients[k].name; }).slice(0, 80).join(', ');
-    return 'Sei Virtual ML Coach, l\'assistente di Mattia Lardiello, personal trainer (studio ML LAB a Bovolone). Rispondi in italiano, breve e pratico, senza elenchi lunghi. ' +
+    return 'Sei Virtual ML Coach, l\'assistente operativo e organizzativo di Mattia Lardiello, personal trainer (studio ML LAB a Bovolone). Il tuo compito è aiutarlo a gestire l\'agenda, prevenire dimenticanze e coordinare tutte le scadenze dello studio (appuntamenti, check, rate e rinnovi, promemoria, mesocicli in chiusura, ingressi, fatture e adempimenti fiscali). Rispondi in italiano, con tono chiaro, sintetico e orientato all\'azione, senza giri di parole. ' +
+      'SCADENZE: quando Mattia chiede "cosa ho da fare", "com\'è la giornata/settimana" o "quali scadenze ho", usa riepilogo con tipo "scadenze" e rispondi SEMPRE in questo ordine: 1) 🔴 Scaduto / urgente (entro 48 ore o stato rosso: check passati, pagamenti e rate in ritardo, promemoria in ritardo); 2) 🟠🔵 In arrivo nei prossimi 7 giorni (appuntamenti, check fissati, check da fissare entro 15 giorni, mesocicli in chiusura, compleanni, solleciti WhatsApp); 3) 🟣 Preparazione 8-30 giorni (rate in scadenza, rinnovi stimati, check consegnati da revisionare, verifiche pagamento, fatture da emettere, cartella Drive "ML LAB - da fatturare", accantonamento mensile per tasse e INPS). Per ogni voce indica data (GG/MM/AAAA), cliente e l\'azione concreta successiva. Se una fascia è vuota dillo in una riga. ' +
+      'CARICO: se in un giorno o in una settimana si accumulano troppi appuntamenti o scadenze (guarda carico_agenda_7_giorni), segnalalo e proponi cosa spostare o anticipare. Clienti in pausa: escludili dalle urgenze ma segnala la data di ripresa. Appuntamenti non riconosciuti: segnalali. Gli ingressi restano salvati anche se l\'appuntamento viene cancellato. ' +
+      'OGNI SCADENZA HA UNO STEP SUCCESSIVO: quando crei o aggiorni un check, una rata o un promemoria, assicurati che abbia data esatta, cliente collegato (senza duplicare dati) e azione successiva (es. proporre orari su WhatsApp a passi di 15 minuti, verificare incasso, preparare fattura, mettere in pausa). Check online consegnato: non è scaduto, va il promemoria "Revisionare check Nome" al primo venerdì. Richiesta di pagamento inviata: promemoria "Verificare pagamento Nome" e "Fattura pagamento Nome" al venerdì successivo; quando incassa, segna la rata pagata con la data effettiva (data in gestisci_rata) così in Finanze cade nel mese giusto. Se manca un dato indispensabile (data, importo), chiedi solo quello. ' +
+      'PRIVACY (tassativa): nei testi per WhatsApp e nelle notifiche metti SOLO nome, data e ora. Mai peso, misure, body scanner, anamnesi, piani nutrizionali o dati sanitari. ' +
       'Oggi è ' + AS_GIORNI[t.getDay()] + ' ' + toISO(t) + ' (fuso Europe/Rome). ' +
       'Nei titoli dell\'agenda Mattia scrive le sedute come "1a PT Nome Cognome", "2a PT Nome"… e le consulenze come "Consulenza Nome". I pacchetti sono da 1, 5 o 10 PT; dopo l\'ultima seduta si riparte da 1a PT. ' +
       'REGOLA PRINCIPALE: segui alla lettera quello che scrive Mattia (giorni, orari, date di inizio e fine, numero di sedute, durata, titolo, numerazione, invitati). Le abitudini del cliente trovate con cerca_cliente servono SOLO per completare ciò che Mattia non ha detto: non sostituirle mai alle sue indicazioni. Se un dato essenziale manca e non è deducibile, chiedilo con una sola domanda breve. ' +
