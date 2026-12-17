@@ -2277,34 +2277,6 @@ initSync();
 
 /* app desktop: icona e pulsante di installazione */
 // Apre l'altra app ML LAB installata sul Mac (non il browser). Fuori dall'app, o se non riesce, apre il link.
-// Collegamento tra le app ML LAB aperte: ognuna segnala che è aperta in ~/.mllab-link
-// e, se l'altra le chiede di venire in primo piano, mostra la sua finestra invece di aprirne una nuova.
-const LINK_DIR='~/.mllab-link';
-async function linkFocus(other){
- try{
-  const t=Number(await DESK.fs.readFile(LINK_DIR+'/'+other+'.alive','utf8'));
-  if(!(Date.now()-t<7000))return false;
-  const f=LINK_DIR+'/'+other+'.focus';
-  await DESK.fs.writeFile(f,String(Date.now()),'utf8');
-  for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,250));if(!(await DESK.fs.exists(f)))return true}
-  await DESK.fs.rm(f,{force:true}).catch(()=>{});
- }catch(e){}
- return false;
-}
-let linkT=null;
-async function linkStart(self){
- if(linkT||!DESK||!DESK.fs||!DESK.permissions)return;
- try{if((await DESK.permissions.state('full-access'))!=='granted')return}catch(e){return}
- await DESK.fs.mkdir(LINK_DIR,{recursive:true}).catch(()=>{});
- const tick=async()=>{
-  try{
-   await DESK.fs.writeFile(LINK_DIR+'/'+self+'.alive',String(Date.now()),'utf8');
-   const f=LINK_DIR+'/'+self+'.focus';
-   if(await DESK.fs.exists(f)){await DESK.fs.rm(f,{force:true}).catch(()=>{});await DESK.window.show().catch(()=>{})}
-  }catch(e){}
- };
- tick();linkT=setInterval(tick,1000);
-}
 function openOtherApp(e,name,pat,url){
  if(!DESK){if(DSTATE!=='app')setTimeout(()=>toast('Aperto nel browser: questa finestra non è l\'app installata ('+(DSTATE==='in caricamento'?'versione nel browser o nel pannello di Claude':DSTATE)+').'),50);return}
  e.preventDefault();
@@ -2317,9 +2289,7 @@ function openOtherApp(e,name,pat,url){
    let st=await DESK.permissions.state('full-access');
    if(st==='prompt')st=(await DESK.permissions.request(['full-access']))['full-access'];
    if(st==='denied')return toast('Per aprire l\'altra app serve il permesso «Accesso completo».',()=>DESK.permissions.manage().catch(()=>{}),'Permessi');
-   if(st==='granted')linkStart('business');
    if(st!=='granted')return fail('Il permesso «Accesso completo» non è disponibile per questa app ('+st+').');
-   if(await linkFocus('coaching'))return;
    const r=await DESK.childProcess.exec(cmd,{timeout:10000});
    if(!r||r.code!==0)return fail('Non trovo l\'app «'+name+'» sul Mac: installala dall\'app Claude (Installa come app).');
   }catch(err){fail('Non riesco ad aprire l\'app: '+String(err&&err.message||err).slice(0,120))}
@@ -2339,7 +2309,7 @@ function drawIcon(){
  try{
   if(!window.claude||typeof window.claude.use!=='function'){DSTATE='runtime assente';return}
   const d=await window.claude.use('desktop');if(!d){DSTATE='desktop non disponibile';return}
-  if(d.app&&d.app.dock){DESK=d;DSTATE='app';linkStart('business');{const ga=$('#goCoach');if(ga){ga.removeAttribute('href');ga.removeAttribute('target');const gb=ga.querySelector('button');if(gb){gb.textContent='Apri app Coaching';gb.tabIndex=0}}}leadBadge();try{await document.fonts.ready}catch(e){}d.app.dock.setIcon(drawIcon()).catch(()=>{});return}
+  if(d.app&&d.app.dock){DESK=d;DSTATE='app';{const ga=$('#goCoach');if(ga){ga.removeAttribute('href');ga.removeAttribute('target');const gb=ga.querySelector('button');if(gb){gb.textContent='Apri app Coaching';gb.tabIndex=0}}}leadBadge();try{await document.fonts.ready}catch(e){}d.app.dock.setIcon(drawIcon()).catch(()=>{});return}
   const b=$('#inst');
   const offer=st=>{
    if(st==='opened'||st==='cancelled')return;
