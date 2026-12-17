@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ML LAB — Business</title>
-<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications","full-access"]}</script>
 <meta name="claude:search" content="Web app per il bilancio personale: registra spese ed entrate per mese e categoria, guarda dove vanno i soldi anno per anno, registra le fatture con numerazione progressiva collegate alle entrate (importa anche il foglio fatture Excel), metti da parte il 25% per le tasse e tieni traccia delle spese ricorrenti. Importa ed esporta il foglio spese in CSV, oppure trascina uno screenshot della banca, la foto di uno scontrino o un PDF dell'estratto conto e Claude propone i movimenti da aggiungere. Grafica bianca e nera con accenti gialli: schede arrotondate con le cifre principali, grafico mensile delle uscite e pannello nero con le spese più grandi; simile a un foglio Excel di spese o a un'app di budgeting.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -260,7 +260,7 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <header class="wrap">
-  <claude-header class="top"><a href="#home" class="homelink" title="Vai alla Home" aria-label="ML LAB — Business, vai alla Home"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>ML LAB — Business</h1><small>Richieste, fatture, conti e tasse</small></div></a><a href="https://claude.ai/artifact/GDyvFgvBUXL5ujQV1ayW1M" target="mllab-coaching" title="Apri il gestionale del coaching" style="text-decoration:none"><button type="button" class="sm" tabindex="-1">Gestionale coaching ↗</button></a><button type="button" id="hbak" class="sm" title="Salva un backup su Google Drive">☁︎ Backup</button><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,.xlsx,.xls,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
+  <claude-header class="top"><a href="#home" class="homelink" title="Vai alla Home" aria-label="ML LAB — Business, vai alla Home"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>ML LAB — Business</h1><small>Richieste, fatture, conti e tasse</small></div></a><a id="goCoach" href="https://claude.ai/artifact/GDyvFgvBUXL5ujQV1ayW1M" target="mllab-coaching" title="Apri il gestionale del coaching" style="text-decoration:none"><button type="button" class="sm" tabindex="-1">Gestionale coaching ↗</button></a><button type="button" id="hbak" class="sm" title="Salva un backup su Google Drive">☁︎ Backup</button><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,.xlsx,.xls,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
   <div class="navrow">
    <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#home">Home</a><a href="#richieste">Richieste</a><a href="#fatture">Fatture</a><a href="#movimenti">Movimenti</a><a href="#panoramica">Panoramica</a><a href="#business">Business</a><a href="#tasse">Fondo tasse</a><a href="#assistente">Assistente</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
    <label class="ysel"><span>Anno</span><select id="years" aria-label="Anno"></select></label>
@@ -2276,11 +2276,20 @@ route();
 initSync();
 
 /* app desktop: icona e pulsante di installazione */
+// Apre l'altra app ML LAB installata sul Mac (non il browser). Fuori dall'app, o se non riesce, apre il link.
+function openOtherApp(e,name,pat,url){
+ if(!DESK||!DESK.childProcess)return;
+ e.preventDefault();
+ const cmd=`open -a "${name}" 2>/dev/null || { p=$(mdfind 'kMDItemContentType == "com.apple.application-bundle" && kMDItemFSName == "${pat}"c' | head -1); [ -n "$p" ] && open "$p"; }`;
+ const fall=()=>{window.open(url,'_blank')};
+ DESK.os.platform().then(pl=>{if(pl!=='darwin')throw 0;return DESK.childProcess.exec(cmd,{timeout:10000})}).then(r=>{if(!r||r.code!==0)fall()}).catch(fall);
+}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#goCoach');if(a)openOtherApp(e,'ML LAB — Gestione Coaching','*ML LAB*Coaching*.app',a.href)});
 function drawIcon(){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
  const r=(a,b,w,h,q)=>{x.beginPath();x.moveTo(a+q,b);x.arcTo(a+w,b,a+w,b+h,q);x.arcTo(a+w,b+h,a,b+h,q);x.arcTo(a,b+h,a,b,q);x.arcTo(a,b,a+w,b,q);x.closePath()};
- x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=18;x.shadowOffsetY=6;r(48,40,416,416,92);x.fillStyle='#fff';x.fill();x.shadowColor='transparent';
- x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';
+ x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=18;x.shadowOffsetY=6;r(48,40,416,416,92);x.fillStyle='#0a0a0a';x.fill();x.shadowColor='transparent';
+ x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
  x.font='800 150px "Inter Tight",Inter,Helvetica,Arial,sans-serif';x.fillText('€',256,200);
  x.font='800 62px "Inter Tight",Inter,Helvetica,Arial,sans-serif';x.fillText('BUSINESS',256,330);
  return c.toDataURL('image/png');
