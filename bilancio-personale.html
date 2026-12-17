@@ -2280,7 +2280,7 @@ initSync();
 function openOtherApp(e,name,pat,url){
  if(!DESK){if(DSTATE!=='app')setTimeout(()=>toast('Aperto nel browser: questa finestra non è l\'app installata ('+(DSTATE==='in caricamento'?'versione nel browser o nel pannello di Claude':DSTATE)+').'),50);return}
  e.preventDefault();
- const cmd="r=$(osascript 2>&1 <<'OSA'\ntell application \"System Events\"\n repeat with pr in (every process whose background only is false)\n  try\n   repeat with w in (every window of pr)\n    if name of w contains \"Gestione Coaching\" then\n     set frontmost of pr to true\n     perform action \"AXRaise\" of w\n     return \"ok\"\n    end if\n   end repeat\n  end try\n end repeat\nend tell\nreturn \"no\"\nOSA\n)\nif [ \"$r\" = \"ok\" ]; then exit 0; fi\nif [ \"$r\" != \"no\" ]; then echo \"AXERR $r\" >&2; fi\nopen -a \"ML LAB — Gestione Coaching\" 2>/dev/null && exit 0\np=$(mdfind 'kMDItemContentType == \"com.apple.application-bundle\" && kMDItemFSName == \"*ML LAB*Coaching*.app\"c' | grep -v '/.Trash/' | head -1)\n[ -n \"$p\" ] && open \"$p\""; // se l'app è già aperta porta davanti la sua finestra, altrimenti la apre
+ const cmd="a=\"$HOME/Applications/Claude Apps/ML LAB — Gestione Coaching.app\"\nif [ -d \"$a\" ]; then open \"$a\"; exit $?; fi\np=$(mdfind 'kMDItemContentType == \"com.apple.application-bundle\" && kMDItemFSName == \"*ML LAB*Coaching*.app\"c' | grep '/Claude Apps/' | grep -v '/.Trash/' | head -1)\n[ -n \"$p\" ] && open \"$p\""; // apre l'app installata da Claude (non la scorciatoia di Chrome con lo stesso nome); se è già aperta la porta davanti
  const fail=why=>toast(why,()=>window.open(url,'_blank'),'Apri nel browser');
  (async()=>{
   try{
@@ -2291,7 +2291,6 @@ function openOtherApp(e,name,pat,url){
    if(st==='denied')return toast('Per aprire l\'altra app serve il permesso «Accesso completo».',()=>DESK.permissions.manage().catch(()=>{}),'Permessi');
    if(st!=='granted')return fail('Il permesso «Accesso completo» non è disponibile per questa app ('+st+').');
    const r=await DESK.childProcess.exec(cmd,{timeout:15000});
-   if(r&&r.code===0&&/AXERR/.test(r.stderr||''))return toast('Per riusare la finestra già aperta consenti a Claude in Impostazioni di Sistema → Privacy e sicurezza → Accessibilità.');
    if(!r||r.code!==0)return fail('Non trovo l\'app «'+name+'» sul Mac: installala dall\'app Claude (Installa come app).');
   }catch(err){fail('Non riesco ad aprire l\'app: '+String(err&&err.message||err).slice(0,120))}
  })();
