@@ -6714,7 +6714,7 @@
       try {
         var d = fnCompute();
         d.pays.forEach(function (p) { if (!p.aParte && p.status === 'da-saldare') U.push(p.name + ': ' + p.kind + ' del ' + gg(toISO(p.date)) + ' da saldare (€ ' + p.residuo + ')'); });
-        d.est.forEach(function (e) { var k = toISO(e.date); if (k >= oggi && k <= d30) P.push(e.name + ': rinnovo stimato ' + e.kind + ' verso il ' + gg(k) + (e.amount ? ' (€ ' + e.amount + ')' : ' (tariffa da impostare)')); });
+        // i rinnovi stimati delle personal non vanno tra le scadenze (sono solo una previsione): restano nel Consulente e in Finanze
       } catch (e) { /* ignore */ }
       try { var nu = spUnrecognized().length; if (nu) note.push(nu + ' appuntamenti in agenda non riconosciuti (né PT né consulenza): controllali in Sedute personal → Da controllare'); } catch (e) { /* ignore */ }
     } else note.push('Agenda Google Calendar non ancora letta: appuntamenti e sedute non inclusi');
