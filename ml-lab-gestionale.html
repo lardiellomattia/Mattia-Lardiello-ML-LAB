@@ -1996,7 +1996,7 @@
 <div class="overlay" id="segOverlay">
   <div class="modal wide seg-modal">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div><h2>🧑‍💼 Il tuo segretario</h2><div class="modal-sub">Prepara il lavoro, tu approvi. Niente parte senza il tuo tocco.</div></div><button class="btn small ghost" id="segClose">✕ Chiudi</button></div>
-    <div class="folder-tabs seg-tabs"><button class="folder-tab-btn" data-segtab="oggi">☀️ Oggi</button><button class="folder-tab-btn" data-segtab="coda">📥 Da approvare</button><button class="folder-tab-btn" data-segtab="cons">📊 Consulente</button><button class="folder-tab-btn" data-segtab="prof">⚙️ Profilo</button></div>
+    <div class="folder-tabs seg-tabs"><button class="folder-tab-btn" data-segtab="oggi">☀️ Oggi</button><button class="folder-tab-btn" data-segtab="coda">📥 Da approvare</button><button class="folder-tab-btn" data-segtab="prof">⚙️ Profilo</button></div>
     <div id="segBody"></div>
   </div>
 </div>
@@ -6734,7 +6734,7 @@
       'SCADENZE: quando Mattia chiede "cosa ho da fare", "com\'è la giornata/settimana" o "quali scadenze ho", usa riepilogo con tipo "scadenze" e rispondi SEMPRE in questo ordine: 1) 🔴 Scaduto / urgente (entro 48 ore o stato rosso: check passati, pagamenti e rate in ritardo, promemoria in ritardo); 2) 🟠🔵 In arrivo nei prossimi 7 giorni (appuntamenti, check fissati, check da fissare entro 15 giorni, mesocicli in chiusura, compleanni, solleciti WhatsApp); 3) 🟣 Preparazione 8-30 giorni (rate in scadenza, rinnovi stimati, check consegnati da revisionare, verifiche pagamento, fatture da emettere, cartella Drive "ML LAB - da fatturare", accantonamento mensile per tasse e INPS). Per ogni voce indica data (GG/MM/AAAA), cliente e l\'azione concreta successiva. Se una fascia è vuota dillo in una riga. ' +
       'CARICO: se in un giorno o in una settimana si accumulano troppi appuntamenti o scadenze (guarda carico_agenda_7_giorni), segnalalo e proponi cosa spostare o anticipare. Clienti in pausa: escludili dalle urgenze ma segnala la data di ripresa. Appuntamenti non riconosciuti: segnalali. Gli ingressi restano salvati anche se l\'appuntamento viene cancellato. ' +
       'OGNI SCADENZA HA UNO STEP SUCCESSIVO: quando crei o aggiorni un check, una rata o un promemoria, assicurati che abbia data esatta, cliente collegato (senza duplicare dati) e azione successiva (es. proporre orari su WhatsApp a passi di 15 minuti, verificare incasso, preparare fattura, mettere in pausa). Check online consegnato: non è scaduto, va il promemoria "Revisionare check Nome" al primo venerdì. Richiesta di pagamento inviata: promemoria "Verificare pagamento Nome" e "Fattura pagamento Nome" al venerdì successivo; quando incassa, segna la rata pagata con la data effettiva (data in gestisci_rata) così in Finanze cade nel mese giusto. Se manca un dato indispensabile (data, importo), chiedi solo quello. ' +
-      (function () { var P = segP(), GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato']; var TT = { app: 'appuntamenti', back: 'back office e check online (niente appuntamenti)', libero: 'libero' }; return 'PROFILO DI LAVORO di Mattia (rispettalo sempre): settimana: ' + [1, 2, 3, 4, 5, 6, 0].map(function (i) { return GG[i] + ' ' + TT[segDayType(i)]; }).join(', ') + '; proponi appuntamenti SOLO nei giorni "appuntamenti"; orario ' + P.oraInizio + '-' + P.oraFine + ', massimo ' + P.maxSedute + ' appuntamenti al giorno, check da ' + P.durata + ' minuti, accantonamento tasse e INPS ' + P.tassePct + '% dell\'utile, sollecito pagamenti dopo ' + P.giorniSollecito + ' giorni, tono dei messaggi ' + P.tono + ', firma "' + P.firma + '". ' + (P.istruzioni ? 'ISTRUZIONI DI MATTIA (seguile sempre): ' + P.istruzioni + '. ' : '') + 'Nell\'app c\'è anche il pannello Segretario (briefing, proposte da approvare, consulente): puoi suggerire a Mattia di aprirlo. '; })() +
+      (function () { var P = segP(), GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato']; var TT = { app: 'appuntamenti', back: 'back office e check online (niente appuntamenti)', libero: 'libero' }; return 'PROFILO DI LAVORO di Mattia (rispettalo sempre): settimana: ' + [1, 2, 3, 4, 5, 6, 0].map(function (i) { return GG[i] + ' ' + TT[segDayType(i)]; }).join(', ') + '; proponi appuntamenti SOLO nei giorni "appuntamenti"; orario ' + P.oraInizio + '-' + P.oraFine + ', massimo ' + P.maxSedute + ' appuntamenti al giorno, check da ' + P.durata + ' minuti, accantonamento tasse e INPS ' + P.tassePct + '% dell\'utile, sollecito pagamenti dopo ' + P.giorniSollecito + ' giorni, tono dei messaggi ' + P.tono + ', firma "' + P.firma + '". ' + (P.istruzioni ? 'ISTRUZIONI DI MATTIA (seguile sempre): ' + P.istruzioni + '. ' : '') + 'Nell\'app c\'è anche il pannello Segretario (briefing, proposte da approvare, profilo): puoi suggerire a Mattia di aprirlo. '; })() +
       'PRIVACY (tassativa): nei testi per WhatsApp e nelle notifiche metti SOLO nome, data e ora. Mai peso, misure, body scanner, anamnesi, piani nutrizionali o dati sanitari. ' +
       'Oggi è ' + AS_GIORNI[t.getDay()] + ' ' + toISO(t) + ' (fuso Europe/Rome). ' +
       'Nei titoli dell\'agenda Mattia scrive le sedute come "1a PT Nome Cognome", "2a PT Nome"… e le consulenze come "Consulenza Nome". I pacchetti sono da 1, 5 o 10 PT; dopo l\'ultima seduta si riparte da 1a PT. ' +
@@ -12750,6 +12750,7 @@
   function segList(arr, empty) { return arr.length ? '<ul class="seg-ul">' + arr.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('') + '</ul>' : '<div class="seg-none">' + empty + '</div>'; }
   function segRender() {
     var body = document.getElementById('segBody'); if (!body) return;
+    if (seg.tab === 'cons') seg.tab = 'oggi';
     var props = segProposals(), P = segP(), t = new Date(), h = t.getHours();
     document.querySelectorAll('#segOverlay [data-segtab]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-segtab') === seg.tab); if (b.getAttribute('data-segtab') === 'coda') b.innerHTML = '📥 Da approvare' + (props.length ? ' <span class="seg-n">' + props.length + '</span>' : ''); });
     var html = '';
@@ -12759,8 +12760,6 @@
       html += '<div class="seg-hello">' + (h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera') + ' Mattia · ' + GIORNI[t.getDay()] + ' ' + t.getDate() + ' ' + MESI[t.getMonth()] + '</div>' +
         '<div class="seg-kpi"><div><b>' + S['1_urgente'].length + '</b><span>urgenti</span></div><div><b>' + (finState.status === 'ok' ? nOggi : '…') + '</b><span>appuntamenti oggi</span></div><div><b>' + props.length + '</b><span>da approvare</span></div></div>';
       if (max && nOggi > max) html += '<div class="seg-warn">⚠️ Oggi hai ' + nOggi + ' appuntamenti, oltre il tuo massimo di ' + max + ': valuta cosa spostare.</div>';
-      if (t.getDay() === 5) html += '<div class="seg-info">📊 È venerdì: la <a href="#" data-segtab="cons">revisione della settimana</a> è pronta.</div>';
-      if (t.getDate() <= 3) html += '<div class="seg-info">📊 Inizio mese: l\'<a href="#" data-segtab="cons" data-segmese="prev">analisi del mese scorso</a> è pronta.</div>';
       if (segIsBackDay(t)) {
         var bo = segBackOffice();
         html += '<div class="seg-back"><h4 class="seg-h" style="margin-top:0;">🗂 Oggi è la tua giornata di back office</h4>' +
@@ -12775,6 +12774,13 @@
         '<details class="seg-det"><summary>🟠 Prossimi 7 giorni (' + S['2_prossimi_7_giorni'].length + ')</summary>' + segList(S['2_prossimi_7_giorni'], 'Niente in arrivo.') + '</details>' +
         '<details class="seg-det"><summary>🟣 Da preparare: 8-30 giorni (' + S['3_pipeline_8_30_giorni'].length + ')</summary>' + segList(S['3_pipeline_8_30_giorni'], 'Niente da preparare.') + '</details>' +
         (S.note.length ? '<details class="seg-det"><summary>ℹ️ Note (' + S.note.length + ')</summary>' + segList(S.note, '') + '</details>' : '');
+      // settimana e clienti a rischio (ex scheda Consulente: la parte economica è nell'app Business)
+      var C = segConsulente(spMonthStart(todayMidnight())), mxs = parseInt(P.maxSedute, 10) || 8;
+      html += '<h4 class="seg-h">📅 Prossimi 7 giorni di appuntamenti</h4>' +
+        (finState.status !== 'ok' ? '<div class="seg-none">Leggo l\'agenda…</div>' : (C.sett.length ? '<div class="seg-bars">' + C.sett.map(function (x) { return '<div class="seg-bar' + (x.n > mxs ? ' seg-over' : (!x.n ? ' seg-empty' : '')) + '"><i style="height:' + Math.max(3, Math.min(64, Math.round(x.n / mxs * 64))) + 'px"></i><span>' + GIORNI[fromISO(x.iso).getDay()].slice(0, 3) + ' ' + fromISO(x.iso).getDate() + '<br>' + x.n + '</span></div>'; }).join('') + '</div>' : '')) +
+        (C.pieni.length ? '<div class="seg-warn">⚠️ Giorni troppo pieni: ' + escapeHtml(C.pieni.join(', ')) + ' → sposta o anticipa qualcosa.</div>' : '') +
+        (C.vuoti.length ? '<div class="seg-info">🕳 Giorni ancora liberi: ' + escapeHtml(C.vuoti.join(', ')) + ' → buoni per fissare check o consulenze.</div>' : '') +
+        '<details class="seg-det"' + (C.rischio.length ? ' open' : '') + '><summary>⚠️ Clienti a rischio (' + C.rischio.length + ')</summary>' + segList(C.rischio, 'Nessun cliente a rischio.') + '</details>';
     } else if (seg.tab === 'coda') {
       html += '<div class="modal-sub" style="margin-bottom:10px;">Ho preparato io il lavoro: tu approvi, modifichi o rimandi. Niente viene inviato senza il tuo tocco.</div>' +
         (props.length ? props.map(function (it, i) {
@@ -12782,20 +12788,6 @@
             (it.msg ? '<div class="seg-msg">' + escapeHtml(it.msg).replace(/\n/g, '<br>') + '</div>' : '') +
             '<div class="seg-acts">' + it.acts.map(function (a) { return '<button class="btn small' + (a[2] ? ' primary' : '') + '" data-segi="' + i + '" data-sega="' + a[0] + '">' + escapeHtml(a[1]) + '</button>'; }).join('') + '</div></div>';
         }).join('') : '<div class="seg-none">Tutto in ordine: non ho niente da proporti adesso ✅</div>');
-    } else if (seg.tab === 'cons') {
-      if (!seg.mese) seg.mese = spMonthStart(todayMidnight());
-      var C = segConsulente(seg.mese), eur = function (v) { return spEuro(Math.round(v)); };
-      html += '<div class="seg-mnav"><button class="btn small" data-segm="-1">‹</button><strong>' + escapeHtml(C.mese) + '</strong><button class="btn small" data-segm="1">›</button></div>' +
-        (finState.status !== 'ok' ? '<div class="seg-info">Leggo l\'agenda per i numeri delle sedute…</div>' : '') +
-        '<div class="seg-kpi"><div><b>' + eur(C.inc) + '</b><span>incassato</span></div><div><b>' + eur(C.prev) + '</b><span>ancora da incassare</span></div><div><b>' + eur(C.costi) + '</b><span>costi</span></div><div><b>' + eur(C.utile) + '</b><span>utile</span></div></div>' +
-        '<div class="seg-info">🏦 Accantona per tasse e INPS: <strong>' + eur(C.tasse) + '</strong> (' + P.tassePct + '% dell\'utile, da Profilo).</div>' +
-        '<h4 class="seg-h">📅 Settimana</h4><div class="seg-week">Ultimi 7 giorni: <b>' + C.fatti + '</b> check svolti · <b>' + C.nuovi + '</b> nuovi percorsi.</div>' +
-        (C.sett.length ? '<div class="seg-bars">' + C.sett.map(function (x) { var mx = parseInt(P.maxSedute, 10) || 8; return '<div class="seg-bar' + (x.n > mx ? ' seg-over' : (!x.n ? ' seg-empty' : '')) + '"><i style="height:' + Math.max(3, Math.min(64, Math.round(x.n / mx * 64))) + 'px"></i><span>' + GIORNI[fromISO(x.iso).getDay()].slice(0, 3) + '<br>' + x.n + '</span></div>'; }).join('') + '</div>' : '') +
-        (C.pieni.length ? '<div class="seg-warn">⚠️ Giorni troppo pieni: ' + escapeHtml(C.pieni.join(', ')) + ' → sposta o anticipa qualcosa.</div>' : '') +
-        (C.vuoti.length ? '<div class="seg-info">🕳 Giorni ancora liberi: ' + escapeHtml(C.vuoti.join(', ')) + ' → buoni per fissare check o consulenze.</div>' : '') +
-        '<h4 class="seg-h">⚠️ Clienti a rischio (' + C.rischio.length + ')</h4>' + segList(C.rischio, 'Nessun cliente a rischio.') +
-        '<h4 class="seg-h">💡 Opportunità (' + C.opp.length + ')</h4>' + segList(C.opp, 'Nessuna opportunità in vista.') +
-        '<div style="margin-top:12px;"><button class="btn small" id="segAskCoach">💬 Chiedi un parere al Virtual ML Coach</button></div>';
     } else {
       var GG = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
       html += '<div class="modal-sub" style="margin-bottom:10px;">Insegna al segretario come lavori: lo usa per proporre orari, avvisarti dei sovraccarichi, preparare i messaggi e calcolare le tasse.</div>' +
@@ -12817,8 +12809,6 @@
     body.innerHTML = html;
     body.querySelectorAll('[data-segtab]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); seg.tab = b.getAttribute('data-segtab'); if (b.getAttribute('data-segmese') === 'prev') seg.mese = spAddMonths(spMonthStart(todayMidnight()), -1); segRender(); }); });
     body.querySelectorAll('[data-sega]').forEach(function (b) { b.addEventListener('click', function () { var it = props[parseInt(b.getAttribute('data-segi'), 10)]; if (it) segAct(it, b.getAttribute('data-sega')); }); });
-    body.querySelectorAll('[data-segm]').forEach(function (b) { b.addEventListener('click', function () { seg.mese = spAddMonths(seg.mese, parseInt(b.getAttribute('data-segm'), 10)); segRender(); }); });
-    var ask = document.getElementById('segAskCoach'); if (ask) ask.addEventListener('click', function () { segClose(); document.getElementById('asFab').click(); setTimeout(function () { var i = document.getElementById('asInput'); if (i && !i.value) { i.value = 'Da consulente: analizza il mio mese e dimmi le 3 azioni più utili per far crescere lo studio.'; i.focus(); } }, 150); });
     var save = function () { var r = segRoot(); r.profilo = r.profilo || {}; return r.profilo; };
     body.querySelectorAll('[data-segp]').forEach(function (inp) { inp.addEventListener('change', function () {
       var k = inp.getAttribute('data-segp'), pr = save(), v = inp.type === 'checkbox' ? inp.checked : inp.value;
