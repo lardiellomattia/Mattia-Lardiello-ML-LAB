@@ -12555,11 +12555,12 @@
     return out;
   }
   // primi orari liberi (uno per giorno, giorni diversi) dentro l'orario di lavoro, saltando giorni liberi e giorni già pieni
-  function segFreeSlots(n, used) {
+  function segFreeSlots(n, used, from, to) {
     var P = segP(), dur = parseInt(P.durata, 10) || 60, h0 = segHm(P.oraInizio), h1 = segHm(P.oraFine), out = [];
     used = used || {};
-    for (var i = 1; i <= 28 && out.length < n; i++) {
-      var d = addDays(todayMidnight(), i), iso = toISO(d);
+    var start = from || addDays(todayMidnight(), 1), stop = to ? Math.round((to - start) / 86400000) : 27;
+    for (var i = 0; i <= stop && out.length < n; i++) {
+      var d = addDays(start, i), iso = toISO(d);
       if (segDayType(d.getDay()) !== 'app') continue;
       if (segDayEvents(iso).length >= (parseInt(P.maxSedute, 10) || 99)) continue;
       var busy = segBusy(iso).concat(used[iso] || []);
@@ -12612,6 +12613,7 @@
       if (x.percorsoIniziato || x.affidato || x.nonInteressato || a < 7 || a > 60 || (x.ricontattata && ageDays(x.ricontattata) < 14) || !live('cons:' + x.id)) return;
       out.push({ key: 'cons:' + x.id, sev: 2, ico: '💡', title: 'Ricontattare ' + x.nome, det: 'Consulenza del ' + segGg(x.data) + ', non ha ancora iniziato un percorso.', msg: segSaluto(x.nome) + ' Come stai? Volevo sapere se hai avuto modo di pensare al percorso di cui abbiamo parlato. Se vuoi ne parliamo quando ti è comodo.' + segFirma(), acts: [['recon', 'Invia messaggio WhatsApp', 1], ['noint', 'Non interessata/o'], ['snooze', 'Rimanda']], x: x, kind: 'cons' });
     });
+    segNextWeek(used).forEach(function (it) { if (live(it.key)) out.push(it); });
     if (finState.status === 'ok') {
       var max = parseInt(P.maxSedute, 10) || 0;
       for (var i = 0; i <= 7 && max; i++) {
@@ -12634,6 +12636,39 @@
     try { trAttention().forEach(function (x) { out.piani.push(x.name + ': ' + x.what); }); } catch (e) { /* ignore */ }
     return out;
   }
+  // clienti delle PT con sedute questa settimana e nessun appuntamento la prossima (in evidenza da giovedì)
+  function segFreeAt(iso, ora, dur, used) { var m = segHm(ora); return segDayType(fromISO(iso).getDay()) === 'app' && segBusy(iso).concat(used[iso] || []).every(function (b) { return m + dur <= b[0] || m >= b[1]; }); }
+  function segNextWeek(used) {
+    var today = todayMidnight(), out = [];
+    if (finState.status !== 'ok' || today.getDay() < 4 && today.getDay() !== 0) return out;
+    var ws = apWeekStartOf(today), nws = addDays(ws, 7), nwe = addDays(nws, 7), cut = new Date();
+    var items; try { items = spBuildItems(); } catch (e) { return out; }
+    var by = {};
+    items.forEach(function (it) { if (!it.key) return; (by[it.key] = by[it.key] || []).push(it); });
+    Object.keys(by).forEach(function (k) {
+      var list = by[k], c = state.sp.clients[k];
+      if (c && (c.eliminato || (c.stato && c.stato !== 'attivo'))) return;
+      var questa = list.filter(function (it) { return it.type === 'pt' && it.date >= ws && it.date < nws; }).sort(function (a, b) { return a.date - b.date; });
+      if (!questa.length) return;
+      if (list.some(function (it) { return it.date >= nws && it.date < nwe; })) return;
+      var last = questa[questa.length - 1], P = spPac(c);
+      if (P > 1 && last.n && last.n >= P && !((c && c.prepag) || []).length) return;   // pacchetto finito: è un rinnovo, non una seduta da fissare
+      var dur = Math.max(30, Math.round(((last.ev && last.ev.end && last.ev.end.dateTime ? new Date(last.ev.end.dateTime) : new Date(last.date.getTime() + 3600000)) - last.date) / 60000)) || 60;
+      var slots = [];
+      questa.forEach(function (it) { var iso = toISO(addDays(it.date, 7)), ora = segMm(it.date.getHours() * 60 + it.date.getMinutes()); if (slots.length < 3 && segFreeAt(iso, ora, dur, used)) { slots.push({ data: iso, ora: ora, dur: dur, same: true }); var m = segHm(ora); (used[iso] = used[iso] || []).push([m, m + dur]); } });
+      // poi i suoi soliti orari negli altri giorni di appuntamenti, e solo alla fine il primo orario libero
+      var ore = questa.map(function (it) { return segMm(it.date.getHours() * 60 + it.date.getMinutes()); }).filter(function (o, i, arr) { return arr.indexOf(o) === i; });
+      for (var di = 0; di < 7 && slots.length < 3; di++) { var iso2 = toISO(addDays(nws, di)); if (slots.some(function (x) { return x.data === iso2; })) continue; for (var oi = 0; oi < ore.length; oi++) { if (segFreeAt(iso2, ore[oi], dur, used)) { slots.push({ data: iso2, ora: ore[oi], dur: dur }); var m2 = segHm(ore[oi]); (used[iso2] = used[iso2] || []).push([m2, m2 + dur]); break; } } }
+      if (slots.length < 2) slots = slots.concat(segFreeSlots(3 - slots.length, used, nws, addDays(nwe, -1)));
+      slots.sort(function (x, y) { return (x.data + x.ora).localeCompare(y.data + y.ora); });
+      var name = last.displayName || last.name || (c && c.name) || k;
+      var per = diPersonForSp(k);
+      out.push({ key: 'nextw:' + k + ':' + toISO(nws), sev: 4, ico: '📅', title: name + ': manca l\'appuntamento della prossima settimana', det: questa.length + (questa.length === 1 ? ' seduta' : ' sedute') + ' questa settimana (' + questa.map(function (it) { return GIORNI[it.date.getDay()].slice(0, 3) + ' ' + segMm(it.date.getHours() * 60 + it.date.getMinutes()); }).join(', ') + '), nessuna dal ' + segGg(toISO(nws)) + '.' + (slots.some(function (x) { return x.same; }) ? ' Ti propongo lo stesso orario.' : ''),
+        msg: slots.length ? segSaluto(name) + ' Per la prossima settimana ti propongo:\n' + slots.map(function (x) { return '• ' + segDLong(x.data) + ' alle ' + x.ora; }).join('\n') + '\n' + (slots.length > 1 ? 'Quale preferisci?' : 'Ti va bene?') + segFirma() : '',
+        phone: per ? anPhone(per) : '', slots: slots, nws: nws, acts: slots.length ? [['wa', 'Invia proposta WhatsApp', 1], ['agenda', 'Apri agenda'], ['snooze', 'Rimanda']] : [['agenda', 'Apri agenda', 1], ['snooze', 'Rimanda']], kind: 'nextw' });
+    });
+    return out;
+  }
   function segSetSnooze(key, days) { segSnooze()[key] = toISO(addDays(todayMidnight(), days || 2)); saveSp(); }
   function segOpenClientCheck(c, chk, withAgenda) {
     segClose(); state.activeTab = clientTab(c); addBtnLabel(); render(); openFolder(c.id);
@@ -12641,7 +12676,9 @@
   }
   function segAct(it, a) {
     var oggi = toISO(todayMidnight()), refresh = function () { segRender(); segUpdateBtn(); };
-    if (a === 'snooze') { segSetSnooze(it.key, it.kind === 'over' ? 8 : 2); toast('Rimandato: te lo ripropongo più avanti'); return refresh(); }
+    if (it.kind === 'nextw' && a === 'wa') { apWaOpen(it.phone, it.msg, function () { segSetSnooze(it.key, 2); toast('Proposta inviata: quando ti risponde, metti l\'appuntamento in agenda'); refresh(); }, 'Appuntamento della prossima settimana'); return; }
+    if (it.kind === 'nextw' && a === 'agenda') { segClose(); apState.weekStart = it.nws; var b0 = document.querySelector('.side-btn[data-tab="appuntamenti"]'); if (b0) b0.click(); return; }
+    if (a === 'snooze') { segSetSnooze(it.key, it.kind === 'over' ? 8 : (it.kind === 'nextw' ? Math.max(1, Math.round((it.nws - todayMidnight()) / 86400000)) : 2)); toast('Rimandato: te lo ripropongo più avanti'); return refresh(); }
     if (it.kind === 'chk') {
       if (a === 'wa') {
         it.chk.proposte = it.slots.map(function (s) { return { data: s.data, ora: s.ora, dur: s.dur }; }); saveClients();
