@@ -396,7 +396,7 @@ async function initSync(){
 
 /* ---------- toast ---------- */
 let tt=null,tact=null;
-function toast(msg,act){$('#tmsg').textContent=msg;tact=act||null;$('#tbtn').hidden=!act;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,act?7000:3500)}
+function toast(msg,act,lab){$('#tmsg').textContent=msg;tact=act||null;$('#tbtn').textContent=lab||'Annulla';$('#tbtn').hidden=!act;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,act?7000:3500)}
 $('#tbtn').onclick=()=>{$('#toast').hidden=true;tact&&tact()};
 function doUndo(){if(!undo.length){toast('Niente da annullare');return}const prev=allKeys();S=JSON.parse(undo.pop());commit([...new Set([...prev,...allKeys()])]);toast('Modifica annullata')}
 
@@ -2278,11 +2278,22 @@ initSync();
 /* app desktop: icona e pulsante di installazione */
 // Apre l'altra app ML LAB installata sul Mac (non il browser). Fuori dall'app, o se non riesce, apre il link.
 function openOtherApp(e,name,pat,url){
- if(!DESK||!DESK.childProcess)return;
+ if(!DESK)return;
  e.preventDefault();
  const cmd=`open -a "${name}" 2>/dev/null || { p=$(mdfind 'kMDItemContentType == "com.apple.application-bundle" && kMDItemFSName == "${pat}"c' | head -1); [ -n "$p" ] && open "$p"; }`;
- const fall=()=>{window.open(url,'_blank')};
- DESK.os.platform().then(pl=>{if(pl!=='darwin')throw 0;return DESK.childProcess.exec(cmd,{timeout:10000})}).then(r=>{if(!r||r.code!==0)fall()}).catch(fall);
+ const fail=why=>toast(why,()=>window.open(url,'_blank'),'Apri nel browser');
+ (async()=>{
+  try{
+   if(!DESK.childProcess||!DESK.permissions)return fail('Questa versione dell\'app Claude non permette di aprire un\'altra app.');
+   if((await DESK.os.platform())!=='darwin')return fail('L\'apertura diretta funziona solo su Mac.');
+   let st=await DESK.permissions.state('full-access');
+   if(st==='prompt')st=(await DESK.permissions.request(['full-access']))['full-access'];
+   if(st==='denied')return toast('Per aprire l\'altra app serve il permesso «Accesso completo».',()=>DESK.permissions.manage().catch(()=>{}),'Permessi');
+   if(st!=='granted')return fail('Il permesso «Accesso completo» non è disponibile per questa app ('+st+').');
+   const r=await DESK.childProcess.exec(cmd,{timeout:10000});
+   if(!r||r.code!==0)return fail('Non trovo l\'app «'+name+'» sul Mac: installala dall\'app Claude (Installa come app).');
+  }catch(err){fail('Non riesco ad aprire l\'app: '+String(err&&err.message||err).slice(0,120))}
+ })();
 }
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#goCoach');if(a)openOtherApp(e,'ML LAB — Gestione Coaching','*ML LAB*Coaching*.app',a.href)});
 function drawIcon(){
