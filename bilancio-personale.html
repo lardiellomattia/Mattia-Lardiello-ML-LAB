@@ -2295,7 +2295,7 @@ function openOtherApp(e,name,pat,url){
   }catch(err){fail('Non riesco ad aprire l\'app: '+String(err&&err.message||err).slice(0,120))}
  })();
 }
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#goCoach');if(a)openOtherApp(e,'ML LAB — Gestione Coaching','*ML LAB*Coaching*.app',a.href)});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#goCoach');if(a)openOtherApp(e,'ML LAB — Gestione Coaching','*ML LAB*Coaching*.app','https://claude.ai/artifact/GDyvFgvBUXL5ujQV1ayW1M')});
 function drawIcon(){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
  const r=(a,b,w,h,q)=>{x.beginPath();x.moveTo(a+q,b);x.arcTo(a+w,b,a+w,b+h,q);x.arcTo(a+w,b+h,a,b+h,q);x.arcTo(a,b+h,a,b,q);x.arcTo(a,b,a+w,b,q);x.closePath()};
@@ -2309,7 +2309,7 @@ function drawIcon(){
  try{
   if(!window.claude||typeof window.claude.use!=='function'){DSTATE='runtime assente';return}
   const d=await window.claude.use('desktop');if(!d){DSTATE='desktop non disponibile';return}
-  if(d.app&&d.app.dock){DESK=d;DSTATE='app';{const gb=$('#goCoach button');if(gb)gb.textContent='Apri app Coaching'}leadBadge();try{await document.fonts.ready}catch(e){}d.app.dock.setIcon(drawIcon()).catch(()=>{});return}
+  if(d.app&&d.app.dock){DESK=d;DSTATE='app';{const ga=$('#goCoach');if(ga){ga.removeAttribute('href');ga.removeAttribute('target');const gb=ga.querySelector('button');if(gb){gb.textContent='Apri app Coaching';gb.tabIndex=0}}}leadBadge();try{await document.fonts.ready}catch(e){}d.app.dock.setIcon(drawIcon()).catch(()=>{});return}
   const b=$('#inst');
   const offer=st=>{
    if(st==='opened'||st==='cancelled')return;
