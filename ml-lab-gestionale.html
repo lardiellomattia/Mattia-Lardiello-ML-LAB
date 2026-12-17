@@ -677,6 +677,10 @@
   .seg-bar.seg-over i { background: var(--urgent); } .seg-bar.seg-empty i { background: var(--border); }
   .seg-bar span { font-size: 11px; text-align: center; color: var(--ink-muted); margin-top: 3px; }
   .seg-week { font-size: 13px; }
+  .seg-week-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+  .seg-wd { display: flex; align-items: center; gap: 8px; } .seg-wd span { width: 34px; font-size: 13px; font-weight: 700; color: var(--ink); }
+  .seg-back { background: #EEF2FF; border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+  .seg-back-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 16px; font-size: 13px; }
   .seg-days { display: flex; flex-wrap: wrap; gap: 8px; } .seg-day { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink); }
   .seg-day input { width: auto; }
   @media (max-width: 760px) { .seg-btn-t { display: none; } }
@@ -6730,7 +6734,7 @@
       'SCADENZE: quando Mattia chiede "cosa ho da fare", "com\'è la giornata/settimana" o "quali scadenze ho", usa riepilogo con tipo "scadenze" e rispondi SEMPRE in questo ordine: 1) 🔴 Scaduto / urgente (entro 48 ore o stato rosso: check passati, pagamenti e rate in ritardo, promemoria in ritardo); 2) 🟠🔵 In arrivo nei prossimi 7 giorni (appuntamenti, check fissati, check da fissare entro 15 giorni, mesocicli in chiusura, compleanni, solleciti WhatsApp); 3) 🟣 Preparazione 8-30 giorni (rate in scadenza, rinnovi stimati, check consegnati da revisionare, verifiche pagamento, fatture da emettere, cartella Drive "ML LAB - da fatturare", accantonamento mensile per tasse e INPS). Per ogni voce indica data (GG/MM/AAAA), cliente e l\'azione concreta successiva. Se una fascia è vuota dillo in una riga. ' +
       'CARICO: se in un giorno o in una settimana si accumulano troppi appuntamenti o scadenze (guarda carico_agenda_7_giorni), segnalalo e proponi cosa spostare o anticipare. Clienti in pausa: escludili dalle urgenze ma segnala la data di ripresa. Appuntamenti non riconosciuti: segnalali. Gli ingressi restano salvati anche se l\'appuntamento viene cancellato. ' +
       'OGNI SCADENZA HA UNO STEP SUCCESSIVO: quando crei o aggiorni un check, una rata o un promemoria, assicurati che abbia data esatta, cliente collegato (senza duplicare dati) e azione successiva (es. proporre orari su WhatsApp a passi di 15 minuti, verificare incasso, preparare fattura, mettere in pausa). Check online consegnato: non è scaduto, va il promemoria "Revisionare check Nome" al primo venerdì. Richiesta di pagamento inviata: promemoria "Verificare pagamento Nome" e "Fattura pagamento Nome" al venerdì successivo; quando incassa, segna la rata pagata con la data effettiva (data in gestisci_rata) così in Finanze cade nel mese giusto. Se manca un dato indispensabile (data, importo), chiedi solo quello. ' +
-      (function () { var P = segP(), GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato']; return 'PROFILO DI LAVORO di Mattia (rispettalo sempre): orario ' + P.oraInizio + '-' + P.oraFine + ', giorni liberi: ' + ((P.liberi || []).map(function (i) { return GG[i]; }).join(', ') || 'nessuno') + ', massimo ' + P.maxSedute + ' appuntamenti al giorno, check da ' + P.durata + ' minuti, accantonamento tasse e INPS ' + P.tassePct + '% dell\'utile, sollecito pagamenti dopo ' + P.giorniSollecito + ' giorni, tono dei messaggi ' + P.tono + ', firma "' + P.firma + '". Nell\'app c\'è anche il pannello Segretario (briefing, proposte da approvare, consulente): puoi suggerire a Mattia di aprirlo. '; })() +
+      (function () { var P = segP(), GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato']; var TT = { app: 'appuntamenti', back: 'back office e check online (niente appuntamenti)', libero: 'libero' }; return 'PROFILO DI LAVORO di Mattia (rispettalo sempre): settimana: ' + [1, 2, 3, 4, 5, 6, 0].map(function (i) { return GG[i] + ' ' + TT[segDayType(i)]; }).join(', ') + '; proponi appuntamenti SOLO nei giorni "appuntamenti"; orario ' + P.oraInizio + '-' + P.oraFine + ', massimo ' + P.maxSedute + ' appuntamenti al giorno, check da ' + P.durata + ' minuti, accantonamento tasse e INPS ' + P.tassePct + '% dell\'utile, sollecito pagamenti dopo ' + P.giorniSollecito + ' giorni, tono dei messaggi ' + P.tono + ', firma "' + P.firma + '". ' + (P.istruzioni ? 'ISTRUZIONI DI MATTIA (seguile sempre): ' + P.istruzioni + '. ' : '') + 'Nell\'app c\'è anche il pannello Segretario (briefing, proposte da approvare, consulente): puoi suggerire a Mattia di aprirlo. '; })() +
       'PRIVACY (tassativa): nei testi per WhatsApp e nelle notifiche metti SOLO nome, data e ora. Mai peso, misure, body scanner, anamnesi, piani nutrizionali o dati sanitari. ' +
       'Oggi è ' + AS_GIORNI[t.getDay()] + ' ' + toISO(t) + ' (fuso Europe/Rome). ' +
       'Nei titoli dell\'agenda Mattia scrive le sedute come "1a PT Nome Cognome", "2a PT Nome"… e le consulenze come "Consulenza Nome". I pacchetti sono da 1, 5 o 10 PT; dopo l\'ultima seduta si riparte da 1a PT. ' +
@@ -12509,11 +12513,25 @@
 
   // ================= SEGRETARIO: briefing del giorno, proposte da approvare, consulente, profilo =================
   // Il segretario prepara il lavoro (messaggi, orari liberi, solleciti) e tu approvi con un tocco. Niente parte da solo.
-  var SEG_DEF = { oraInizio: '07:00', oraFine: '21:00', liberi: [0], maxSedute: 8, durata: 60, tassePct: 25, giorniSollecito: 7, inattivoGiorni: 30, tono: 'amichevole', firma: 'Mattia – ML LAB', briefing: true };
+  var SEG_DEF = { oraInizio: '07:00', oraFine: '21:00', liberi: [0], maxSedute: 8, durata: 60, tassePct: 25, giorniSollecito: 7, inattivoGiorni: 30, tono: 'amichevole', firma: 'Mattia – ML LAB', briefing: true, giorni: null, istruzioni: '' };
+  var SEG_TIPI = { app: '🏋🏻 Appuntamenti', back: '🗂 Back office', libero: '😴 Libero' };
   var SEG_DAY_KEY = 'mllab_seg_day_v1';
   var seg = { tab: 'oggi', mese: null };
   function segRoot() { state.sp.segr = state.sp.segr || {}; return state.sp.segr; }
   function segP() { var p = segRoot().profilo || {}, o = {}; Object.keys(SEG_DEF).forEach(function (k) { o[k] = p[k] != null ? p[k] : SEG_DEF[k]; }); return o; }
+  // tipo di giornata: app (appuntamenti), back (back office e check online), libero. Senza tabella uso i giorni liberi.
+  function segDayType(dow) { var P = segP(); if (P.giorni && P.giorni[dow]) return P.giorni[dow]; return (P.liberi || []).indexOf(dow) !== -1 ? 'libero' : 'app'; }
+  function segIsBackDay(d) { return segDayType(d.getDay()) === 'back'; }
+  function segHasBack() { for (var i = 0; i < 7; i++) if (segDayType(i) === 'back') return true; return false; }
+  // primo giorno di back office da oggi in poi (se non ce n'è nessuno: il primo venerdì)
+  function segFirstBackDay(from) { var d = from || todayMidnight(); if (!segHasBack()) return firstFriday(d); for (var i = 0; i < 14; i++) { var x = addDays(d, i); if (segIsBackDay(x)) return x; } return firstFriday(d); }
+  // entro quando il cliente deve mandare il check online: l'ultimo giorno prima del back office successivo
+  function segOnlineDeadline(prev) {
+    var t = todayMidnight(), from = fromISO(prev) && fromISO(prev) > t ? fromISO(prev) : addDays(t, 1);
+    if (!segHasBack()) return from;
+    var b = segFirstBackDay(from); return addDays(b, -1) < addDays(t, 1) ? b : addDays(b, -1);
+  }
+  function segIsOnline(k) { return /online/i.test(k.tipoCheck || ''); }
   function segSnooze() { var r = segRoot(); return r.snooze || (r.snooze = {}); }
   function segHm(s) { var p = String(s || '0:0').split(':'); return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0); }
   function segMm(m) { return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); }
@@ -12542,7 +12560,7 @@
     used = used || {};
     for (var i = 1; i <= 28 && out.length < n; i++) {
       var d = addDays(todayMidnight(), i), iso = toISO(d);
-      if ((P.liberi || []).indexOf(d.getDay()) !== -1) continue;
+      if (segDayType(d.getDay()) !== 'app') continue;
       if (segDayEvents(iso).length >= (parseInt(P.maxSedute, 10) || 99)) continue;
       var busy = segBusy(iso).concat(used[iso] || []);
       for (var m = h0; m + dur <= h1; m += 30) {
@@ -12554,7 +12572,7 @@
   function segCheckMsg(c, slots) {
     return segSaluto(c.cliente) + ' Per il prossimo check ti propongo:\n' + slots.map(function (s) { return '• ' + segDLong(s.data) + ' alle ' + s.ora; }).join('\n') + '\n' + (slots.length > 1 ? 'Quale preferisci?' : 'Ti va bene?') + segFirma();
   }
-  function segNextWorkday(from) { var P = segP(), d = addDays(from || todayMidnight(), 1); for (var i = 0; i < 7 && (P.liberi || []).indexOf(d.getDay()) !== -1; i++) d = addDays(d, 1); return d; }
+  function segNextWorkday(from) { var d = addDays(from || todayMidnight(), 1); for (var i = 0; i < 7 && segDayType(d.getDay()) === 'libero'; i++) d = addDays(d, 1); return d; }
   // ---- proposte da approvare
   function segProposals() {
     var P = segP(), today = todayMidnight(), oggi = toISO(today), sn = segSnooze(), out = [], used = {};
@@ -12567,7 +12585,10 @@
       else if (k && !k.dataFissata && !k.dataEffettiva) {
         var due = daysUntil(k.dataPrevista);
         var inviata = k.propostaInviata && ageDays(k.propostaInviata) < 3;
-        if (due != null && due <= 15 && !inviata && live('chk:' + k.id)) {
+        if (segIsOnline(k) && due != null && due <= 7 && !(k.richiestaCheck && ageDays(k.richiestaCheck) < 3) && live('onl:' + k.id)) {
+          var dl = segOnlineDeadline(k.dataPrevista), dlIso = toISO(dl);
+          out.push({ key: 'onl:' + k.id, sev: due < 0 ? 5 : 4, ico: due < 0 ? '🔴' : '🟠', title: 'Chiedere il check online a ' + c.cliente, det: (due < 0 ? 'Scaduto da ' + (-due) + ' giorni' : 'Previsto il ' + segGg(k.dataPrevista)) + ' · da inviare entro ' + segDLong(dlIso) + (segHasBack() ? ', così lo revisioni nel back office' : ''), msg: segSaluto(c.cliente) + ' Ti ricordo di inviarmi il check online entro ' + segDLong(dlIso) + '. Grazie!' + segFirma(), acts: [['onl', 'Invia richiesta WhatsApp', 1], ['snooze', 'Rimanda']], c: c, chk: k, dl: dlIso, kind: 'onl' });
+        } else if (!segIsOnline(k) && due != null && due <= 15 && !inviata && live('chk:' + k.id)) {
           var slots = finState.status === 'ok' ? segFreeSlots(3, used) : [];
           out.push({ key: 'chk:' + k.id, sev: due < 0 ? 5 : 4, ico: due < 0 ? '🔴' : '🟠', title: 'Fissare il check di ' + c.cliente, det: (due < 0 ? 'Scaduto da ' + (-due) + ' giorni' : 'Previsto il ' + segGg(k.dataPrevista)) + (slots.length ? ' · ti propongo: ' + slots.map(function (s) { return GIORNI[fromISO(s.data).getDay()].slice(0, 3) + ' ' + fromISO(s.data).getDate() + ' alle ' + s.ora; }).join(', ') : ' · agenda non ancora letta'), msg: slots.length ? segCheckMsg(c, slots) : '', slots: slots, acts: slots.length ? [['wa', 'Invia proposta WhatsApp', 1], ['edit', 'Modifica orari'], ['snooze', 'Rimanda']] : [['edit', 'Apri agenda', 1], ['snooze', 'Rimanda']], c: c, chk: k, kind: 'chk' });
         }
@@ -12600,6 +12621,19 @@
     }
     return out.sort(function (a, b) { return b.sev - a.sev; });
   }
+  // lista di scrivania per la giornata di back office
+  function segBackOffice() {
+    var out = { rev: [], chiedere: [], fatt: [], piani: [] }, oggi = toISO(todayMidnight());
+    (state.clients || []).forEach(function (c) {
+      if (clientPausa(c)) return;
+      var k = nextPendingCheck(c); if (!k) return;
+      if (k.consegnato) out.rev.push(c.cliente + ' · consegnato il ' + segGg(k.consegnato));
+      else if (segIsOnline(k)) { var dd = daysUntil(k.dataPrevista); if (dd != null && dd <= 7) out.chiedere.push(c.cliente + ' · previsto il ' + segGg(k.dataPrevista) + (k.richiestaCheck ? ' (già chiesto il ' + segGg(k.richiestaCheck) + ')' : '')); }
+    });
+    (state.promemoria || []).forEach(function (pm) { if (!pm.fatto && pm.data && pm.data <= oggi && /^(Fattura|Verificare) pagamento/i.test(pm.testo || '')) out.fatt.push(pm.testo); });
+    try { trAttention().forEach(function (x) { out.piani.push(x.name + ': ' + x.what); }); } catch (e) { /* ignore */ }
+    return out;
+  }
   function segSetSnooze(key, days) { segSnooze()[key] = toISO(addDays(todayMidnight(), days || 2)); saveSp(); }
   function segOpenClientCheck(c, chk, withAgenda) {
     segClose(); state.activeTab = clientTab(c); addBtnLabel(); render(); openFolder(c.id);
@@ -12617,6 +12651,7 @@
       if (a === 'edit') { if (it.slots && it.slots.length) { it.chk.proposte = it.slots.map(function (s) { return { data: s.data, ora: s.ora, dur: s.dur }; }); saveClients(); } return segOpenClientCheck(it.c, it.chk, true); }
     }
     if (it.kind === 'rev' && a === 'open') return segOpenClientCheck(it.c, it.chk, false);
+    if (it.kind === 'onl' && a === 'onl') { apWaOpen(segPhoneClient(it.c), it.msg, function () { it.chk.richiestaCheck = oggi; it.chk.dataFissata = it.dl; saveClients(); render(); toast('Check online atteso entro ' + segGg(it.dl)); refresh(); }, 'Richiesta check online'); return; }
     if (it.kind === 'rata' || it.kind === 'soll') {
       if (a === 'paid') { it.r.pagato = true; it.r.pagatoIl = oggi; payReqVerified(it.r); saveClients(); toast('✓ Rata segnata pagata oggi'); return refresh(); }
       if (a === 'payreq') { apWaOpen(segPhoneClient(it.c), it.msg, function () { var nr = nextUnpaidRata(it.c.pacchetto); if (nr && nr.id === it.r.id) setPayRequest(it.c, true); else { it.r.richiestaInviata = oggi; payReqPromemoria(it.c, it.r, true, it.r); saveClients(); } refresh(); }, 'Richiesta di pagamento'); return; }
@@ -12659,7 +12694,7 @@
       var max = parseInt(P.maxSedute, 10) || 0;
       for (var i = 1; i <= 7; i++) {
         var dd = addDays(today, i), iso = toISO(dd), n = segDayEvents(iso).length;
-        if ((P.liberi || []).indexOf(dd.getDay()) !== -1) continue;
+        if (segDayType(dd.getDay()) !== 'app') continue;
         out.sett.push({ iso: iso, n: n });
         if (max && n > max) out.pieni.push(segDLong(iso) + ' (' + n + ')'); else if (!n) out.vuoti.push(segDLong(iso));
       }
@@ -12689,6 +12724,14 @@
       if (max && nOggi > max) html += '<div class="seg-warn">⚠️ Oggi hai ' + nOggi + ' appuntamenti, oltre il tuo massimo di ' + max + ': valuta cosa spostare.</div>';
       if (t.getDay() === 5) html += '<div class="seg-info">📊 È venerdì: la <a href="#" data-segtab="cons">revisione della settimana</a> è pronta.</div>';
       if (t.getDate() <= 3) html += '<div class="seg-info">📊 Inizio mese: l\'<a href="#" data-segtab="cons" data-segmese="prev">analisi del mese scorso</a> è pronta.</div>';
+      if (segIsBackDay(t)) {
+        var bo = segBackOffice();
+        html += '<div class="seg-back"><h4 class="seg-h" style="margin-top:0;">🗂 Oggi è la tua giornata di back office</h4>' +
+          '<div class="seg-back-g"><div><b>📥 Check online da revisionare (' + bo.rev.length + ')</b>' + segList(bo.rev, 'Nessuno') + '</div>' +
+          '<div><b>📨 Check online da chiedere (' + bo.chiedere.length + ')</b>' + segList(bo.chiedere, 'Nessuno') + '</div>' +
+          '<div><b>🧾 Fatture e pagamenti da verificare (' + bo.fatt.length + ')</b>' + segList(bo.fatt, 'Nessuno') + '</div>' +
+          '<div><b>🏋️ Piani da aggiornare (' + bo.piani.length + ')</b>' + segList(bo.piani, 'Nessuno') + '</div></div></div>';
+      }
       html += '<h4 class="seg-h">⭐ Le 3 cose più importanti</h4>' + (top.length ? '<ol class="seg-ol">' + top.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('') + '</ol>' : '<div class="seg-none">Niente di urgente: giornata tranquilla 👌</div>') +
         (props.length ? '<button class="btn primary small" data-segtab="coda">📥 Vedi le ' + props.length + ' cose che ho già preparato</button>' : '') +
         '<details class="seg-det"><summary>🔴 Scaduto / urgente (' + S['1_urgente'].length + ')</summary>' + segList(S['1_urgente'], 'Niente di scaduto.') + '</details>' +
@@ -12722,7 +12765,8 @@
         '<div class="form-grid">' +
         '<div><label>Inizio giornata</label><input type="time" step="900" data-segp="oraInizio" value="' + P.oraInizio + '"></div>' +
         '<div><label>Fine giornata</label><input type="time" step="900" data-segp="oraFine" value="' + P.oraFine + '"></div>' +
-        '<div class="full"><label>Giorni liberi (non propongo orari)</label><div class="seg-days">' + GG.map(function (g, i) { return '<label class="seg-day"><input type="checkbox" data-segday="' + i + '"' + ((P.liberi || []).indexOf(i) !== -1 ? ' checked' : '') + '> ' + g + '</label>'; }).join('') + '</div></div>' +
+        '<div class="full"><label>La tua settimana: tipo di giornata</label><div class="seg-week-grid">' + [1, 2, 3, 4, 5, 6, 0].map(function (i) { var tp = segDayType(i); return '<div class="seg-wd"><span>' + GG[i] + '</span><select class="form-input" data-segdt="' + i + '">' + Object.keys(SEG_TIPI).map(function (k) { return '<option value="' + k + '"' + (tp === k ? ' selected' : '') + '>' + SEG_TIPI[k] + '</option>'; }).join('') + '</select></div>'; }).join('') + '</div><div class="ap-hint">Appuntamenti: propongo orari per check dal vivo e PT · Back office: niente orari, è il giorno per revisionare i check online, fatture e piani · Libero: non propongo nulla.</div></div>' +
+        '<div class="full"><label>Istruzioni per il segretario (con parole tue)</label><textarea class="note-area" data-segp="istruzioni" rows="3" placeholder="Es. Lavoro dal lunedì al giovedì con appuntamenti, il venerdì back office e check online. Mai appuntamenti prima delle 9 il lunedì.">' + escapeHtml(P.istruzioni || '') + '</textarea><div class="ap-hint">Le legge e le rispetta il Virtual ML Coach in ogni risposta.</div></div>' +
         '<div><label>Massimo appuntamenti al giorno</label><input type="number" min="1" max="30" data-segp="maxSedute" value="' + P.maxSedute + '"></div>' +
         '<div><label>Durata check proposti (minuti)</label><input type="number" min="15" step="15" data-segp="durata" value="' + P.durata + '"></div>' +
         '<div><label>% da accantonare per tasse e INPS</label><input type="number" min="0" max="80" data-segp="tassePct" value="' + P.tassePct + '"></div>' +
@@ -12745,8 +12789,10 @@
       if (inp.type === 'time' && !/^\d{2}:\d{2}$/.test(v)) v = SEG_DEF[k];
       pr[k] = v; saveSp(); segUpdateBtn(); toast('Profilo del segretario salvato');
     }); });
-    body.querySelectorAll('[data-segday]').forEach(function (cb) { cb.addEventListener('change', function () {
-      var pr = save(); pr.liberi = Array.prototype.map.call(body.querySelectorAll('[data-segday]:checked'), function (x) { return parseInt(x.getAttribute('data-segday'), 10); }); saveSp(); toast('Giorni liberi salvati');
+    body.querySelectorAll('[data-segdt]').forEach(function (sel) { sel.addEventListener('change', function () {
+      var pr = save(), g = {}; body.querySelectorAll('[data-segdt]').forEach(function (x) { g[x.getAttribute('data-segdt')] = x.value; });
+      pr.giorni = g; pr.liberi = Object.keys(g).filter(function (k) { return g[k] === 'libero'; }).map(function (k) { return parseInt(k, 10); });
+      saveSp(); segUpdateBtn(); toast('Settimana salvata');
     }); });
   }
   (function () {
@@ -12800,7 +12846,7 @@
     var cur = chk.revPm && state.promemoria.filter(function (p) { return p.id === chk.revPm; })[0];
     if (on) {
       if (cur && !cur.fatto) return 0;
-      var day = toISO(firstFriday(todayMidnight()));
+      var day = toISO(typeof segFirstBackDay === 'function' ? segFirstBackDay(todayMidnight()) : firstFriday(todayMidnight()));
       var p = { id: uid(), testo: 'Revisionare check ' + c.cliente, data: day, nota: 'Check #' + chk.numero + (chk.tipoCheck ? ' · ' + chk.tipoCheck : '') + ' consegnato il ' + formatItDataShort(chk.consegnato || toISO(todayMidnight())), prioritario: false, fatto: false, creato: new Date().toISOString(), clientId: c.id };
       state.promemoria.push(p); chk.revPm = p.id; savePromemoria(); return day;
     }
