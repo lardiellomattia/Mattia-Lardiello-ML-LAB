@@ -2799,6 +2799,7 @@
     pushUndoCheckpoint();
     try { localStorage.setItem(STORAGE_KEY_PROMEMORIA, JSON.stringify(state.promemoria)); } catch (e) { /* storage non disponibile */ }
     scheduleDbSave();
+    setTimeout(updateAppBadge, 0);
   }
 
   function loadClients() {
@@ -2817,6 +2818,7 @@
     pushUndoCheckpoint();
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.clients)); } catch (e) { /* storage unavailable */ }
     scheduleDbSave();
+    setTimeout(updateAppBadge, 0);
   }
   function getClient(id) { return state.clients.find(function (c) { return c.id === id; }); }
 
@@ -3105,6 +3107,7 @@
     document.getElementById('tabCountConsulenze').textContent = state.consulenze.length || '';
     var pmDaFare = state.promemoria.filter(function (p) { return !p.fatto; }).length;
     document.getElementById('tabCountPromemoria').textContent = pmDaFare || '';
+    updateAppBadge();
     var bdN = (state.anag && typeof anBirthdays === 'function') ? anBirthdays(0).length : 0;
     var oggiC = document.getElementById('tabCountOggi'); if (oggiC) oggiC.textContent = bdN ? '🎂 ' + bdN : '';
     var waDue = typeof apWaDueCount === 'function' ? apWaDueCount() : 0;
@@ -12458,6 +12461,27 @@
   }
 
   function urgentClientIds() { return attentionDetails().ids; }
+  // numero sull'icona dell'app (stile WhatsApp): clienti con scadenze + promemoria di oggi o in ritardo non fatti.
+  // Funziona dove il sistema lo permette (app installata con Chrome/Edge/Safari); altrove non fa nulla.
+  var lastBadge = -1;
+  function appBadgeCount() {
+    var n = 0;
+    try { n += attentionDetails().ids.length; } catch (e) { /* ignore */ }
+    var oggi = toISO(todayMidnight());
+    n += (state.promemoria || []).filter(function (p) { return !p.fatto && p.data && p.data <= oggi; }).length;
+    return n;
+  }
+  function updateAppBadge() {
+    var n = appBadgeCount();
+    if (n === lastBadge) return;
+    lastBadge = n;
+    try { document.title = (n ? '(' + n + ') ' : '') + 'ML LAB — Gestione Coaching'; } catch (e) { /* ignore */ }
+    var nav = window.navigator;
+    try {
+      if (n && nav.setAppBadge) { var r = nav.setAppBadge(n); if (r && r.catch) r.catch(function () {}); }
+      else if (!n && nav.clearAppBadge) { var r2 = nav.clearAppBadge(); if (r2 && r2.catch) r2.catch(function () {}); }
+    } catch (e) { /* badge non disponibile qui */ }
+  }
 
   function renderBanner() {
     var el = document.getElementById('alertBanner');
