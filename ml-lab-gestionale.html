@@ -12643,6 +12643,7 @@
     if (finState.status !== 'ok' || today.getDay() < 4 && today.getDay() !== 0) return out;
     var ws = apWeekStartOf(today), nws = addDays(ws, 7), nwe = addDays(nws, 7), cut = new Date();
     var items; try { items = spBuildItems(); } catch (e) { return out; }
+    var info = {}; try { info = spForecast(items, addDays(today, 60)).info || {}; } catch (e) { info = {}; }
     var by = {};
     items.forEach(function (it) { if (!it.key) return; (by[it.key] = by[it.key] || []).push(it); });
     Object.keys(by).forEach(function (k) {
@@ -12650,22 +12651,25 @@
       if (c && (c.eliminato || (c.stato && c.stato !== 'attivo'))) return;
       var questa = list.filter(function (it) { return it.type === 'pt' && it.date >= ws && it.date < nws; }).sort(function (a, b) { return a.date - b.date; });
       if (!questa.length) return;
-      if (list.some(function (it) { return it.date >= nws && it.date < nwe; })) return;
+      // guardo 2 settimane: se ha già un appuntamento la prossima o quella dopo, è a posto (ogni 2 settimane, ferie, impegni)
+      if (list.some(function (it) { return it.date >= nws && it.date < addDays(nws, 14); })) return;
+      var bi = info[k] && info[k].perWeek > 0 && info[k].perWeek <= 0.6;   // viene ogni 2 settimane: propongo la settimana giusta
+      var tws = bi ? addDays(nws, 7) : nws, twe = addDays(tws, 7), gap = bi ? 14 : 7;
       var last = questa[questa.length - 1], P = spPac(c);
       if (P > 1 && last.n && last.n >= P && !((c && c.prepag) || []).length) return;   // pacchetto finito: è un rinnovo, non una seduta da fissare
       var dur = Math.max(30, Math.round(((last.ev && last.ev.end && last.ev.end.dateTime ? new Date(last.ev.end.dateTime) : new Date(last.date.getTime() + 3600000)) - last.date) / 60000)) || 60;
       var slots = [];
-      questa.forEach(function (it) { var iso = toISO(addDays(it.date, 7)), ora = segMm(it.date.getHours() * 60 + it.date.getMinutes()); if (slots.length < 3 && segFreeAt(iso, ora, dur, used)) { slots.push({ data: iso, ora: ora, dur: dur, same: true }); var m = segHm(ora); (used[iso] = used[iso] || []).push([m, m + dur]); } });
+      questa.forEach(function (it) { var iso = toISO(addDays(it.date, gap)), ora = segMm(it.date.getHours() * 60 + it.date.getMinutes()); if (slots.length < 3 && segFreeAt(iso, ora, dur, used)) { slots.push({ data: iso, ora: ora, dur: dur, same: true }); var m = segHm(ora); (used[iso] = used[iso] || []).push([m, m + dur]); } });
       // poi i suoi soliti orari negli altri giorni di appuntamenti, e solo alla fine il primo orario libero
       var ore = questa.map(function (it) { return segMm(it.date.getHours() * 60 + it.date.getMinutes()); }).filter(function (o, i, arr) { return arr.indexOf(o) === i; });
-      for (var di = 0; di < 7 && slots.length < 3; di++) { var iso2 = toISO(addDays(nws, di)); if (slots.some(function (x) { return x.data === iso2; })) continue; for (var oi = 0; oi < ore.length; oi++) { if (segFreeAt(iso2, ore[oi], dur, used)) { slots.push({ data: iso2, ora: ore[oi], dur: dur }); var m2 = segHm(ore[oi]); (used[iso2] = used[iso2] || []).push([m2, m2 + dur]); break; } } }
-      if (slots.length < 2) slots = slots.concat(segFreeSlots(3 - slots.length, used, nws, addDays(nwe, -1)));
+      for (var di = 0; di < 7 && slots.length < 3; di++) { var iso2 = toISO(addDays(tws, di)); if (slots.some(function (x) { return x.data === iso2; })) continue; for (var oi = 0; oi < ore.length; oi++) { if (segFreeAt(iso2, ore[oi], dur, used)) { slots.push({ data: iso2, ora: ore[oi], dur: dur }); var m2 = segHm(ore[oi]); (used[iso2] = used[iso2] || []).push([m2, m2 + dur]); break; } } }
+      if (slots.length < 2) slots = slots.concat(segFreeSlots(3 - slots.length, used, tws, addDays(twe, -1)));
       slots.sort(function (x, y) { return (x.data + x.ora).localeCompare(y.data + y.ora); });
       var name = last.displayName || last.name || (c && c.name) || k;
       var per = diPersonForSp(k);
-      out.push({ key: 'nextw:' + k + ':' + toISO(nws), sev: 4, ico: '📅', title: name + ': manca l\'appuntamento della prossima settimana', det: questa.length + (questa.length === 1 ? ' seduta' : ' sedute') + ' questa settimana (' + questa.map(function (it) { return GIORNI[it.date.getDay()].slice(0, 3) + ' ' + segMm(it.date.getHours() * 60 + it.date.getMinutes()); }).join(', ') + '), nessuna dal ' + segGg(toISO(nws)) + '.' + (slots.some(function (x) { return x.same; }) ? ' Ti propongo lo stesso orario.' : ''),
-        msg: slots.length ? segSaluto(name) + ' Per la prossima settimana ti propongo:\n' + slots.map(function (x) { return '• ' + segDLong(x.data) + ' alle ' + x.ora; }).join('\n') + '\n' + (slots.length > 1 ? 'Quale preferisci?' : 'Ti va bene?') + segFirma() : '',
-        phone: per ? anPhone(per) : '', slots: slots, nws: nws, acts: slots.length ? [['wa', 'Invia proposta WhatsApp', 1], ['agenda', 'Apri agenda'], ['snooze', 'Rimanda']] : [['agenda', 'Apri agenda', 1], ['snooze', 'Rimanda']], kind: 'nextw' });
+      out.push({ key: 'nextw:' + k + ':' + toISO(tws), sev: 4, ico: '📅', title: name + ': manca l\'appuntamento ' + (bi ? 'tra 2 settimane' : 'della prossima settimana'), det: (bi ? 'Viene ogni 2 settimane. ' : '') + questa.length + (questa.length === 1 ? ' seduta' : ' sedute') + ' questa settimana (' + questa.map(function (it) { return GIORNI[it.date.getDay()].slice(0, 3) + ' ' + segMm(it.date.getHours() * 60 + it.date.getMinutes()); }).join(', ') + '), nessun appuntamento nelle prossime 2 settimane.' + (slots.some(function (x) { return x.same; }) ? ' Ti propongo lo stesso orario.' : ''),
+        msg: slots.length ? segSaluto(name) + (bi ? ' Per la settimana del ' + fromISO(toISO(tws)).getDate() + ' ' + MESI[tws.getMonth()] + ' ti propongo:\n' : ' Per la prossima settimana ti propongo:\n') + slots.map(function (x) { return '• ' + segDLong(x.data) + ' alle ' + x.ora; }).join('\n') + '\n' + (slots.length > 1 ? 'Quale preferisci?' : 'Ti va bene?') + segFirma() : '',
+        phone: per ? anPhone(per) : '', slots: slots, nws: tws, acts: slots.length ? [['wa', 'Invia proposta WhatsApp', 1], ['agenda', 'Apri agenda'], ['snooze', 'Rimanda']] : [['agenda', 'Apri agenda', 1], ['snooze', 'Rimanda']], kind: 'nextw' });
     });
     return out;
   }
