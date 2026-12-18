@@ -681,6 +681,9 @@
   .seg-wd { display: flex; align-items: center; gap: 8px; } .seg-wd span { width: 34px; font-size: 13px; font-weight: 700; color: var(--ink); }
   .seg-back { background: #EEF2FF; border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
   .seg-back-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 16px; font-size: 13px; }
+  .seg-sz-l { font-size: 12.5px; color: var(--ink-muted); align-self: center; }
+  .seg-sz-d { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; margin: 0; }
+  .seg-sz-d input { width: auto; padding: 4px 8px; font-size: 12.5px; }
   .seg-days { display: flex; flex-wrap: wrap; gap: 8px; } .seg-day { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink); }
   .seg-day input { width: auto; }
   @media (max-width: 760px) { .seg-btn-t { display: none; } }
@@ -12673,6 +12676,25 @@
     });
     return out;
   }
+  // "Rimanda": scegli tu dopo quanto ripropormelo
+  function segSnoozeMenu(box, it) {
+    if (!box) return;
+    var min = toISO(addDays(todayMidnight(), 1)), def = toISO(addDays(todayMidnight(), 7));
+    box.innerHTML = '<span class="seg-sz-l">Ripropormelo tra:</span>' +
+      '<button class="btn small" data-sz="2">2 giorni</button><button class="btn small" data-sz="7">1 settimana</button><button class="btn small" data-sz="14">2 settimane</button>' +
+      '<label class="seg-sz-d">il <input type="date" min="' + min + '" value="' + def + '"></label><button class="btn small primary" data-sz="d">OK</button><button class="btn small ghost" data-sz="x">Annulla</button>';
+    var done = function (iso) {
+      segSnooze()[it.key] = iso; saveSp();
+      toast('Rimandato: te lo ripropongo ' + (iso === toISO(addDays(todayMidnight(), 1)) ? 'domani' : GIORNI[fromISO(iso).getDay()] + ' ' + segGg(iso)));
+      segRender(); segUpdateBtn();
+    };
+    box.querySelectorAll('[data-sz]').forEach(function (b) { b.addEventListener('click', function () {
+      var v = b.getAttribute('data-sz');
+      if (v === 'x') return segRender();
+      if (v === 'd') { var d = box.querySelector('input[type="date"]').value; if (!fromISO(d) || d < min) { toast('Scegli una data da domani in poi'); return; } return done(d); }
+      done(toISO(addDays(todayMidnight(), parseInt(v, 10))));
+    }); });
+  }
   function segSetSnooze(key, days) { segSnooze()[key] = toISO(addDays(todayMidnight(), days || 2)); saveSp(); }
   function segOpenClientCheck(c, chk, withAgenda) {
     segClose(); state.activeTab = clientTab(c); addBtnLabel(); render(); openFolder(c.id);
@@ -12811,7 +12833,11 @@
     }
     body.innerHTML = html;
     body.querySelectorAll('[data-segtab]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); seg.tab = b.getAttribute('data-segtab'); if (b.getAttribute('data-segmese') === 'prev') seg.mese = spAddMonths(spMonthStart(todayMidnight()), -1); segRender(); }); });
-    body.querySelectorAll('[data-sega]').forEach(function (b) { b.addEventListener('click', function () { var it = props[parseInt(b.getAttribute('data-segi'), 10)]; if (it) segAct(it, b.getAttribute('data-sega')); }); });
+    body.querySelectorAll('[data-sega]').forEach(function (b) { b.addEventListener('click', function () {
+      var it = props[parseInt(b.getAttribute('data-segi'), 10)]; if (!it) return;
+      if (b.getAttribute('data-sega') === 'snooze' && it.kind !== 'over') return segSnoozeMenu(b.closest('.seg-acts'), it);
+      segAct(it, b.getAttribute('data-sega'));
+    }); });
     var save = function () { var r = segRoot(); r.profilo = r.profilo || {}; return r.profilo; };
     body.querySelectorAll('[data-segp]').forEach(function (inp) { inp.addEventListener('change', function () {
       var k = inp.getAttribute('data-segp'), pr = save(), v = inp.type === 'checkbox' ? inp.checked : inp.value;
