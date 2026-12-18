@@ -260,6 +260,11 @@ claude-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 #rout:focus{border-color:var(--ink)}#rout:empty::before{content:attr(data-ph);color:var(--mut)}
 mark.rph.done{background:var(--accS);font-weight:600}
 mark.rph{background:var(--acc);color:var(--ink);font-weight:700;border-radius:5px;padding:1px 4px;cursor:text;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.rgauge{display:grid;grid-template-columns:minmax(220px,320px) minmax(0,1fr);gap:24px;align-items:center}
+.rgl{position:relative}.gauge{width:100%;display:block}.rgv{text-align:center;margin-top:-6px}.rgv b{display:block;font-size:26px;line-height:1.1}
+.rverd{display:flex;align-items:center;gap:8px;margin:0;font-size:20px}.rvi{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--vc);color:#fff;font-weight:800;font-size:15px}
+.rdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+@media (max-width:700px){.rgauge{grid-template-columns:1fr}.rgl{max-width:300px;margin:0 auto}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
@@ -1719,6 +1724,26 @@ function consCard(Y){
 function respMs(l){if(!l.rdt)return null;const a=l.at||new Date(String(l.dt).slice(0,10)+'T12:00:00').getTime();
  const b=l.rts||new Date(l.rdt+'T12:00:00').getTime();return isNaN(a)||isNaN(b)?null:Math.max(0,b-a)}
 function durIt(ms){if(ms==null)return '—';const h=ms/36e5;if(h<1)return Math.max(1,Math.round(ms/6e4))+' min';if(h<48)return (h<10?String(Math.round(h*10)/10).replace('.',','):Math.round(h))+' h';const d=h/24;return (d<10?String(Math.round(d*10)/10).replace('.',','):Math.round(d))+' giorni'}
+const RB=[[4,'Ottimo','#1e9e5a','✓','Rispondi in poche ore: chi ti scrive riceve risposta lo stesso giorno. Continua così.'],[24,'Buono','#7cb342','✓','Rispondi entro un giorno: va bene. Per fare meglio, prova a rispondere entro mezza giornata.'],[48,'Migliorabile','#e0a100','!','Ci metti più di un giorno: le richieste si raffreddano. Prova a rispondere entro 24 ore.'],[1e9,'Lento','#d64545','!','Ci metti più di due giorni: rischi di perdere persone interessate. Blocca un momento fisso al giorno per rispondere.']];
+const rBand=h=>RB.findIndex(b=>h<b[0]);
+function gaugeSvg(h){const pos=h==null?null:(()=>{const e=[0,4,24,48,96];const i=Math.min(3,rBand(h));const lo=e[i],hi=e[i+1];return Math.min(1,(i+Math.min(1,(h-lo)/(hi-lo)))/4)})();
+ const P=(f,r)=>{const a=Math.PI*(1-f);return [100+r*Math.cos(a),100-r*Math.sin(a)]};
+ const arc=(f0,f1,c)=>{const [x0,y0]=P(f0,80),[x1,y1]=P(f1,80);return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A80 80 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${h==null?'#e6e6e3':c}" stroke-width="18" fill="none"/>`};
+ const segs=RB.map((b,i)=>arc(i/4+(i?0.006:0),(i+1)/4-(i<3?0.006:0),b[2])).join('');
+ const ticks=['0','4 h','24 h','48 h','4 gg'].map((t,i)=>{const [x,y]=P(i/4,100);return `<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" font-size="9" text-anchor="${i<2?'end':i>2?'start':'middle'}" fill="#6b6b6b">${t}</text>`}).join('');
+ const nd=pos==null?'':(()=>{const [x,y]=P(pos,66);return `<line x1="100" y1="100" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0d0d0d" stroke-width="4" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="#0d0d0d"/>`})();
+ return `<svg viewBox="-26 -14 252 130" class="gauge" role="img" aria-label="${h==null?'Nessun dato':'Tempo medio di risposta '+durIt(h*36e5)+': '+RB[rBand(h)][1]}">${segs}${ticks}${nd}</svg>`}
+function respCard(all,Y){const rs=all.map(x=>({x,ms:respMs(x.l)})).filter(o=>o.ms!=null).sort((a,b)=>String(b.x.l.rdt).localeCompare(String(a.x.l.rdt))||b.ms-a.ms);
+ const av=rs.length?rs.reduce((a,o)=>a+o.ms,0)/rs.length:null,h=av==null?null:av/36e5,b=h==null?null:RB[rBand(h)];
+ const in24=rs.filter(o=>o.ms<=24*36e5).length,best=rs.length?Math.min(...rs.map(o=>o.ms)):null,worst=rs.length?Math.max(...rs.map(o=>o.ms)):null;
+ return `<section class="card"><div class="ch"><h2>Tempo di risposta</h2></div>
+ <div class="rgauge"><div class="rgl">${gaugeSvg(h)}<div class="rgv"><b>${durIt(av)}</b><span class="small mut">in media${Y!=null?' nel '+Y:''}</span></div></div>
+ <div class="rgr">${b?`<p class="rverd" style="--vc:${b[2]}"><span class="rvi" aria-hidden="true">${b[3]}</span><b>${b[1]}</b></p><p style="margin:6px 0 12px">${b[4]}</p>
+ <div class="hb" style="grid-template-columns:auto auto;justify-content:start;column-gap:16px"><span class="small mut">Risposte misurate</span><b>${rs.length}</b><span class="small mut">Entro 24 ore</span><b>${Math.round(in24/rs.length*100)}% <span class="small mut" style="font-weight:400">(${in24} su ${rs.length})</span></b><span class="small mut">La più veloce</span><b>${durIt(best)}</b><span class="small mut">La più lenta</span><b>${durIt(worst)}</b></div>`
+ :`<p style="margin:0 0 8px"><b>Ancora nessun dato</b></p><p class="small mut" style="margin:0">Il tempo si misura da quando arriva la richiesta a quando la sposti da «Da gestire» a un altro stato (es. «Contattato»). Cambia lo stato appena rispondi e qui vedrai come stai andando.</p>`}
+ <div class="ckeys" style="margin-top:12px">${RB.map((r,i)=>`<span class="ckey"><i style="background:${r[2]};height:10px;width:10px;border-radius:3px"></i>${r[1]} · ${['meno di 4 h','entro 24 h','entro 48 h','oltre 48 h'][i]}</span>`).join('')}</div></div></div>
+ ${rs.length?`<details style="margin-top:10px"><summary class="small mut" style="cursor:pointer">Ultime risposte</summary><div class="scroll"><table class="stack"><thead><tr><th>Persona</th><th>Arrivata</th><th class="num">Risposta dopo</th></tr></thead><tbody>${rs.slice(0,15).map(o=>{const bb=RB[rBand(o.ms/36e5)];return `<tr><td><b>${esc(o.x.l.name)}</b></td><td>${dIt(o.x.l.dt)}</td><td class="num"><span class="rdot" style="background:${bb[2]}" aria-hidden="true"></span>${durIt(o.ms)} <span class="small mut">${bb[1]}</span></td></tr>`}).join('')}</tbody></table></div></details>`:''}
+ <p class="small mut" style="margin:10px 0 0">Conta dal momento in cui arriva la richiesta a quando cambi il suo stato: cambialo appena hai risposto.</p></section>`}
 function leadGroup(infos,key){const m=new Map();for(const x of infos){const k=key(x)||'—';const g=m.get(k)||{n:0,c:0,p:0,rev:0};g.n++;if(x.st==='cliente')g.c++;if(x.st==='persa')g.p++;g.rev+=x.rev;m.set(k,g)}return [...m].sort((a,b)=>b[1].n-a[1].n)}
 function dIt(s){const [y,m,d]=String(s||'').split('-').map(Number);return y?`${d} ${MESI[m-1].slice(0,3).toLowerCase()}${y!==CY?' '+y:''}`:''}
 /* foglio Google delle richieste */
@@ -1884,7 +1909,7 @@ function vRichieste(){
  <section class="card"><div class="ch"><h2>Elenco</h2><div class="row" style="margin:0">${e||ui.ladd?'':'<button type="button" class="sm" id="ladd">+ Aggiungi a mano</button>'}<input id="lq" type="search" placeholder="Cerca nome, note…" value="${esc(ui.lq||'')}" style="max-width:240px" aria-label="Cerca richieste"></div></div>
  <div class="scroll" style="max-width:100%"><div class="seg" role="group" aria-label="Mostra">${[['gest',`Da gestire (${all.filter(x=>daGest(x.l)).length})`],['aperte','In corso'],['tutte','Tutte'],['clienti','Clienti'],['perse','Perse']].map(([v,t])=>`<label><input type="radio" name="lfl" value="${v}"${flt===v?' checked':''}><span>${t}</span></label>`).join('')}</div></div>
  ${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Persona</th><th>Canale</th><th>Stato</th><th><span hidden>Azioni</span></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`:`<p class="mut">${n?(flt==='gest'?'Nessuna richiesta da gestire: sono tutte prese in carico.':'Nessuna richiesta in questo elenco.'):'Ancora nessuna richiesta: aggiungi la prima qui sopra.'}</p>`}</section>
- ${sheetCard()}<section class="card"><div class="ch"><h2>Richieste ${Y??'di tutti gli anni'}</h2><a href="#assistente"><button type="button" class="sm pri" id="lask">Analizza le richieste con l'assistente</button></a></div>
+ ${respCard(all,Y)}${sheetCard()}<section class="card"><div class="ch"><h2>Richieste ${Y??'di tutti gli anni'}</h2><a href="#assistente"><button type="button" class="sm pri" id="lask">Analizza le richieste con l'assistente</button></a></div>
  <p class="mut" style="margin:6px 0 0">Le richieste dei nuovi clienti, dal primo contatto alla prima fattura. Quando a nome della persona c'è una fattura, la richiesta diventa «cliente» da sola e vedi quanto ti ha portato.</p>
  <div class="kpis"><div class="kpi acc"><span>Richieste</span><b>${n}</b><small>${open.length} aperte</small></div>
  <div class="kpi ${closed?(pct>=50?'sdk pos':'dk'):''}"><span>Diventate clienti</span><b>${cl.length}</b><small>${closed?`${pct}% di quelle chiuse (${closed})`:'nessuna chiusa per ora'}</small></div>
