@@ -2507,9 +2507,14 @@ const KDEF=[
 const kFmt=(u,x)=>x==null||!isFinite(x)?'—':u==='eur'?eur0(x):u==='eurh'?eur0(x)+'/h':u==='h'?simHn(x)+' h':u==='pct'?Math.round(x)+'%':String(Math.round(x));
 function kNow(D,K){const G=agSum(),ag=G&&G.on.length;return {mese:K.R/12,cli:K.n,coa:K.g.co.n,val:K.avg,eh:ag?G.eh:K.eh,ore:ag?G.avg:K.H/52,conv:K.cv*100,persi:D.lost}}
 /* proposta di obiettivi a partire dall'obiettivo di fatturato e dal piano di «Quante ore lavorare» */
+/* quanti clienti in tutto servono per un fatturato al mese, con un certo numero di coaching (più coaching = meno clienti) */
+function cliMix(K,Gm,coa){const nc=K.g.co.n,no=K.n-nc,G=SIM().gest,gc=((G&&G.co)||[]).filter(c=>!c.pausa&&+c.price>0),gA=gc.length?gc.reduce((x,c)=>x+(+c.price),0)/gc.length:0,
+ /* coaching: chi ha iniziato da poco ha pagato solo qualche rata, quindi uso il valore del percorso all'anno (gestionale) se è più alto */
+ aCo=Math.max(nc?K.g.co.R/nc:0,gA),aPt=no?(K.R-K.g.co.R)/no:0;if(!aPt||!aCo)return null;
+ const others=Math.max(0,Math.ceil((Gm*12-coa*aCo)/aPt));const hCo=nc?K.g.co.H/nc:0,hPt=no?(K.H-K.g.co.H)/no:0;return {coa,others,tot:coa+others,aCo,aPt,swap:aCo/aPt,hCo,hPt,hw:(coa*hCo+others*hPt)/52}}
 function kPropose(D,K){const A=objAnnual();if(!A.set)return null;const Gm=A.G/12,W=mixWeek(),hw=mixHB(W),nc=mixNeedC(hw.a*WK,Gm),r=mixSolve(hw.a*WK,(nc!=null?Math.max(nc,hw.c):hw.c)*WK,Gm),V=simV();
- const coa=V.filter(mixIsCo).reduce((x,p)=>x+(r.q[p.id]||0),0),val1=K.avg*1.1||Gm*12/10,cli=Math.max(K.n,Math.ceil(Gm*12/val1));
- return {mese:Math.round(Gm),cli,coa:Math.max(K.g.co.n+1,Math.round(coa)),val:Math.round(Gm*12/cli),eh:Math.round(r.hrs?r.rev/r.hrs:K.eh),ore:Math.max(Math.round(r.hrs/52*2)/2,Math.round(K.H/52*2)/2),conv:Math.min(100,Math.round(K.cv*100)+10),persi:Math.floor(D.lost*0.6)}}
+ const coa=V.filter(mixIsCo).reduce((x,p)=>x+(r.q[p.id]||0),0),val1=K.avg*1.1||Gm*12/10,coaP=Math.max(K.g.co.n+1,Math.round(coa)),cm=cliMix(K,Gm,coaP),cli=cm?cm.tot:Math.max(K.n,Math.ceil(Gm*12/val1));
+ return {mese:Math.round(Gm),cli,coa:coaP,val:Math.round(Gm*12/cli),eh:Math.round(r.hrs?r.rev/r.hrs:K.eh),ore:Math.max(Math.round(r.hrs/52*2)/2,Math.round(K.H/52*2)/2),conv:Math.min(100,Math.round(K.cv*100)+10),persi:Math.floor(D.lost*0.6)}}
 function vAttuale(){const sm=SIM(),D=actData(),K=actKpis(D),A=D.act;
  if(!A.length)return `<section class="card"><p class="mut">Non risulta nessun cliente attivo: i clienti diventano «attivi» quando hanno una fattura negli ultimi 60 giorni, oppure se li segni come attivi in Business → Clienti.</p></section>`;
  const kpi=(t,v,sub,cls='')=>`<div class="kpi ${cls}"><span>${t}</span><b>${v}</b><small>${sub}</small></div>`;
@@ -2525,9 +2530,12 @@ function vAttuale(){const sm=SIM(),D=actData(),K=actKpis(D),A=D.act;
  const pr=[...pk.values()].sort((a,b)=>b.R-a.R).map(o=>`<tr><td><b>${o.p?esc(o.p.name):'Altro'}</b></td><td class="num">${o.n}</td><td class="num">${eur0(o.R/o.n)}</td><td class="num">${o.H?eur0(o.R/o.H)+'/h':'—'}</td></tr>`).join('');
  const lst=A.slice().sort((a,b)=>b.R-a.R).map(a=>`<tr><td><b>${esc(a.name)}</b><span class="tag">${a.since<1?'nuovo':a.since>=12?'da più di un anno':'da '+a.since+(a.since===1?' mese':' mesi')}</span></td><td><i class="mxd ${a.grp}"></i>${a.main?esc(a.main.name.replace(/\s*\(.*\)/,'')):'—'}</td><td class="num">${eur0(a.R)}</td><td class="num">${simHn(a.H)} h</td><td class="num">${a.H?eur0(a.R/a.H)+'/h':'—'}</td><td class="num">${a.last.d||1}/${a.last.m+1}/${a.last.y}</td></tr>`).join('');
  const N=kNow(D,K),T=sm.kpi||{},P=kPropose(D,K);
+ const GmT=+T.mese>0?+T.mese:(P?P.mese:N.mese),coaT=+T.coa>0?+T.coa:(P?P.coa:N.coa);
  const hint={mese:t=>`mancano ${eur0(t-N.mese)} al mese: vedi «Quante ore lavorare» per come dividerli tra Personal e Coaching`,
-  cli:t=>`servono ${Math.ceil(t-N.cli)} clienti in più${K.cv?`: con il ${Math.round(K.cv*100)}% di conversione sono circa ${Math.ceil((t-N.cli)/K.cv)} richieste`:''}`,
-  coa:t=>`${Math.ceil(t-N.coa)} coaching in più: proponilo prima ai ${K.g.pt.n} clienti Personal`,
+  cli:t=>{const c=cliMix(K,GmT,coaT);const more=Math.ceil(t-N.cli),rq=K.cv&&more>0?`: con il ${Math.round(K.cv*100)}% di conversione sono circa ${Math.ceil(more/K.cv)} richieste`:'';
+   if(!c)return `servono ${more} clienti in più${rq}`;
+   return `con ${c.coa} coaching per arrivare a ${eur0(GmT)} al mese ti bastano <b>${c.tot} clienti</b> (${c.coa} coaching + ${c.others} Personal, circa ${simHn(Math.round(c.hw*2)/2)} h a settimana)${Math.abs(t-c.tot)>=1?` · l'obiettivo che hai scritto è ${t>c.tot?'più alto':'più basso'} di ${Math.abs(Math.round(t-c.tot))}`:''} · oggi ne hai ${N.cli}${more>0?`, ne mancano ${more}${rq}`:''}`},
+  coa:t=>{const c=cliMix(K,GmT,t);return `${Math.ceil(t-N.coa)} coaching in più: proponilo prima ai ${K.g.pt.n} clienti Personal${c?`. Un coaching ti paga in media ${eur0(c.aCo)} all'anno, un Personal ${eur0(c.aPt)}: il numero di clienti cambia poco (con ${t} coaching ti bastano ${c.tot} clienti in tutto), ma ${c.hCo&&c.hPt?`un coaching ti costa circa ${Math.round(c.hCo)} h all'anno e un Personal ${Math.round(c.hPt)} h: il vantaggio del coaching sono le ore (${simHn(Math.round(c.hw*2)/2)} h a settimana con questo mix)`:'il coaching ti costa meno ore'}`:''}`},
   val:t=>`ogni cliente deve pagarti ${eur0(t-N.val)} in più all'anno: passa chi fa i 10 PT al coaching, aggiungi le visite di monitoraggio`,
   eh:()=>{const b=simV().filter(p=>simH(p)>0).sort((a,b)=>b.price/simH(b)-a.price/simH(a)).slice(0,3).map(p=>`${esc(p.name.replace(/\s*\(.*\)/,''))} ${eur0(p.price/simH(p))}/h`).join(', ');return `vendi di più quello che rende di più all'ora: ${b}`},
   ore:t=>t>N.ore?`${simHn(t-N.ore)} h in più a settimana rispetto a oggi: mettile soprattutto sul coaching (vedi «Quante ore lavorare»)`:`${simHn(N.ore-t)} h in meno a settimana: meno pacchetti PT, più coaching (vedi «Quante ore lavorare»)`,
@@ -2536,7 +2544,7 @@ function vAttuale(){const sm=SIM(),D=actData(),K=actKpis(D),A=D.act;
  const krow=x=>{const nw=N[x.k],t=T[x.k],has=t!=null&&t!=='',ok=has&&(x.d>0?nw>=t-0.01:x.d<0?nw<=t+0.01:Math.abs(nw-t)<0.25);
   return `<tr class="${has?ok?'khit':'kmiss':''}"><td><b>${x.t}</b>${x.ag&&agSum()?'<span class="tag">dall\'agenda</span>':''}</td><td class="num"><b>${kFmt(x.u,nw)}</b></td>
   <td class="num"><input class="kin" data-kpi="${x.k}" inputmode="decimal" value="${has?String(+t).replace('.',','):''}" placeholder="${P&&P[x.k]!=null?String(P[x.k]).replace('.',','):''}" aria-label="Obiettivo: ${x.t}"></td>
-  <td>${!has?'<span class="mut small">scrivi un obiettivo</span>':ok?`<b class="tpos">${x.d===0?'✓ in linea':'✓ raggiunto'}</b>${x.k==='conv'&&K.CV&&K.CV.closed?`<span class="small"> · ${hint.conv(+t)}</span>`:''}`:`<span class="small">${hint[x.k](+t)}</span>`}</td></tr>`};
+  <td>${!has?'<span class="mut small">scrivi un obiettivo</span>':ok?`<b class="tpos">${x.d===0?'✓ in linea':'✓ raggiunto'}</b>${(x.k==='conv'&&K.CV&&K.CV.closed)||x.k==='cli'?`<span class="small"> · ${hint[x.k](+t)}</span>`:''}`:`<span class="small">${hint[x.k](+t)}</span>`}</td></tr>`};
  return `<section class="card"><div class="ch"><h2>Situazione attuale</h2></div>
  <p class="mut" style="margin:6px 0 0">I tuoi <b>${K.n} clienti attivi</b> di oggi e quanto ti hanno pagato negli <b>ultimi 12 mesi</b> (fatture vere, ai prezzi che pagano davvero). Un cliente è attivo se ha una fattura negli ultimi 60 giorni, o se l'hai segnato tu come attivo in Business → Clienti.</p>
  ${kp}
