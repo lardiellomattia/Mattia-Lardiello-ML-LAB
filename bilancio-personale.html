@@ -270,6 +270,13 @@ mark.rph{background:var(--acc);color:var(--ink);font-weight:700;border-radius:5p
 #simres .sct{height:16px;background:#e6e6e3;border-radius:4px}#simres .sct i{border-radius:4px}
 .simlg{display:flex;align-items:center;gap:6px}.simlg i{display:inline-block;width:2px;height:12px;background:#0d0d0d}#simres .scmark{top:-5px;bottom:-5px}
 .simmini{position:sticky;top:0;z-index:5;background:#0d0d0d;color:#fff;border-radius:12px;padding:8px 14px;margin:0 0 10px;font-size:13px;display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;box-shadow:0 6px 16px rgba(0,0,0,.12)}.simmini b{font-size:15px}.simmini .ok{color:#7fe0a5}.simmini .ko{color:#ffbf00}.simmini .red{color:#ff8a8a}.simmini .ok::before{display:none}
+.okpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:12px 0 16px}
+.oleg{display:flex;gap:16px;flex-wrap:wrap;color:#6b6b6b;margin:0 0 8px}.lg.otg{background:#e3e3df;border:1px solid #c9c9c4}.lg.ogot{background:#0d0d0d}.lg.otodo{height:3px;background:var(--acc);border-radius:2px;vertical-align:3px}
+.ochart{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;height:200px;align-items:end;margin:0 0 14px;padding-top:6px}
+.ocol{display:flex;flex-direction:column;align-items:stretch;height:100%;gap:4px}.ocol .om{font-size:11px;color:#6b6b6b;text-align:center}.ocol.now .om{color:#0d0d0d;font-weight:700}
+.obar{position:relative;flex:1}.obar i{position:absolute;bottom:0;border-radius:4px 4px 0 0}.obar .otg{left:0;right:0;background:#ecece8;border:1px solid #d6d6d1;border-bottom:0}.obar .ogot{left:22%;right:22%;background:#0d0d0d}.obar .ogot.hit{background:#1e9e5a}
+.obar .otodo{position:absolute;left:8%;right:8%;height:3px;background:var(--acc);border-radius:2px;margin-bottom:-1.5px}
+.otab th small{display:block;font-weight:400;color:#6b6b6b;font-size:11px}.otab tr.onow td{background:#fff8e1}
 .simtot{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;background:var(--soft)}
 .simbar{height:14px;border-radius:8px;background:#e6e6e3;overflow:hidden}.simbar i{display:block;height:100%;background:var(--acc);border-radius:8px;transition:width .15s}.simbar i.done{background:#1e9e5a}
 .simk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}.simk span{display:flex;flex-direction:column}.simk b{font-size:20px}.simk small{color:var(--mut);font-size:12px}
@@ -297,7 +304,7 @@ mark.rph{background:var(--acc);color:var(--ink);font-weight:700;border-radius:5p
 <header class="wrap">
   <claude-header class="top"><a href="#home" class="homelink" title="Vai alla Home" aria-label="ML LAB — Business, vai alla Home"><div class="logo" aria-hidden="true">€</div><div class="brand"><h1>ML LAB — Business</h1><small>Richieste, fatture, conti e tasse</small></div></a><a id="goCoach" href="https://claude.ai/artifact/GDyvFgvBUXL5ujQV1ayW1M" target="mllab-coaching" title="Apri il gestionale del coaching" style="text-decoration:none"><button type="button" class="sm" tabindex="-1">Gestionale coaching ↗</button></a><button type="button" id="hbak" class="sm" title="Salva un backup su Google Drive">☁︎ Backup</button><button type="button" id="upl" class="sm pri">Carica file o screenshot</button><input type="file" id="uplf" multiple accept=".csv,text/csv,.xlsx,.xls,image/*,.pdf,application/pdf" hidden><span id="sync" class="sync">Solo su questo dispositivo</span><button type="button" id="inst" class="sm" hidden>Installa come app</button></claude-header>
   <div class="navrow">
-   <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#home">Home</a><a href="#richieste">Richieste</a><a href="#fatture">Fatture</a><a href="#movimenti">Movimenti</a><a href="#panoramica">Panoramica</a><a href="#business">Business</a><a href="#tasse">Fondo tasse</a><a href="#assistente">Assistente</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
+   <nav class="scroll" id="nav" aria-label="Sezioni"><a href="#home">Home</a><a href="#richieste">Richieste</a><a href="#fatture">Fatture</a><a href="#movimenti">Movimenti</a><a href="#panoramica">Panoramica</a><a href="#business">Business</a><a href="#obiettivi">Obiettivi</a><a href="#tasse">Fondo tasse</a><a href="#assistente">Assistente</a><a href="#ricorrenti">Ricorrenti</a><a href="#categorie">Categorie</a><a href="#dati">Importa / esporta</a></nav>
    <label class="ysel"><span>Anno</span><select id="years" aria-label="Anno"></select></label>
   </div>
   <div id="ptitle" class="ptitle"></div>
@@ -314,7 +321,7 @@ mark.rph{background:var(--acc);color:var(--ink);font-weight:700;border-radius:5p
 const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const MACRO_DEF=['PRIMARI','DISCREZIONALI','DUREVOLI'];
 const PAL=['#0d0d0d','#ffbf00','#9a9a96','#ffdf80','#4a4a48','#d4d4d0','#ffefbf'];
-const TABS=['home','richieste','fatture','movimenti','panoramica','business','assistente','tasse','ricorrenti','categorie','dati'];
+const TABS=['home','richieste','fatture','movimenti','panoramica','business','obiettivi','assistente','tasse','ricorrenti','categorie','dati'];
 const LS='mlfin.v1',LSU='mlfin.ui';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -332,7 +339,7 @@ let S={years:{},settings:{budgets:{},recurring:[]},inv:{}};
 try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.years)S=j}catch(e){}
 S.settings||={};S.settings.budgets||={};S.settings.recurring||=[];S.inv||={};
 let lastPos=null;let ui={year:null,f:{m:'',cat:'',macro:'',type:'',q:''},limit:300,edit:null,fm:'',fq:'',fedit:null};
-try{const u=JSON.parse(localStorage.getItem(LSU));if(u){ui.year=u.year??null;ui.f={...ui.f,...(u.f||{})};if(u.bt)ui.bt=u.bt;if(u.tab)lastPos={tab:u.tab,y:+u.y||0}}}catch(e){}
+try{const u=JSON.parse(localStorage.getItem(LSU));if(u){ui.year=u.year??null;ui.f={...ui.f,...(u.f||{})};if(u.bt)ui.bt=u.bt;if(u.ot)ui.ot=u.ot;if(u.oy)ui.oy=u.oy;if(u.tab)lastPos={tab:u.tab,y:+u.y||0}}}catch(e){}
 let tab='home';
 
 const invYears=()=>Object.keys(S.inv||{}).filter(y=>S.inv[y]?.length).map(Number);
@@ -369,7 +376,7 @@ const undo=[];
 function status(t){$('#sync').textContent=t}
 function snap(){undo.push(JSON.stringify(S));if(undo.length>30)undo.shift()}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
-function saveUi(){try{localStorage.setItem(LSU,JSON.stringify({year:ui.year,f:ui.f,tab,bt:ui.bt||null,y:Math.round(window.scrollY||0)}))}catch(e){}}
+function saveUi(){try{localStorage.setItem(LSU,JSON.stringify({year:ui.year,f:ui.f,tab,bt:ui.bt||null,ot:ui.ot||null,oy:ui.oy||null,y:Math.round(window.scrollY||0)}))}catch(e){}}
 function commit(keys,rerender=true){saveLocal();for(const k of keys)dirty.add(String(k));clearTimeout(ft);ft=setTimeout(flush,500);if(rerender)render()}
 async function flush(){
  if(!db||!ready||busy||!dirty.size)return;busy=true;status('Salvataggio…');
@@ -2160,8 +2167,64 @@ Niente premesse, massimo 250 parole oltre alla tabella. Non inventare servizi o 
   const pr=simParse(tx);if(Object.keys(pr).length){const b=document.createElement('button');b.type='button';b.className='sm';b.style.marginTop='8px';b.textContent='Usa questa proposta nelle barre';b.onclick=()=>{snap();sm.q=pr;commit(['settings'],false);simPaint();toast('Barre impostate come la proposta AI',doUndo)};out.appendChild(b)}}}
  catch(e){if(st.isConnected&&!ctl.signal.aborted){st.textContent='';out.textContent=RP_ERR[e&&e.code]||'Analisi non riuscita: riprova.'}}
  finally{if(go.isConnected){go.disabled=false;go.textContent='✦ Rifai l\'analisi AI'}}}
+/* ---------- obiettivi e KPI ---------- */
+/* obiettivo annuo lordo dal simulatore (che può essere al mese, all'anno, lordo o netto) */
+function objAnnual(){const sm=SIM(),c=simCalc();const k=sm.per==='anno'?1:12;return {G:c.G*k,T:c.T*k,nett:c.nett,set:c.T>0}}
+function objWeights(Y){const sm=SIM();if(sm.dist==='stag'){const mp=bizMonths(Y-1,true).map(x=>x.g),t=mp.reduce((a,x)=>a+x,0);if(t>0&&mp.filter(x=>x>0).length>=6)return {w:mp.map(x=>x/t),stag:true}}return {w:Array(12).fill(1/12),stag:false}}
+function objData(Y){const A=objAnnual(),W=objWeights(Y),mo=bizMonths(Y,true),cur=Y<CY?12:Y>CY?0:CM;/* mesi chiusi: prima del mese in corso */
+ const tg=W.w.map(w=>A.G*w),g=mo.map(x=>x.g);const done=g.slice(0,cur).reduce((a,x)=>a+x,0),curG=Y===CY?g[CM]:0,ytd=done+curG;
+ const exp=tg.slice(0,cur).reduce((a,x)=>a+x,0)+(Y===CY?tg[CM]*Math.min(1,new Date().getDate()/new Date(Y,CM+1,0).getDate()):0);
+ const left=Math.max(0,A.G-ytd);const remW=W.w.slice(cur).reduce((a,x)=>a+x,0);/* da fare: il resto, diviso sui mesi rimasti con gli stessi pesi */
+ const todo=W.w.map((w,m)=>m<cur?null:remW>0?left*w/remW:0);
+ return {A,W,mo,cur,tg,g,ytd,exp,left,todo,remN:12-cur}}
+function vObiettivi(){const sm=SIM(),oy=ui.oy||(CM>=11?CY+1:CY),Y=oy,ot=ui.ot||'mesi';
+ const top=`<section class="card"><div class="ch"><h2>Obiettivi e KPI</h2>
+ <div class="seg" role="group" aria-label="Sezione"><label><input type="radio" name="ot" value="mesi"${ot==='mesi'?' checked':''}><span>Mese per mese</span></label><label><input type="radio" name="ot" value="servizi"${ot==='servizi'?' checked':''}><span>Servizi e ore</span></label></div></div>
+ <p class="mut" style="margin:6px 0 0">${ot==='mesi'?'Quanto devi fatturare ogni mese per arrivare all\'obiettivo dell\'anno, e come stai andando.':'Quante vendite di ogni servizio ti servono e quante ore di lavoro ti costano.'}</p></section>`;
+ if(ot==='servizi')return top+vSim();
+ const d=objData(Y),A=d.A,pl=n=>n===1?'mese':'mesi';
+ if(!A.set)return top+`<section class="card"><p>Non hai ancora un obiettivo. Scrivilo in <button type="button" class="sm" data-ot="servizi">Servizi e ore</button> (al mese o all'anno, lordo o netto): qui lo vedi diviso mese per mese.</p></section>`;
+ const conv=(()=>{const L=LEADS().filter(l=>String(l.dt).slice(0,4)==String(Y));if(!L.length)return null;return {n:L.length,c:L.filter(l=>stOf(l)==='cliente').length}})();
+ const rs=LEADS().filter(l=>String(l.dt).slice(0,4)==String(Y)).map(respMs).filter(x=>x!=null).sort((a,b)=>a-b),rmed=rs.length?rs[Math.floor(rs.length/2)]:null;
+ const net=d.mo.slice(0,Y===CY?CM+1:d.cur).reduce((a,x)=>a+x.res,0),gap=d.ytd-d.exp,pct=A.G?d.ytd/A.G*100:0;
+ const perM=d.remN?d.left/d.remN:0;
+ const kpi=(t,v,sub,cls='')=>`<div class="kpi ${cls}"><span>${t}</span><b>${v}</b><small>${sub}</small></div>`;
+ const kp=`<div class="kpis okpis">
+  ${kpi(`Obiettivo ${Y}`,eur0(A.G),A.nett?`lordi · per avere ${eur0(A.T)} netti`:`fatturato lordo · ${eur0(A.G/12)} al mese in media`,'acc')}
+  ${kpi(Y>CY?'Fatturato finora':`Fatturato ${Y===CY?'da gennaio a oggi':Y}`,eur0(d.ytd),`${Math.round(pct)}% dell'obiettivo`)}
+  ${Y===CY?kpi('Sei in linea?',gap>=0?'+'+eur0(gap):'−'+eur0(-gap),gap>=0?`avanti rispetto a dove dovresti essere oggi (${eur0(d.exp)})`:`indietro rispetto a dove dovresti essere oggi (${eur0(d.exp)})`,gap>=0?'sdk pos':'sdk neg'):''}
+  ${d.remN?kpi('Da fare ogni mese',eur0(perM),d.remN===1?(Y===CY?'nel mese in corso, l\'ultimo dell\'anno':'nel mese che resta'):`in media nei ${d.remN} mesi che restano${Y===CY?' (compreso questo)':''}`):kpi('Risultato',d.ytd>=A.G?'✓ raggiunto':'−'+eur0(A.G-d.ytd),'anno chiuso')}
+  ${Y<=CY?kpi('Ti resta in tasca',eur0(net),'dopo tasse e costi reali, finora'):''}
+  ${conv?kpi('Richieste → clienti',Math.round(conv.c/conv.n*100)+'%',`${conv.c} clienti su ${conv.n} richieste`):''}
+  ${rmed!=null?kpi('Tempo di risposta',durIt(rmed),'mediana, giorni lavorativi'):''}</div>`;
+ const mx=Math.max(1,...d.tg,...d.g,...d.todo.map((x,m)=>(x||0)+(Y===CY&&m===CM?d.g[m]:0)))*1.08;
+ const cols=MESI.map((mn,m)=>{const past=m<d.cur,now=Y===CY&&m===CM,t=d.tg[m],g=d.g[m],td=d.todo[m];const ok=g>=t-0.5;
+  return `<div class="ocol${now?' now':''}" title="${mn} ${Y}: obiettivo ${eur0(t)}${past||now?` · fatturato ${eur0(g)}`:''}${td!=null&&!past?` · da fare ${eur0(td)}`:''}">
+   <div class="obar"><i class="otg" style="height:${(t/mx*100).toFixed(1)}%"></i>${past||now?`<i class="ogot${ok?' hit':''}" style="height:${(g/mx*100).toFixed(1)}%"></i>`:''}${!past&&td!=null?`<em class="otodo" style="bottom:${(((now?g:0)+td)/mx*100).toFixed(1)}%"></em>`:''}</div>
+   <span class="om">${mn.slice(0,3)}</span></div>`}).join('');
+ let cumT=0,cumG=0;const rows=MESI.map((mn,m)=>{const past=m<d.cur,now=Y===CY&&m===CM,t=d.tg[m],g=d.g[m],td=d.todo[m];cumT+=t;if(past||now)cumG+=g;const df=g-t;
+  return `<tr class="${now?'onow':''}"><td><b>${mn}</b>${now?' <span class="tag">in corso</span>':''}</td><td class="num">${eur0(t)}</td><td class="num">${past||now?eur0(g):'<span class="mut">—</span>'}</td>
+  <td class="num">${past?`<span class="${df>=0?'tpos':'tneg'}">${df>=0?'+':'−'}${eur0(Math.abs(df))}</span>`:now?`<span class="mut">${g>=t?'✓ fatto':'mancano '+eur0(t-g)}</span>`:'<span class="mut">—</span>'}</td>
+  <td class="num">${now&&td!=null?`<b>ancora ${eur0(td)}</b><span class="tag">totale del mese ${eur0(g+td)}</span>`:!past&&td!=null?`<b>${eur0(td)}</b>${Math.abs(td-t)>=1?`<span class="tag ${td>t?'neg':''}">${td>t?'+':'−'}${eur0(Math.abs(td-t))} sul piano</span>`:''}`:'<span class="mut">—</span>'}</td>
+  <td class="num">${past||now?`${eur0(cumG)} <span class="mut">/ ${eur0(cumT)}</span>`:`<span class="mut">${eur0(cumT)}</span>`}</td></tr>`}).join('');
+ const ys=[CY-1,CY,CY+1];
+ return top+`<section class="card"><div class="ch"><h2>Mese per mese · ${Y}</h2><div class="row" style="gap:10px;flex-wrap:wrap">
+  <div class="seg" role="group" aria-label="Anno">${ys.map(y=>`<label><input type="radio" name="oy" value="${y}"${y===Y?' checked':''}><span>${y}</span></label>`).join('')}</div>
+  <div class="seg" role="group" aria-label="Come dividere l'obiettivo"><label><input type="radio" name="odist" value="ugu"${sm.dist!=='stag'?' checked':''}><span>Uguale ogni mese</span></label><label><input type="radio" name="odist" value="stag"${sm.dist==='stag'?' checked':''}><span>Come il ${Y-1}</span></label></div></div></div>
+ ${sm.dist==='stag'&&!d.W.stag?`<p class="small mut">Il ${Y-1} non ha abbastanza mesi con fatture: divido in parti uguali.</p>`:''}
+ ${kp}
+ <div class="oleg small"><span><i class="lg otg"></i>Obiettivo del mese</span><span><i class="lg ogot"></i>Fatturato (verde = obiettivo del mese raggiunto)</span><span><i class="lg otodo"></i>Da fare per recuperare</span></div>
+ <div class="ochart" role="img" aria-label="Obiettivo e fatturato mese per mese ${Y}">${cols}</div>
+ <div class="scroll"><table class="otab"><thead><tr><th>Mese</th><th class="num">Obiettivo</th><th class="num">Fatturato</th><th class="num">Differenza</th><th class="num">Da fare<small>per arrivare a fine anno</small></th><th class="num">Progressivo<small>fatto / obiettivo</small></th></tr></thead><tbody>${rows}</tbody></table></div>
+ <p class="small mut" style="margin:12px 0 0">L'obiettivo viene da <button type="button" class="sm" data-ot="servizi">Servizi e ore</button>: ${eur0(A.G)} lordi all'anno${A.nett?` (cioè ${eur0(A.T)} netti dopo tasse e costi)`:''}. «Uguale ogni mese» lo divide per 12; «Come il ${Y-1}» lo divide come hai fatturato l'anno prima (mesi forti e mesi deboli). «Da fare» ridivide quello che manca sui mesi che restano: se un mese va male, i mesi dopo salgono.</p></section>`}
+function setupObiettivi(){
+ for(const r of document.querySelectorAll('input[name=ot]'))r.onchange=()=>{ui.ot=r.value;saveUi();render()};
+ for(const b of document.querySelectorAll('[data-ot]'))b.onclick=()=>{ui.ot=b.dataset.ot;saveUi();render();window.scrollTo(0,0)};
+ for(const r of document.querySelectorAll('input[name=oy]'))r.onchange=()=>{ui.oy=+r.value;saveUi();render()};
+ for(const r of document.querySelectorAll('input[name=odist]'))r.onchange=()=>{snap();SIM().dist=r.value;commit(['settings'])};
+ setupSim()}
 function bizNav(bt,secs){let n=0;const b=(k,t)=>{n++;return `<button type="button" data-bt="${k}" class="bitem${bt===k?' on':''}" aria-pressed="${bt===k}"><span class="bn">${String(n).padStart(2,'0')}</span><span class="bl">${esc(t)}</span><span class="ba" aria-hidden="true">→</span></button>`};
- const num=[b('andamento','Andamento'),b('confronto','Confronto anni'),b('listino','Listino prezzi'),b('obiettivo','Obiettivo di fatturato'),b('clienti','Clienti'),b('costi','Costi e obiettivi')].join(''),pl=[...secs.map((x,i)=>b('p'+i,secLabel(x.title))),b('piano','Tutto il piano')].join('');
+ const num=[b('andamento','Andamento'),b('confronto','Confronto anni'),b('listino','Listino prezzi'),b('clienti','Clienti'),b('costi','Costi e obiettivi')].join(''),pl=[...secs.map((x,i)=>b('p'+i,secLabel(x.title))),b('piano','Tutto il piano')].join('');
  return `<section class="card bnav"><div class="bhead"><h2 class="bttl">Il tuo <span class="hl">business</span></h2><a href="#assistente" class="bak"><button type="button" class="sm pri" id="bask">Chiedi all'assistente</button></a></div>
  <p class="mut" style="margin:6px 0 0">I numeri dello studio e il tuo business plan, divisi per argomento: tocca una voce per aprirla.</p>
  <div class="bgl">Numeri</div><div class="blist">${num}</div><div class="bgl">Piano</div><div class="blist">${pl}</div></section>`}
@@ -2181,7 +2244,7 @@ function vBusiness(){
   return `<tr${ui.pedit===p.id?' class="edit"':''}><td><b>${esc(p.name)}</b>${p.note?`<span class="tag">${esc(p.note)}</span>`:''}</td><td class="num">${eur0(p.price)}${p.nr?`<span class="tag">${p.nr} rate da ${eur0(p.rata)}</span>`:''}${op?`<span class="tag">già clienti: ${eur0(op.price)}${op.nr?' ('+op.nr+' × '+eur0(op.rata)+')':''}</span>`:''}</td><td>${p.serv?esc(p.serv):'<span class="mut">—</span>'}</td><td class="num">${inv.length?`${inv.length}<span class="tag">${at} a listino · media ${eur0(avg)}</span>`:'<span class="mut">—</span>'}</td><td class="act"><button type="button" data-ped="${esc(p.id)}">Modifica</button><button type="button" data-pdel="${esc(p.id)}">Elimina</button></td></tr>`}).join('');
  const pe=ui.pedit&&B.prices.find(p=>p.id===ui.pedit);
  const P=planParts(B.plan);let bt=ui.bt||'andamento';if(/^p\d+$/.test(bt)&&!P.secs[+bt.slice(1)])bt='andamento';
- return `${bizNav(bt,P.secs)}${/^p\d+$/.test(bt)?vPlanSec(B,P,+bt.slice(1)):''}${bt==='confronto'?vConfronto(Y):''}${bt==='obiettivo'?vSim():''}${bt==='andamento'?`${bizChartCard(Y,bnorm)}<section class="card"><div class="ch"><h2>Andamento ${Y}</h2></div>
+ return `${bizNav(bt,P.secs)}${/^p\d+$/.test(bt)?vPlanSec(B,P,+bt.slice(1)):''}${bt==='confronto'?vConfronto(Y):''}${bt==='obiettivo'?`<section class="card"><p>L'obiettivo di fatturato ora ha una sezione tutta sua: <a href="#obiettivi"><b>Obiettivi</b></a> nel menù in alto.</p></section>`:''}${bt==='andamento'?`${bizChartCard(Y,bnorm)}<section class="card"><div class="ch"><h2>Andamento ${Y}</h2></div>
  <div class="seg" role="group" aria-label="Spese straordinarie" style="margin:10px 0 0"><label><input type="radio" name="bxo" value="norm"${bnorm?' checked':''}><span>Gestione normale</span></label><label><input type="radio" name="bxo" value="all"${bnorm?'':' checked'}><span>Tutto, con le straordinarie</span></label></div>
  <p class="mut" style="margin:6px 0 0">${bnorm?`<b>Senza le spese straordinarie</b>${cxY?` (${nxY} nel ${Y}, ${eur0(cxY)} in tutto)`:''}. `:''}Ogni mese: quanto hai fatturato, meno il ${String(rate).replace('.',',')}% di tasse, meno ${allCost(B)?'tutte le spese del conto':'le spese dello studio'} che hai davvero sostenuto quel mese${allCost(B)?' (le tasse pagate con F24 non contano: sono già nel 25%)':''}.</p>
  <div class="kpis"><div class="kpi acc"><span>Fatturato medio al mese</span><b>${eur0(avgG)}</b><small>netto ${eur0(avgN)} dopo il ${String(rate).replace('.',',')}%</small></div>
@@ -2231,7 +2294,7 @@ function vBusiness(){
  <div class="grid" style="margin-top:18px;grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Nuova parte del piano<input id="pnew" placeholder="es. Obiettivi 2027, Marketing"></label><button type="button" id="pnewadd">Aggiungi</button></div></section>`:''}`;
 }
 function setupBusiness(){
- wireCmp();setupSim();
+ wireCmp();
  {const s=$('#gsvg');if(s){s.addEventListener('pointermove',gHover);s.addEventListener('pointerleave',gLeave);s.addEventListener('pointerdown',gHover)}}
  const B=BIZ(),f=$('#pf');
  $('#bask').onclick=()=>{ui.askPre=ui.bt==='listino'?'Analizza il mio listino prezzi rispetto al business plan e ai numeri delle fatture: quali servizi rendono di più, quali sono venduti fuori listino e cosa potrei cambiare?':'Sto rispettando il mio business plan? Confronta obiettivi, prezzi e processi con i numeri reali.'};
@@ -2503,14 +2566,14 @@ function render(){
  $('#afab').hidden=tab==='assistente';
  for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+tab);
  leadBadge();
- const PT={home:['Il tuo','riepilogo'],richieste:['Le tue','richieste'],fatture:['Le tue','fatture'],movimenti:['I tuoi','movimenti'],panoramica:['La tua','panoramica'],tasse:['Il tuo','fondo tasse'],assistente:['Il tuo','assistente'],ricorrenti:['Le spese','ricorrenti'],categorie:['Le tue','categorie'],dati:['Importa ed','esporta']}[tab];
+ const PT={home:['Il tuo','riepilogo'],richieste:['Le tue','richieste'],obiettivi:['I tuoi','obiettivi'],fatture:['Le tue','fatture'],movimenti:['I tuoi','movimenti'],panoramica:['La tua','panoramica'],tasse:['Il tuo','fondo tasse'],assistente:['Il tuo','assistente'],ricorrenti:['Le spese','ricorrenti'],categorie:['Le tue','categorie'],dati:['Importa ed','esporta']}[tab];
  $('#ptitle').innerHTML=PT?`<h2 class="bttl">${PT[0]} <span class="hl">${PT[1]}</span></h2>`:'';
  $('#hero').innerHTML=tab==='panoramica'&&allRows().length?(ui.year==='all'?heroAll():heroYear(ui.year)):'';
  const main=$('#main');main.onclick=null;
  const mainNew=main.cloneNode(false);main.replaceWith(mainNew);
- const V={home:vHome,panoramica:vPanoramica,assistente:vAssistente,movimenti:vMovimenti,fatture:vFatture,richieste:vRichieste,business:vBusiness,tasse:vTasse,ricorrenti:vRicorrenti,categorie:vCategorie,dati:vDati};
+ const V={home:vHome,panoramica:vPanoramica,assistente:vAssistente,movimenti:vMovimenti,fatture:vFatture,richieste:vRichieste,business:vBusiness,obiettivi:vObiettivi,tasse:vTasse,ricorrenti:vRicorrenti,categorie:vCategorie,dati:vDati};
  mainNew.innerHTML=V[tab]();
- ({home:setupHome,assistente:setupAssistente,movimenti:setupForm,fatture:setupFatture,richieste:setupRichieste,business:setupBusiness,tasse:setupTasse,ricorrenti:setupRicorrenti,categorie:setupCategorie,dati:setupDati})[tab]?.();
+ ({home:setupHome,assistente:setupAssistente,movimenti:setupForm,fatture:setupFatture,richieste:setupRichieste,business:setupBusiness,obiettivi:setupObiettivi,tasse:setupTasse,ricorrenti:setupRicorrenti,categorie:setupCategorie,dati:setupDati})[tab]?.();
  mainNew.addEventListener('click',goClick);
  updateLists();
 }
