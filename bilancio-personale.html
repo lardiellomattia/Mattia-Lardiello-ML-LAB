@@ -420,6 +420,8 @@ function applyRemote(qs){
  }
  const keep={},keepI={};for(const k of dirty)if(k.startsWith('inv:'))keepI[k.slice(4)]=S.inv[k.slice(4)];else if(k!=='settings'&&k!=='leads')keep[k]=S.years[k];
  const ns={years:{...years,...keep},inv:{...inv,...keepI},leads:dirty.has('leads')||!leads?(S.leads||[]):leads,settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null,biz:settings.biz||S.settings.biz||null,sheet:settings.sheet||null,cats:settings.cats||[],fatt:settings.fatt||null}};
+ /* stato dei clienti: vince la modifica più recente, anche se qui ci sono altre modifiche non ancora salvate */
+ if(settings&&settings.biz&&ns.settings===S.settings){const L=(S.settings.biz||{}).cli||{},R=settings.biz.cli||{};let ch=false;const M2={...L};for(const k of new Set([...Object.keys(L),...Object.keys(R)])){const l=L[k],r=R[k];if(r&&(!l||String(r.dt||'')>String(l.dt||'')||(String(r.dt||'')===String(l.dt||'')&&r.at>(l.at||0)))){M2[k]=r;ch=true}}if(ch){ns.settings={...S.settings,biz:{...S.settings.biz,cli:M2}}}}
  if(settings&&(S.settings.fatt||settings.fatt)){const mg=fattMerge(S.settings.fatt,settings.fatt);if(ns.settings===S.settings)ns.settings={...S.settings,fatt:mg};else ns.settings.fatt=mg;
   if(stableStr(mg)!==stableStr(settings.fatt||null)){dirty.add('settings');clearTimeout(ft);ft=setTimeout(flush,800)}}
  if(stableStr(ns)===stableStr(S)){if(!dirty.size)status('Sincronizzato tra dispositivi');return}
@@ -921,7 +923,8 @@ async function fattSync(manual){
 // unisce le scelte fatte su due dispositivi: una scelta (fattura, già fatta, ignora) vale più di «da fatturare»
 function fattMerge(a,b){if(!a)return b||null;if(!b)return a;const rk=x=>x.st==='new'?(x.undo?1:0):2;const m=new Map();
  for(const x of [...(b.items||[]),...(a.items||[])]){const o=m.get(x.id);if(!o||rk(x)>rk(o)||(rk(x)===rk(o)&&!x.undo&&o.undo&&x.st!=='new'))m.set(x.id,x)}
- return {files:[...new Set([...(b.files||[]),...(a.files||[])])].slice(-800),items:[...m.values()]}}
+ /* ordine fisso: due finestre aperte arrivano allo stesso risultato e smettono di riscriversi a vicenda */
+ return {files:[...new Set([...(b.files||[]),...(a.files||[])])].sort().slice(-800),items:[...m.values()].sort((x,y)=>String(x.id).localeCompare(String(y.id)))}}
 const fattPend=()=>FT().items.filter(x=>x.st==='new'||(x.undo&&x.st!=='ign'));
 function fattMatch(it){const nm=low(norm(it.name)).split(/\s+/).filter(w=>w.length>1);if(!nm.length)return null;
  const t=new Date(it.date+'T00:00:00').getTime();
@@ -2698,7 +2701,7 @@ function setupBusiness(){
   if(el.dataset.fxa){const x=B.fixed.find(q=>q.id===el.dataset.fxa);const v=parseAmt(el.value);if(x&&v>=0){snap();x.amt=Math.round(v*100)/100;commit(['settings'])}else toast('Importo non valido');return}
   if(el.id==='btarget'){const v=parseAmt(el.value);if(v>0){snap();B.target=Math.round(v);commit(['settings'])}return}
   if(el.name==='cfl'){ui.cf=el.value;ui.bizAll=false;render();return}
-  if(el.dataset.cst!=null){const k=el.dataset.cst;B.cli||={};snap();if(!el.value)delete B.cli[k];else B.cli[k]={st:el.value,why:B.cli[k]?.why||'',dt:tdISO()};commit(['settings']);toast(el.value==='ex'?'Segnato come ex cliente: scrivi il motivo':el.value==='pausa'?'Segnato in pausa':el.value==='att'?'Segnato come attivo':'Stato automatico',doUndo);return}
+  if(el.dataset.cst!=null){const k=el.dataset.cst;B.cli||={};snap();if(!el.value)delete B.cli[k];else B.cli[k]={st:el.value,why:B.cli[k]?.why||'',dt:tdISO(),at:Date.now()};commit(['settings']);toast(el.value==='ex'?'Segnato come ex cliente: scrivi il motivo':el.value==='pausa'?'Segnato in pausa':el.value==='att'?'Segnato come attivo':'Stato automatico',doUndo);return}
   if(el.dataset.cwhy!=null){const x=(B.cli||{})[el.dataset.cwhy];if(x){snap();x.why=norm(el.value);commit(['settings'],false);toast('Motivo salvato')}return}
   if(el.name==='cey'){ui.cey=el.value;render();return}
   if(el.name==='gyr'){ui.gy=+el.value;render();return}
