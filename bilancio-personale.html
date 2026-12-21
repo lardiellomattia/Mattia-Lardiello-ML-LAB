@@ -2608,7 +2608,17 @@ function kdData(Y,m){const sm=SIM(),D=actData(),K=actKpis(D),N=kNow(D,K),P=kProp
  const Gm=+T.mese>0?+T.mese:A.set?A.G/12:null,cliT=+T.cli>0?+T.cli:P?P.cli:null,coaT=+T.coa>0?+T.coa:P?P.coa:null,H=6;
  /* clienti attivi in un mese: con una fattura nei 60 giorni prima della fine del mese (oggi: come «Situazione attuale») */
  const invK=allInv().map(v=>({k:cliKey(v.client),t:new Date(v.y,v.m,v.d||1).getTime()})).filter(x=>x.k);
- const actSet=(y,mm,days)=>{const E=Math.min(new Date(y,mm+1,0,23,59).getTime(),Date.now()),S0=E-days*864e5,o=new Set();for(const x of invK)if(x.t>S0&&x.t<=E)o.add(x.k);return o};
+ /* oltre alle fatture contano le sedute nell'agenda del gestionale, i coaching in corso e i clienti che hai segnato «attivo»; i clienti di Riccardo non sono tuoi e non contano */
+ const GS=sm.gest||{},ricK=new Set([...(GS.pt||[]).filter(x=>x.stato==='riccardo').map(x=>cliKey(x.name)),...LEADS().filter(l=>l.sst==='Accettato Riccardo').map(l=>cliKey(l.name))]);
+ const ptK=(GS.pt||[]).filter(x=>x.last&&x.stato!=='riccardo').map(x=>({k:cliKey(x.name),t:new Date(x.last+'T12:00').getTime(),on:x.stato==='attivo'}));
+ const coK=(GS.co||[]).filter(c=>!c.visita&&c.start).map(c=>({k:cliKey(c.name),a:new Date(c.start+'T00:00').getTime(),b:c.renew?new Date(c.renew+'T23:59').getTime():Infinity,p:c.pausa}));
+ const manK=Object.entries(BIZ().cli||{}).filter(([k,v])=>v&&v.st==='att').map(([k,v])=>({k,t:new Date((v.dt||'2000-01-01')+'T12:00').getTime()}));
+ const actSet=(y,mm,days)=>{const E=Math.min(new Date(y,mm+1,0,23,59).getTime(),Date.now()),S0=E-days*864e5,o=new Set(),nowish=Date.now()-E<2*864e5;
+  for(const x of invK)if(x.t>S0&&x.t<=E)o.add(x.k);
+  for(const x of ptK)if(x.t>S0&&x.t<=E||nowish&&x.on)o.add(x.k);
+  for(const c of coK)if(c.a<=E&&c.b>S0&&!(nowish&&c.p))o.add(c.k);
+  if(nowish)for(const x of manK)if(x.t<=E)o.add(x.k);
+  for(const k of ricK)o.delete(k);return o};
  const nmK=new Map();for(const v of allInv()){const k=cliKey(v.client);if(k&&!nmK.has(k))nmK.set(k,String(v.client).trim())}
  /* clienti persi nel mese: c'erano il mese prima e non hanno più fatture negli ultimi 3 mesi */
  const persiL=(y,mm)=>{const p=mm?[y,mm-1]:[y-1,11],A0=actSet(p[0],p[1],90),A1=actSet(y,mm,90);return [...A0].filter(k=>!A1.has(k)).map(k=>nmK.get(k)||k)},persi=(y,mm)=>persiL(y,mm).length;
