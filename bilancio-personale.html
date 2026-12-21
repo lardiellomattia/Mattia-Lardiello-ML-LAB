@@ -2937,6 +2937,7 @@ function updateLists(){
  {const ch=new Map(CH_DEF.map(c=>[low(c),c])),wy=new Map();for(const l of LEADS()){if(norm(l.ch))ch.set(low(l.ch),norm(l.ch));if(norm(l.why))wy.set(low(l.why),norm(l.why))}$('#dl-ch').innerHTML=[...ch.values()].map(c=>`<option value="${esc(c)}">`).join('');$('#dl-why').innerHTML=[...new Set(['Prezzo','Orari','Distanza','Non ha più risposto','Ha scelto un altro',...wy.values()])].map(c=>`<option value="${esc(c)}">`).join('')}
  $('#dl-desc').innerHTML=[...ds.values()].slice(-400).map(c=>`<option value="${esc(c)}">`).join('');
 }
+document.addEventListener('toggle',e=>{const d=e.target;if(d.tagName!=='DETAILS'||!$('#main').contains(d))return;const k=(d.querySelector('summary')||{}).textContent;if(k){(render._open||(render._open={}))[k]=d.open}},true);
 function render(){
  pendingRender=false;formTouched=false;
  ui.year=defYear();
@@ -2952,6 +2953,8 @@ function render(){
  const mainNew=main.cloneNode(false);main.replaceWith(mainNew);
  const V={home:vHome,panoramica:vPanoramica,assistente:vAssistente,movimenti:vMovimenti,fatture:vFatture,richieste:vRichieste,business:vBusiness,obiettivi:vObiettivi,tasse:vTasse,ricorrenti:vRicorrenti,categorie:vCategorie,dati:vDati};
  mainNew.innerHTML=V[tab]();
+ /* i riquadri che si aprono restano aperti dopo ogni modifica */
+ {const O=render._open||{};for(const d of document.querySelectorAll('#main details')){const k=(d.querySelector('summary')||{}).textContent;if(k&&O[k])d.open=true}}
  ({home:setupHome,assistente:setupAssistente,movimenti:setupForm,fatture:setupFatture,richieste:setupRichieste,business:setupBusiness,obiettivi:setupObiettivi,tasse:setupTasse,ricorrenti:setupRicorrenti,categorie:setupCategorie,dati:setupDati})[tab]?.();
  mainNew.addEventListener('click',goClick);
  updateLists();
