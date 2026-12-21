@@ -285,6 +285,8 @@ mark.rph{background:var(--acc);color:var(--ink);font-weight:700;border-radius:5p
 .mxb{margin:0 0 12px}.mxt{font-size:12px;font-weight:600;margin-bottom:4px}.mxr{display:grid;grid-template-columns:96px 1fr 80px;gap:10px;align-items:center;margin:4px 0}.mxr span{font-size:12px;color:#6b6b6b}.mxr b{text-align:right;font-size:13px}
 .mxs{position:relative;display:flex;height:18px;background:#f0f0ed;border-radius:5px;gap:2px}.mx{display:block;height:100%;border-radius:4px}
 .mixhin{width:62px;padding:4px 6px;font-size:13px;text-align:right}.mixhin.est{font-style:italic;color:#6b6b6b}.mxh3{font-size:15px;margin:16px 0 8px}.mxw{background:#fff8e1;border-radius:10px;padding:8px 12px;margin:-4px 0 12px;color:#0d0d0d}.lg.mk{width:2px;height:12px;background:#0d0d0d;border-radius:0}
+.mixdays{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0 8px}.mixdh{margin-bottom:8px}.mixdg{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.card label.mixd{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600}.card label.mixd input{width:100%;max-width:70px;text-align:center;padding:6px 4px;margin:0}.mixd small{font-weight:400;color:#6b6b6b;font-size:10px}
 .simtot{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;background:var(--soft)}
 .simbar{height:14px;border-radius:8px;background:#e6e6e3;overflow:hidden}.simbar i{display:block;height:100%;background:var(--acc);border-radius:8px;transition:width .15s}.simbar i.done{background:#1e9e5a}
 .simk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}.simk span{display:flex;flex-direction:column}.simk b{font-size:20px}.simk small{color:var(--mut);font-size:12px}
@@ -2209,6 +2211,11 @@ function mixSolve(Hm,Gm){const V=simV(),M=MIX(),t0=mixToday(),H=Hm*12,G=Gm*12,do
   if(freed<need-1e-6||c.price<=lost)break;Object.assign(q,tmp);q[c.id]++}
  /* se si arriva all'obiettivo con ore libere e meno Personal, non serve altro: resta così */
  const R=rev(),Hh=hrs();return {q,t0,rev:R,hrs:Hh,ok:R>=G-0.5,over:Hh>H+1e-6,G,H}}
+const GG=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'],WK=4.33;
+/* settimana tipo: ore per giorno; se non c'è, divide le ore del mese su lunedì-venerdì */
+function mixDays(Hm){const sm=SIM();if(Array.isArray(sm.days)&&sm.days.length===7)return sm.days.map(x=>+x||0);const d=Math.round(Hm/WK/5*2)/2;return [d,d,d,d,d,0,0]}
+const mixDN=a=>a.filter(x=>x>0).length;
+const mixPerDay=(Hm,days)=>{const n=mixDN(days)||5;return Hm/WK/n};
 function vMix(){const sm=SIM(),M=MIX(),V=simV(),A=objAnnual(),Gm=A.G/12,t0=mixToday();
  const hNow=V.reduce((a,p)=>a+(t0[p.id]||0)*simH(p),0)/12,revNow=V.reduce((a,p)=>a+(t0[p.id]||0)*p.price,0)/12;
  if(sm.mixH==null)sm.mixH=Math.max(1,Math.round(hNow));const Hm=+sm.mixH,hMax=Math.max(40,Math.ceil(Math.max(hNow,Hm)*1.6/10)*10);
@@ -2217,8 +2224,11 @@ function vMix(){const sm=SIM(),M=MIX(),V=simV(),A=objAnnual(),Gm=A.G/12,t0=mixTo
  return `<section class="card"><div class="ch"><h2>Quante ore vuoi lavorare?</h2></div>
  <div class="row" style="gap:18px;align-items:end;flex-wrap:wrap;margin:4px 0 6px">
   <label style="max-width:230px">${sm.base==='netto'?'Netto in tasca al mese €':'Obiettivo di fatturato al mese €'}<input id="mixt" inputmode="decimal" value="${tv}" placeholder="es. 4000"></label>
-  <label class="mixh" style="flex:1;min-width:260px"><span class="mixhl">Ore di lavoro al mese: <b id="mixhv">${Hm} h</b> <span class="mut" id="mixhw">(≈ ${simHn(Hm/4.33)} h a settimana)</span></span>
+  <label class="mixh" style="flex:1;min-width:260px"><span class="mixhl">Ore di lavoro al mese: <b id="mixhv">${Hm} h</b> <span class="mut" id="mixhw">(≈ ${simHn(Hm/WK)} h a settimana · ${simHn(mixPerDay(Hm,mixDays(Hm)))} h al giorno su ${mixDN(mixDays(Hm))||5} giorni)</span></span>
    <input type="range" id="mixh" min="5" max="${hMax}" step="1" value="${Hm}" aria-label="Ore di lavoro al mese"><span class="mixax"><span>meno ore</span><span>oggi ≈ ${Math.round(hNow)} h</span><span>più ore</span></span></label></div>
+ <div class="mixdays"><div class="mixdh"><b>La tua settimana tipo</b><span class="small mut" id="mixdt"></span></div>
+  <div class="mixdg">${mixDays(Hm).map((h,i)=>`<label class="mixd"><span>${GG[i]}</span><input data-mixday="${i}" inputmode="decimal" value="${simHn(h)}" aria-label="Ore di lavoro ${GG[i]}"><small>ore</small></label>`).join('')}</div>
+  <p class="small mut" style="margin:6px 0 0">Scrivi quante ore lavori ogni giorno (0 = giorno libero): le ore al mese si aggiornano da sole. Se muovi la barra, i giorni cambiano in proporzione.</p></div>
  ${A.nett&&A.set?`<p class="small mut" style="margin:0 0 6px">Per avere ${eur0(A.T/12)} netti al mese devi fatturare ${eur0(Gm)} lordi (tasse e costi compresi).</p>`:''}
  <details class="mixset"><summary>Quali servizi ridurre e su quali crescere</summary>
   <p class="small mut">Se le ore non bastano, l'app toglie prima dai servizi <b>da ridurre</b> (quelli che rendono meno all'ora). Per arrivare all'obiettivo aggiunge dai servizi <b>su cui crescere</b>. Tocca un nome per spostarlo.</p>
@@ -2246,21 +2256,28 @@ function mixPaint(){const el=$('#mixout');if(!el)return;const sm=SIM(),M=MIX(),V
   <td class="num"><input class="mixhin${simHest(p)?' est':''}" data-mixh="${esc(p.id)}" inputmode="decimal" value="${simHn(h)}" aria-label="Ore per vendita ${esc(p.name)}" title="${simHest(p)?'Stima: scrivi le ore reali':''}"></td><td class="num">${simHn(b*h/12)} h</td></tr>`}).join('');
  const lv=[...new Set([1,.9,.8,.7,.6,.5].map(f=>Math.max(5,Math.round(Hm*f))))];
  const lad=lv.map(h=>{const x=mixSolve(h,Gm);const pt=V.filter(p=>grp(p)==='pt').reduce((a,p)=>a+x.q[p.id],0),co=V.filter(p=>grp(p)==='co').reduce((a,p)=>a+x.q[p.id],0);
-  return `<tr class="${h===Hm?'onow':''}"><td><b>${h} h</b><span class="tag">≈ ${simHn(h/4.33)} a settimana</span></td><td class="num">${pt}<span class="tag">≈ ${simQn(pt/12)} al mese</span></td><td class="num">${co}<span class="tag">≈ ${simQn(co/12)} al mese</span></td><td class="num">${x.ok?'<span class="tpos">✓ '+eur0(x.rev/12)+'</span>':'<span class="tneg">'+eur0(x.rev/12)+'</span>'}</td><td class="num">${x.hrs?eur0(x.rev/x.hrs):'—'}/h</td><td><button type="button" class="sm" data-mixset="${h}">Scegli</button></td></tr>`}).join('');
+  return `<tr class="${h===Hm?'onow':''}"><td><b>${h} h</b><span class="tag">≈ ${simHn(h/WK)} a settimana · ${simHn(mixPerDay(h,mixDays(Hm)))} al giorno</span></td><td class="num">${pt}<span class="tag">≈ ${simQn(pt/12)} al mese</span></td><td class="num">${co}<span class="tag">≈ ${simQn(co/12)} al mese</span></td><td class="num">${x.ok?'<span class="tpos">✓ '+eur0(x.rev/12)+'</span>':'<span class="tneg">'+eur0(x.rev/12)+'</span>'}</td><td class="num">${x.hrs?eur0(x.rev/x.hrs):'—'}/h</td><td><button type="button" class="sm" data-mixset="${h}">Scegli</button></td></tr>`}).join('');
  const coN=V.filter(p=>grp(p)==='co').reduce((x,p)=>x+r.q[p.id],0),co0=V.filter(p=>grp(p)==='co').reduce((x,p)=>x+(t0[p.id]||0),0);
  const L=LEADS().filter(l=>String(l.dt).slice(0,4)==String(CY)),cv=L.length?L.filter(l=>stOf(l)==='cliente').length/L.length:0;
  const warn=coN>co0*1.5+1?`<p class="small mxw">⚠ Il piano chiede <b>${coN} coaching all'anno</b> (circa ${simQn(coN/12)} al mese), oggi ne vendi circa ${simQn(co0)}.${cv?` Con il ${Math.round(cv*100)}% di richieste che diventano clienti, servono circa <b>${Math.ceil((coN-co0)/cv)} richieste in più</b> all'anno solo per questi.`:''} Controlla anche le ore per vendita dei coaching: se sono più alte, il conto cambia.</p>`:'';
  el.innerHTML=`${verdict}${warn}
  <div class="mxleg small"><span><i class="mxd pt"></i>Personal</span><span><i class="mxd co"></i>Coaching</span><span><i class="mxd al"></i>Altro (consulenze, slot…)</span><span><i class="lg mk"></i>linea nera = limite</span></div>
  ${bars('Ore di lavoro al mese',H0,H1,mh,hu,Hm,'Le tue ore massime')}${bars('Fatturato al mese',E0,E1,me,eu,Gm,'Obiettivo')}
- <div class="simk" style="margin:4px 0 14px"><span><b>${eur0(ehP)}/h</b><small>fatturato per ora con il piano (oggi ${eur0(ehN)}/h)</small></span><span><b>${simHn(r.hrs/12/4.33)} h</b><small>a settimana con il piano (oggi ${simHn(tot(H0)/4.33)} h)</small></span><span><b>${eur0(r.rev/12*(1-TX().rate/100)-simCostM().m)}</b><small>ti resta in tasca al mese dopo tasse e costi</small></span></div>
+ <div class="simk" style="margin:4px 0 14px"><span><b>${eur0(ehP)}/h</b><small>fatturato per ora con il piano (oggi ${eur0(ehN)}/h)</small></span><span><b>${simHn(r.hrs/12/WK)} h</b><small>a settimana con il piano (oggi ${simHn(tot(H0)/WK)} h)</small></span><span><b>${simHn(mixPerDay(r.hrs/12,mixDays(Hm)))} h</b><small>al giorno, su ${mixDN(mixDays(Hm))||5} giorni a settimana</small></span><span><b>${eur0(r.rev/12*(1-TX().rate/100)-simCostM().m)}</b><small>ti resta in tasca al mese dopo tasse e costi</small></span></div>
  <h3 class="mxh3">Cosa vendere in un anno</h3>
  <div class="scroll"><table class="otab"><thead><tr><th>Servizio<small>e fatturato per ora</small></th><th class="num">Oggi<small>all'anno</small></th><th class="num">Con il piano<small>all'anno</small></th><th class="num">Differenza</th><th class="num">Ore per vendita<small>modificabili</small></th><th class="num">Ore al mese</th></tr></thead><tbody>${rowsP}</tbody></table></div>
  <h3 class="mxh3">Se lavori meno ore</h3><p class="small mut" style="margin:-4px 0 8px">Stesso obiettivo (${eur0(Gm)} al mese), con sempre meno ore: quante Personal e quanti Coaching servono in un anno.</p>
  <div class="scroll"><table class="otab"><thead><tr><th>Ore al mese</th><th class="num">Personal<small>pacchetti all'anno</small></th><th class="num">Coaching<small>all'anno</small></th><th class="num">Fatturato al mese</th><th class="num">€ per ora</th><th></th></tr></thead><tbody>${lad}</tbody></table></div>
  <p class="small mut" style="margin:12px 0 0">Calcolo all'anno, perché i coaching si vendono meno di uno al mese. «Oggi» = media ${CY} dalle tue fatture. Il fatturato di un coaching è contato quando lo vendi; le ore sono quelle che ti richiede il cliente in tutto (scrivi le tue: quelle in corsivo sono stime). I clienti coaching durano 1 anno: per tenerne N attivi devi venderne circa N all'anno.</p>`}
 function setupMix(){const sm=SIM(),r=$('#mixh');if(!r)return;mixPaint();let t=null;const save=()=>{clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),600)};
- let sn=false;r.addEventListener('input',()=>{if(!sn){snap();sn=true}sm.mixH=+r.value;$('#mixhv').textContent=r.value+' h';$('#mixhw').textContent=`(≈ ${simHn(r.value/4.33)} h a settimana)`;mixPaint()});
+ let sn=false;const dIn=[...document.querySelectorAll('input[data-mixday]')];
+ const showH=()=>{const H=+sm.mixH,d=mixDays(H);$('#mixhv').textContent=Math.round(H)+' h';$('#mixhw').textContent=`(≈ ${simHn(H/WK)} h a settimana · ${simHn(mixPerDay(H,d))} h al giorno su ${mixDN(d)||5} giorni)`;const w=d.reduce((a,x)=>a+x,0);$('#mixdt').textContent=` · ${simHn(w)} h a settimana ≈ ${Math.round(w*WK)} h al mese`};
+ r.addEventListener('input',()=>{if(!sn){snap();sn=true}const old=mixDays(+sm.mixH),ow=old.reduce((a,x)=>a+x,0);sm.mixH=+r.value;
+  /* la barra cambia le ore: i giorni seguono in proporzione (a mezz'ore) */
+  const tw=sm.mixH/WK;let nd=ow>0?old.map(x=>Math.round(x*tw/ow*2)/2):[0,1,2,3,4].map(()=>Math.round(tw/5*2)/2).concat([0,0]);sm.days=nd;dIn.forEach((el,i)=>{if(document.activeElement!==el)el.value=simHn(nd[i])});showH();mixPaint()});
+ showH();
+ let dsn=false;for(const el of dIn){el.onfocus=()=>{dsn=false};el.oninput=()=>{if(!dsn){snap();dsn=true}const d=mixDays(+sm.mixH);const v=parseAmt(el.value);d[+el.dataset.mixday]=isFinite(v)&&v>=0?Math.min(24,v):0;sm.days=d;
+  const w=d.reduce((a,x)=>a+x,0);sm.mixH=Math.max(1,Math.round(w*WK));if(+sm.mixH>+r.max)r.max=Math.ceil(sm.mixH*1.3);r.value=sm.mixH;showH();mixPaint();save()}}
  r.addEventListener('change',()=>{sn=false;save()});
  const ti=$('#mixt');let ts=false;ti.onfocus=()=>{ts=false};ti.oninput=()=>{if(!ts){snap();ts=true}const v=parseAmt(ti.value);sm.target=isFinite(v)&&v>0?v*(sm.per==='anno'?12:1):0;mixPaint();save()};
  const card=r.closest('.card');
