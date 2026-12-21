@@ -1723,6 +1723,10 @@ const isConsInv=v=>/consulenz/i.test(v.serv||'')&&!/percors|pacchett|coach|train
 const pathInv=l=>leadInv(l).filter(v=>!isConsInv(v));
 function stOf(l){if(l.st==='persa')return 'persa';if(pathInv(l).length)return 'cliente';if(isHist(l)&&(l.st||'nuova')==='nuova')return 'persa';return LST.some(x=>x[0]===l.st)?l.st:'nuova'}
 const isOpen=s=>s==='nuova'||s==='contattata'||s==='appuntamento';
+/* conversione vera: conta solo le richieste chiuse (non quelle ancora aperte, in lista d'attesa o che hai rifiutato tu) */
+function convOf(L){const st=L.map(l=>({l,s:stOf(l),o:consOut(l)})),c=st.filter(x=>x.s==='cliente').length,open=st.filter(x=>isOpen(x.s)).length,rif=st.filter(x=>x.s!=='cliente'&&x.o==='rif').length,
+ mai=st.filter(x=>x.s==='persa'&&(x.l.sst==='Mai fatto la consulenza')).length,no=st.filter(x=>x.s==='persa'&&(x.o==='no'||x.o==='pensa')).length,closed=L.length-open-rif;
+ return {n:L.length,c,open,rif,mai,no,closed,cv:closed>0?c/closed:0,cvC:c+no>0?c/(c+no):0}}
 const tdISO=()=>isoD(now.getFullYear(),now.getMonth(),now.getDate());
 function leadsOf(Y){return LEADS().filter(l=>Y==null||String(l.dt||'').startsWith(Y+'-'))}
 function leadInfo(l){const iv=leadInv(l),st=stOf(l),first=iv[0];const days=first?Math.max(0,Math.round((new Date(first.y,first.m,first.d||1)-new Date(l.dt))/864e5)):null;return {l,st,iv,rev:iv.reduce((a,v)=>a+(+v.amt||0),0),days,was:leadWasClient(l)}}
@@ -2489,8 +2493,8 @@ function actSales(){const o={};for(const a of actData().act)for(const id in a.cn
 const GRPN={pt:'Personal',co:'Coaching',al:'Solo consulenze / altro'};
 function actKpis(D){const A=D.act,n=A.length,R=A.reduce((x,a)=>x+a.R,0),H=A.reduce((x,a)=>x+a.H,0);
  const g={};for(const k of ['pt','co','al']){const l=A.filter(a=>a.grp===k);g[k]={n:l.length,R:l.reduce((x,a)=>x+a.R,0),H:l.reduce((x,a)=>x+a.H,0)}}
- const L=LEADS().filter(l=>String(l.dt).slice(0,4)==String(CY)),cv=L.length?L.filter(l=>stOf(l)==='cliente').length/L.length:0;
- return {n,R,H,eh:H?R/H:0,avg:n?R/n:0,g,cv,nL:L.length,churn:D.lost/Math.max(1,D.lost+n+D.pau.length)}}
+ const L=LEADS().filter(l=>String(l.dt).slice(0,4)==String(CY)),CV=convOf(L),cv=CV.cv;
+ return {n,R,H,eh:H?R/H:0,avg:n?R/n:0,g,cv,CV,nL:L.length,churn:D.lost/Math.max(1,D.lost+n+D.pau.length)}}
 const KDEF=[
  {k:'mese',t:'Fatturato al mese dai clienti attivi',u:'eur',d:1},
  {k:'cli',t:'Clienti attivi',u:'n',d:1},
@@ -2515,7 +2519,7 @@ function vAttuale(){const sm=SIM(),D=actData(),K=actKpis(D),A=D.act;
   ${kpi('Un cliente in media',eur0(K.avg),'all\'anno')}
   ${kpi('Fatturato per ora',eur0(K.eh)+'/h',`${simHn(K.H/52)} h a settimana di lavoro per loro`)}
   ${kpi('Da ricontattare',D.rec.length,`nessuna fattura da 2 a 12 mesi${D.exl.length?` · ${D.exl.length} ex clienti nell'anno`:''}`)}
-  ${K.nL?kpi('Richieste → clienti',Math.round(K.cv*100)+'%',`nel ${CY}, su ${K.nL} richieste`):''}</div>`;
+  ${K.CV&&K.CV.closed?kpi('Richieste → clienti',Math.round(K.cv*100)+'%',`${K.CV.c} su ${K.CV.closed} richieste chiuse nel ${CY} · dopo la consulenza ${Math.round(K.CV.cvC*100)}%`):''}</div>`;
  const gr=['co','pt','al'].filter(k=>K.g[k].n).map(k=>{const x=K.g[k];return `<tr><td><i class="mxd ${k}"></i><b>${GRPN[k]}</b></td><td class="num">${x.n}</td><td class="num">${eur0(x.R/12)}<span class="tag">al mese</span></td><td class="num">${eur0(x.R/x.n)}<span class="tag">all'anno per cliente</span></td><td class="num">${simHn(x.H/52)} h<span class="tag">a settimana</span></td><td class="num"><b>${x.H?eur0(x.R/x.H)+'/h':'—'}</b></td><td class="num">${K.R?Math.round(x.R/K.R*100):0}%</td></tr>`}).join('');
  const pk=new Map();for(const a of A){const id=a.main?a.main.id:'_';const o=pk.get(id)||{p:a.main,n:0,R:0,H:0};o.n++;o.R+=a.R;o.H+=a.H;pk.set(id,o)}
  const pr=[...pk.values()].sort((a,b)=>b.R-a.R).map(o=>`<tr><td><b>${o.p?esc(o.p.name):'Altro'}</b></td><td class="num">${o.n}</td><td class="num">${eur0(o.R/o.n)}</td><td class="num">${o.H?eur0(o.R/o.H)+'/h':'—'}</td></tr>`).join('');
@@ -2527,12 +2531,12 @@ function vAttuale(){const sm=SIM(),D=actData(),K=actKpis(D),A=D.act;
   val:t=>`ogni cliente deve pagarti ${eur0(t-N.val)} in più all'anno: passa chi fa i 10 PT al coaching, aggiungi le visite di monitoraggio`,
   eh:()=>{const b=simV().filter(p=>simH(p)>0).sort((a,b)=>b.price/simH(b)-a.price/simH(a)).slice(0,3).map(p=>`${esc(p.name.replace(/\s*\(.*\)/,''))} ${eur0(p.price/simH(p))}/h`).join(', ');return `vendi di più quello che rende di più all'ora: ${b}`},
   ore:t=>t>N.ore?`${simHn(t-N.ore)} h in più a settimana rispetto a oggi: mettile soprattutto sul coaching (vedi «Quante ore lavorare»)`:`${simHn(N.ore-t)} h in meno a settimana: meno pacchetti PT, più coaching (vedi «Quante ore lavorare»)`,
-  conv:()=>`rispondi entro 1 giorno lavorativo e fai la proposta entro 2 (vedi Richieste)`,
+  conv:()=>{const C=K.CV;if(!C||!C.closed)return `rispondi entro 1 giorno lavorativo e fai la proposta entro 2 (vedi Richieste)`;return `dopo la consulenza diventano clienti ${C.c} su ${C.c+C.no} (${Math.round(C.cvC*100)}%): la vendita funziona. Si perdono prima: ${C.mai} ${C.mai===1?'persona non ha':'persone non hanno'} mai fatto la consulenza, fissala entro 2–3 giorni dalla richiesta e manda un promemoria il giorno prima${C.open?` · ${C.open} richieste sono ancora aperte e non contano`:''}`},
   persi:()=>`ricontatta i ${D.rec.length} clienti senza fatture da qualche mese prima che diventino persi`};
  const krow=x=>{const nw=N[x.k],t=T[x.k],has=t!=null&&t!=='',ok=has&&(x.d>0?nw>=t-0.01:x.d<0?nw<=t+0.01:Math.abs(nw-t)<0.25);
   return `<tr class="${has?ok?'khit':'kmiss':''}"><td><b>${x.t}</b>${x.ag&&agSum()?'<span class="tag">dall\'agenda</span>':''}</td><td class="num"><b>${kFmt(x.u,nw)}</b></td>
   <td class="num"><input class="kin" data-kpi="${x.k}" inputmode="decimal" value="${has?String(+t).replace('.',','):''}" placeholder="${P&&P[x.k]!=null?String(P[x.k]).replace('.',','):''}" aria-label="Obiettivo: ${x.t}"></td>
-  <td>${!has?'<span class="mut small">scrivi un obiettivo</span>':ok?`<b class="tpos">${x.d===0?'✓ in linea':'✓ raggiunto'}</b>`:`<span class="small">${hint[x.k](+t)}</span>`}</td></tr>`};
+  <td>${!has?'<span class="mut small">scrivi un obiettivo</span>':ok?`<b class="tpos">${x.d===0?'✓ in linea':'✓ raggiunto'}</b>${x.k==='conv'&&K.CV&&K.CV.closed?`<span class="small"> · ${hint.conv(+t)}</span>`:''}`:`<span class="small">${hint[x.k](+t)}</span>`}</td></tr>`};
  return `<section class="card"><div class="ch"><h2>Situazione attuale</h2></div>
  <p class="mut" style="margin:6px 0 0">I tuoi <b>${K.n} clienti attivi</b> di oggi e quanto ti hanno pagato negli <b>ultimi 12 mesi</b> (fatture vere, ai prezzi che pagano davvero). Un cliente è attivo se ha una fattura negli ultimi 60 giorni, o se l'hai segnato tu come attivo in Business → Clienti.</p>
  ${kp}
@@ -2562,7 +2566,7 @@ function vObiettivi(){const sm=SIM(),oy=ui.oy||(CM>=11?CY+1:CY),Y=oy,ot=ui.ot===
  if(ot==='ore')return top+vMix();
  const d=objData(Y),A=d.A,pl=n=>n===1?'mese':'mesi';
  if(!A.set)return top+`<section class="card"><p>Non hai ancora un obiettivo. Scrivilo in <button type="button" class="sm" data-ot="ore">Quante ore lavorare</button>: qui lo vedi diviso mese per mese.</p></section>`;
- const conv=(()=>{const L=LEADS().filter(l=>String(l.dt).slice(0,4)==String(Y));if(!L.length)return null;return {n:L.length,c:L.filter(l=>stOf(l)==='cliente').length}})();
+ const conv=(()=>{const L=LEADS().filter(l=>String(l.dt).slice(0,4)==String(Y));if(!L.length)return null;const C=convOf(L);return C.closed?C:null})();
  const rs=LEADS().filter(l=>String(l.dt).slice(0,4)==String(Y)).map(respMs).filter(x=>x!=null).sort((a,b)=>a-b),rmed=rs.length?rs[Math.floor(rs.length/2)]:null;
  const net=d.mo.slice(0,Y===CY?CM+1:d.cur).reduce((a,x)=>a+x.res,0),gap=d.ytd-d.exp,pct=A.G?d.ytd/A.G*100:0;
  const perM=d.remN?d.left/d.remN:0;
@@ -2573,7 +2577,7 @@ function vObiettivi(){const sm=SIM(),oy=ui.oy||(CM>=11?CY+1:CY),Y=oy,ot=ui.ot===
   ${Y===CY?kpi('Sei in linea?',gap>=0?'+'+eur0(gap):'−'+eur0(-gap),gap>=0?`avanti rispetto a dove dovresti essere oggi (${eur0(d.exp)})`:`indietro rispetto a dove dovresti essere oggi (${eur0(d.exp)})`,gap>=0?'sdk pos':'sdk neg'):''}
   ${d.remN?kpi('Da fare ogni mese',eur0(perM),d.remN===1?(Y===CY?'nel mese in corso, l\'ultimo dell\'anno':'nel mese che resta'):`in media nei ${d.remN} mesi che restano${Y===CY?' (compreso questo)':''}`):kpi('Risultato',d.ytd>=A.G?'✓ raggiunto':'−'+eur0(A.G-d.ytd),'anno chiuso')}
   ${Y<=CY?kpi('Ti resta in tasca',eur0(net),'dopo tasse e costi reali, finora'):''}
-  ${conv?kpi('Richieste → clienti',Math.round(conv.c/conv.n*100)+'%',`${conv.c} clienti su ${conv.n} richieste`):''}
+  ${conv?kpi('Richieste → clienti',Math.round(conv.cv*100)+'%',`${conv.c} clienti su ${conv.closed} richieste chiuse · dopo la consulenza ${Math.round(conv.cvC*100)}%`):''}
   ${rmed!=null?kpi('Tempo di risposta',durIt(rmed),'mediana, giorni lavorativi'):''}</div>`;
  const mx=Math.max(1,...d.tg,...d.g,...d.todo.map((x,m)=>(x||0)+(Y===CY&&m===CM?d.g[m]:0)))*1.08;
  const cols=MESI.map((mn,m)=>{const past=m<d.cur,now=Y===CY&&m===CM,t=d.tg[m],g=d.g[m],td=d.todo[m];const ok=g>=t-0.5;
