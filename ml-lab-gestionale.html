@@ -515,6 +515,16 @@
   .ap-status { font-size: 12px; color: var(--ink-muted); display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; }
   .ap-status.warn { color: var(--warning); }
   .ap-live { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .ap-search { display: flex; gap: 8px; margin: -6px 0 12px; }
+  .ap-search input { flex: 1; min-width: 0; padding: 9px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); font-size: 14px; }
+  .ap-sres { border: 1px solid var(--border); border-radius: 16px; background: #fff; box-shadow: var(--card-shadow); margin: -4px 0 14px; max-height: 360px; overflow-y: auto; padding: 6px; }
+  .ap-sitem { display: flex; gap: 12px; width: 100%; text-align: left; background: none; border: none; border-radius: 10px; padding: 8px 10px; cursor: pointer; font: inherit; font-size: 13.5px; color: var(--ink); }
+  .ap-sitem:hover { background: var(--surface-2); }
+  .ap-sdate { flex: 0 0 170px; color: var(--ink-muted); font-variant-numeric: tabular-nums; } .ap-sdate.fut { color: var(--planned); font-weight: 600; }
+  .ap-stitle { font-weight: 600; }
+  .ap-snone { padding: 10px; font-size: 13px; color: var(--ink-muted); }
+  .ap-sfoot { text-align: right; padding: 2px 4px; }
+  @media (max-width: 760px) { .ap-sdate { flex-basis: 120px; font-size: 12px; } }
   #apNewBtn { background: #FFBF00; border-color: #FFBF00; color: #000; font-weight: 600; }
   .ap-loading { font-size: 13px; color: var(--ink-muted); margin-bottom: 10px; }
   .ap-error { background: var(--surface-2); border-radius: 18px; padding: 22px 24px; font-size: 14px; color: var(--ink-muted); }
@@ -3756,7 +3766,7 @@
       '<div class="ap-nav"><button class="btn small" id="apPrev">‹</button><button class="btn small" id="apToday">Oggi</button><button class="btn small" id="apNext">›</button>' +
       '<span class="ap-range">' + rangeLabel + '</span></div>' +
       '<div class="ap-actions">' + statusHtml + '<button class="btn small ghost" id="apRefreshBtn" title="Aggiorna ora">↻</button><a class="btn small ghost" href="https://calendar.google.com/calendar/r/week" target="_blank" rel="noopener">Apri Google Calendar ↗</a><button class="btn small" id="apNewBtn">+ Nuovo appuntamento</button></div>' +
-    '</div>';
+    '</div>' + apSearchHtml();
 
     if (apState.status === 'error') {
       listEl.innerHTML = toolbar + '<div class="ap-error"><div class="ap-error-title">Calendario non disponibile</div><div>' + apErrorText(apState.error) + '</div>' +
@@ -4119,7 +4129,60 @@
       b.addEventListener('click', function () { var f = state.wa.flags[b.getAttribute('data-waskip')]; if (f) { f.sentAt = new Date().toISOString(); saveWa(); apRerender(); } });
     });
   }
+  // ---- ricerca di un appuntamento (anche vecchio) su Google Calendar
+  var apSearch = { q: '', status: '', results: [], open: false, focus: false, seq: 0 };
+  function apSearchHtml() {
+    var r = '';
+    if (apSearch.open) {
+      var now = new Date();
+      r = '<div class="ap-sres">' + (apSearch.status === 'loading' ? '<div class="ap-snone">Cerco in Google Calendar…</div>'
+        : (apSearch.results.length ? apSearch.results.map(function (e, i) {
+            var st = e.start && (e.start.dateTime || e.start.date), d = st ? new Date(e.start.dateTime || (e.start.date + 'T00:00:00')) : null;
+            return '<button class="ap-sitem" data-apsi="' + i + '"><span class="ap-sdate' + (d && d > now ? ' fut' : '') + '">' + (d ? GIORNI[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + MESI[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear() + (e.start.dateTime ? ' · ' + apTime(e.start.dateTime) : '') : '') + '</span><span class="ap-stitle">' + escapeHtml((e.summary || '(senza titolo)').trim()) + '</span></button>';
+          }).join('') + (apSearch.results.length >= 50 ? '<div class="ap-snone">Mostro i 50 più recenti: scrivi qualcosa di più preciso per restringere.</div>' : '')
+          : '<div class="ap-snone">' + (apSearch.status === 'error' ? 'Ricerca non riuscita: riprova.' : 'Nessun appuntamento trovato.') + '</div>')) +
+        '<div class="ap-sfoot"><button class="btn tiny ghost" id="apSClose">Chiudi risultati</button></div></div>';
+    }
+    return '<div class="ap-search"><input type="search" id="apSInput" placeholder="🔍 Cerca un appuntamento, anche passato (es. nome del cliente, Consulenza, 1a PT Anna)…" value="' + escapeHtml(apSearch.q) + '" autocomplete="off"><button class="btn small" id="apSGo">Cerca</button></div>' + r;
+  }
+  function apSearchEventsLocal(q) {
+    var toks = asNorm(q).split(/\s+/).filter(Boolean);
+    var all = (finState.events || []).concat(apState.events || []), seen = {};
+    return all.filter(function (e) { if (!e || seen[e.id]) return false; seen[e.id] = 1; var t = asNorm((e.summary || '') + ' ' + (e.description || '') + ' ' + (e.location || '') + ' ' + ((e.attendees || []).map(function (a) { return a.email + ' ' + (a.displayName || ''); }).join(' '))); return toks.every(function (k) { return t.indexOf(k) !== -1; }); })
+      .sort(function (a, b) { return String((b.start && (b.start.dateTime || b.start.date)) || '').localeCompare(String((a.start && (a.start.dateTime || a.start.date)) || '')); }).slice(0, 50);
+  }
+  function apDoSearch() {
+    var q = (apSearch.q || '').trim(); if (!q) { apSearch.open = false; apRerender(); return; }
+    var my = ++apSearch.seq; apSearch.open = true; apSearch.status = 'loading'; apSearch.results = []; apRerender();
+    var t = todayMidnight(), args = { fullText: q, startTime: new Date(t.getFullYear() - 3, t.getMonth(), 1).toISOString(), endTime: new Date(t.getFullYear() + 1, t.getMonth(), 1).toISOString(), orderBy: 'startTimeDesc', pageSize: 50 };
+    var fin = function (list, st) { if (my !== apSearch.seq) return; apSearch.results = list; apSearch.status = st; apRerender(); };
+    apGetMcp().then(function (mcp) {
+      if (!mcp) throw new Error('no mcp');
+      return mcp.callTool(GC_SERVER, 'list_events', args).then(function (res) {
+        var p = (res && res.payload) || {}, ev = (p.events || p.items || []).filter(function (e) { return e && e.status !== 'cancelled'; });
+        ev.sort(function (a, b) { return String((b.start && (b.start.dateTime || b.start.date)) || '').localeCompare(String((a.start && (a.start.dateTime || a.start.date)) || '')); });
+        fin(ev.slice(0, 50), 'ok');
+      });
+    }).catch(function () { var loc = apSearchEventsLocal(q); fin(loc, loc.length ? 'ok' : 'error'); });
+  }
+  function apWireSearch() {
+    var inp = document.getElementById('apSInput'); if (!inp) return;
+    inp.addEventListener('input', function () { apSearch.q = inp.value; if (!inp.value) { apSearch.open = false; apRerender(); } });
+    inp.addEventListener('focus', function () { apSearch.focus = true; });
+    inp.addEventListener('blur', function () { apSearch.focus = false; });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); apDoSearch(); } if (e.key === 'Escape') { apSearch.open = false; apRerender(); } });
+    document.getElementById('apSGo').addEventListener('click', apDoSearch);
+    var c = document.getElementById('apSClose'); if (c) c.addEventListener('click', function () { apSearch.open = false; apRerender(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-apsi]'), function (b) { b.addEventListener('click', function () {
+      var e = apSearch.results[parseInt(b.getAttribute('data-apsi'), 10)]; if (!e || !e.start) return;
+      var d = new Date(e.start.dateTime || (e.start.date + 'T00:00:00'));
+      apSearch.open = false; apState.weekStart = apWeekStartOf(d); apStartWatch();
+      setTimeout(function () { openApModal(e); }, 50);
+    }); });
+    if (apSearch.focus) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (er) { /* ignore */ } }
+  }
   function apWireToolbar() {
+    apWireSearch();
     document.getElementById('apPrev').addEventListener('click', function () { apState.weekStart = addDays(apState.weekStart, -7); apStartWatch(); });
     document.getElementById('apNext').addEventListener('click', function () { apState.weekStart = addDays(apState.weekStart, 7); apStartWatch(); });
     document.getElementById('apToday').addEventListener('click', function () { apState.weekStart = apWeekStartOf(todayMidnight()); apStartWatch(); });
