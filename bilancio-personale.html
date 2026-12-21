@@ -328,8 +328,8 @@ const low=s=>norm(s).toLowerCase();
 let S={years:{},settings:{budgets:{},recurring:[]},inv:{}};
 try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.years)S=j}catch(e){}
 S.settings||={};S.settings.budgets||={};S.settings.recurring||=[];S.inv||={};
-let ui={year:null,f:{m:'',cat:'',macro:'',type:'',q:''},limit:300,edit:null,fm:'',fq:'',fedit:null};
-try{const u=JSON.parse(localStorage.getItem(LSU));if(u){ui.year=u.year??null;ui.f={...ui.f,...(u.f||{})}}}catch(e){}
+let lastPos=null;let ui={year:null,f:{m:'',cat:'',macro:'',type:'',q:''},limit:300,edit:null,fm:'',fq:'',fedit:null};
+try{const u=JSON.parse(localStorage.getItem(LSU));if(u){ui.year=u.year??null;ui.f={...ui.f,...(u.f||{})};if(u.bt)ui.bt=u.bt;if(u.tab)lastPos={tab:u.tab,y:+u.y||0}}}catch(e){}
 let tab='home';
 
 const invYears=()=>Object.keys(S.inv||{}).filter(y=>S.inv[y]?.length).map(Number);
@@ -366,7 +366,7 @@ const undo=[];
 function status(t){$('#sync').textContent=t}
 function snap(){undo.push(JSON.stringify(S));if(undo.length>30)undo.shift()}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
-function saveUi(){try{localStorage.setItem(LSU,JSON.stringify({year:ui.year,f:ui.f}))}catch(e){}}
+function saveUi(){try{localStorage.setItem(LSU,JSON.stringify({year:ui.year,f:ui.f,tab,bt:ui.bt||null,y:Math.round(window.scrollY||0)}))}catch(e){}}
 function commit(keys,rerender=true){saveLocal();for(const k of keys)dirty.add(String(k));clearTimeout(ft);ft=setTimeout(flush,500);if(rerender)render()}
 async function flush(){
  if(!db||!ready||busy||!dirty.size)return;busy=true;status('Salvataggio…');
@@ -2198,7 +2198,7 @@ function setupBusiness(){
  const ba=$('#ball');if(ba)ba.onclick=()=>{ui.bizAll=!ui.bizAll;render()};
  $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.xo){const o=findTx(b.dataset.xo);if(!o)return;snap();if(o.r.xo)delete o.r.xo;else o.r.xo=true;commit([o.y]);toast(`${o.r.desc||o.r.cat}: ${o.r.xo?'spesa straordinaria':'spesa normale'}`,doUndo);return}
-  if(b.dataset.bt){ui.bt=b.dataset.bt;ui.psEdit=false;ui.pedit=null;render();return}
+  if(b.dataset.bt){ui.bt=b.dataset.bt;ui.psEdit=false;ui.pedit=null;render();saveUi();return}
   if(b.dataset.ped){ui.pedit=b.dataset.ped;render();$('#pf').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(b.dataset.pdel){snap();B.prices=B.prices.filter(p=>p.id!==b.dataset.pdel);commit(['settings']);toast('Voce eliminata',doUndo);return}
   if(b.dataset.fxd){snap();B.fixed=B.fixed.filter(x=>x.id!==b.dataset.fxd);commit(['settings']);return}
@@ -2466,7 +2466,13 @@ document.querySelector('header').addEventListener('click',e=>{
  if(b.dataset.y){ui.year=b.dataset.y==='all'?'all':+b.dataset.y;ui.fm='';ui.fedit=null;ui.limit=300;saveUi();render();return}
  if(b.dataset.m!=null){ui.f={m:b.dataset.m,cat:'',macro:'',type:'',q:''};saveUi();location.hash='#movimenti';return}
 });
-function route(){const h=location.hash.slice(1);tab=TABS.includes(h)?h:'home';ui.edit=null;ui.redit=null;ui.ledit=null;ui.ladd=false;render();}
+function route(){let h=location.hash.slice(1);
+ /* dopo un aggiornamento o una riapertura l'indirizzo perde la pagina: torna dove eri */
+ const lp=lastPos;lastPos=null;if(!h&&lp&&TABS.includes(lp.tab)){h=lp.tab;try{history.replaceState(null,'','#'+h)}catch(e){}}
+ tab=TABS.includes(h)?h:'home';ui.edit=null;ui.redit=null;ui.ledit=null;ui.ladd=false;render();
+ if(lp&&lp.tab===tab&&lp.y>0){const go=()=>window.scrollTo(0,lp.y);requestAnimationFrame(go);setTimeout(go,350);setTimeout(go,1200)}
+ saveUi()}
+{let st=null;window.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(saveUi,300)},{passive:true});window.addEventListener('pagehide',saveUi);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveUi()})}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey){const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;e.preventDefault();doUndo()}});
 route();
