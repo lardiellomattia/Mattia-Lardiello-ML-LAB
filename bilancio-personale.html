@@ -277,6 +277,14 @@ mark.rph{background:var(--acc);color:var(--ink);font-weight:700;border-radius:5p
 .obar{position:relative;flex:1}.obar i{position:absolute;bottom:0;border-radius:4px 4px 0 0}.obar .otg{left:0;right:0;background:#ecece8;border:1px solid #d6d6d1;border-bottom:0}.obar .ogot{left:22%;right:22%;background:#0d0d0d}.obar .ogot.hit{background:#1e9e5a}
 .obar .otodo{position:absolute;left:8%;right:8%;height:3px;background:var(--acc);border-radius:2px;margin-bottom:-1.5px}
 .otab th small{display:block;font-weight:400;color:#6b6b6b;font-size:11px}.otab tr.onow td{background:#fff8e1}
+.card label.mixh{display:flex;flex-direction:column;gap:6px}.mixhl{display:block;font-size:14px}.mixhl b{font-size:18px}.mixh input[type=range]{width:100%;accent-color:#0d0d0d}.mixax{display:flex;justify-content:space-between;font-size:11px;color:#6b6b6b;font-weight:400}
+.mixset{margin:8px 0 12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.mixset summary{cursor:pointer;font-weight:600;font-size:14px}.mixg{margin:8px 0}.mixg>b{font-size:12px;display:block;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13px}.chip.on{background:#0d0d0d;color:#fff;border-color:#0d0d0d}
+.mxv{border-radius:12px;padding:10px 14px;margin:8px 0 12px;font-size:14px}.mxv.ok2{background:#edf9f1;border:1px solid #1e9e5a}.mxv.ko2{background:#fff4e6;border:1px solid #e0a100}
+.mxleg{display:flex;gap:16px;flex-wrap:wrap;color:#6b6b6b;margin:0 0 8px}.mxd{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}.mxd.pt,.mx.pt{background:#4a4a47}.mxd.co,.mx.co{background:var(--acc)}.mxd.al,.mx.al{background:#d3d3ce}
+.mxb{margin:0 0 12px}.mxt{font-size:12px;font-weight:600;margin-bottom:4px}.mxr{display:grid;grid-template-columns:96px 1fr 80px;gap:10px;align-items:center;margin:4px 0}.mxr span{font-size:12px;color:#6b6b6b}.mxr b{text-align:right;font-size:13px}
+.mxs{position:relative;display:flex;height:18px;background:#f0f0ed;border-radius:5px;gap:2px}.mx{display:block;height:100%;border-radius:4px}
+.mixhin{width:62px;padding:4px 6px;font-size:13px;text-align:right}.mixhin.est{font-style:italic;color:#6b6b6b}.mxh3{font-size:15px;margin:16px 0 8px}.mxw{background:#fff8e1;border-radius:10px;padding:8px 12px;margin:-4px 0 12px;color:#0d0d0d}.lg.mk{width:2px;height:12px;background:#0d0d0d;border-radius:0}
 .simtot{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;background:var(--soft)}
 .simbar{height:14px;border-radius:8px;background:#e6e6e3;overflow:hidden}.simbar i{display:block;height:100%;background:var(--acc);border-radius:8px;transition:width .15s}.simbar i.done{background:#1e9e5a}
 .simk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}.simk span{display:flex;flex-direction:column}.simk b{font-size:20px}.simk small{color:var(--mut);font-size:12px}
@@ -2177,11 +2185,95 @@ function objData(Y){const A=objAnnual(),W=objWeights(Y),mo=bizMonths(Y,true),cur
  const left=Math.max(0,A.G-ytd);const remW=W.w.slice(cur).reduce((a,x)=>a+x,0);/* da fare: il resto, diviso sui mesi rimasti con gli stessi pesi */
  const todo=W.w.map((w,m)=>m<cur?null:remW>0?left*w/remW:0);
  return {A,W,mo,cur,tg,g,ytd,exp,left,todo,remN:12-cur}}
+/* ---------- quante ore lavorare: mix Personal / Coaching ---------- */
+const mixIsPT=p=>/\b(pt|sedut)/i.test(p.name)&&!/coaching/i.test(p.name);
+const mixIsCo=p=>/coaching|agonistic/i.test(p.name);
+function MIX(){const sm=SIM();if(!sm.mix||typeof sm.mix!=='object')sm.mix={};const m=sm.mix,V=simV();
+ if(!m.down)m.down=V.filter(mixIsPT).map(p=>p.id);if(!m.up)m.up=V.filter(p=>mixIsCo(p)&&!/agonistic/i.test(p.name)).map(p=>p.id);return m}
+/* vendite di oggi all'anno per servizio (media del ${CY}) */
+function mixToday(){const o={};for(const r of simNow().rows)o[r.p.id]=r.n*12;return o}
+/* calcolo all'anno: parte da oggi; se le ore sono troppe toglie dai servizi «da ridurre» quelli che rendono meno all'ora;
+   poi, se manca fatturato, aggiunge ai servizi «su cui crescere», divisi in proporzione a quanto li vendi oggi, finché le ore lo permettono */
+function mixSolve(Hm,Gm){const V=simV(),M=MIX(),t0=mixToday(),H=Hm*12,G=Gm*12,down=new Set(M.down),up=new Set(M.up);
+ const q={};for(const p of V)q[p.id]=Math.round(t0[p.id]||0);
+ const hrs=()=>V.reduce((a,p)=>a+q[p.id]*simH(p),0),rev=()=>V.reduce((a,p)=>a+q[p.id]*p.price,0),eh=p=>simH(p)>0?p.price/simH(p):1e9;
+ let g=0;while(hrs()>H+1e-6&&g++<3000){const c=V.filter(p=>down.has(p.id)&&q[p.id]>0&&simH(p)>0).sort((a,b)=>eh(a)-eh(b))[0];if(!c)break;q[c.id]--}
+ const U=V.filter(p=>up.has(p.id)),D=V.filter(p=>down.has(p.id)&&simH(p)>0),grow=p=>(q[p.id]-Math.round(t0[p.id]||0))/((t0[p.id]||0)+0.4);
+ const pick=()=>U.slice().sort((a,b)=>grow(a)-grow(b)||(t0[b.id]||0)-(t0[a.id]||0))[0];g=0;
+ while(rev()<G-0.5&&g++<3000&&U.length){const room=H-hrs();
+  /* 1) c'è spazio nelle ore: aggiungi un servizio su cui crescere (diviso in proporzione a oggi) */
+  const fit=U.filter(p=>simH(p)<=room+1e-6).sort((a,b)=>grow(a)-grow(b)||(t0[b.id]||0)-(t0[a.id]||0))[0];if(fit){q[fit.id]++;continue}
+  /* 2) ore finite: togli i servizi da ridurre che rendono meno all'ora per fare spazio, se ne vale la pena */
+  const c=pick(),need=simH(c)-room;const rm=[];let freed=0,lost=0;const tmp={...q};
+  for(const d of D.filter(d=>eh(d)<eh(c)).sort((a,b)=>eh(a)-eh(b))){while(tmp[d.id]>0&&freed<need-1e-6){tmp[d.id]--;freed+=simH(d);lost+=d.price}if(freed>=need-1e-6)break}
+  if(freed<need-1e-6||c.price<=lost)break;Object.assign(q,tmp);q[c.id]++}
+ /* se si arriva all'obiettivo con ore libere e meno Personal, non serve altro: resta così */
+ const R=rev(),Hh=hrs();return {q,t0,rev:R,hrs:Hh,ok:R>=G-0.5,over:Hh>H+1e-6,G,H}}
+function vMix(){const sm=SIM(),M=MIX(),V=simV(),A=objAnnual(),Gm=A.G/12,t0=mixToday();
+ const hNow=V.reduce((a,p)=>a+(t0[p.id]||0)*simH(p),0)/12,revNow=V.reduce((a,p)=>a+(t0[p.id]||0)*p.price,0)/12;
+ if(sm.mixH==null)sm.mixH=Math.max(1,Math.round(hNow));const Hm=+sm.mixH,hMax=Math.max(40,Math.ceil(Math.max(hNow,Hm)*1.6/10)*10);
+ const tv=sm.target?Math.round(sm.target/(sm.per==='anno'?12:1)):'';
+ const chip=(g,p)=>{const on=M[g].includes(p.id);return `<button type="button" class="chip${on?' on':''}" data-mixg="${g}" data-mixid="${esc(p.id)}" aria-pressed="${on}">${esc(p.name)}</button>`};
+ return `<section class="card"><div class="ch"><h2>Quante ore vuoi lavorare?</h2></div>
+ <div class="row" style="gap:18px;align-items:end;flex-wrap:wrap;margin:4px 0 6px">
+  <label style="max-width:230px">${sm.base==='netto'?'Netto in tasca al mese €':'Obiettivo di fatturato al mese €'}<input id="mixt" inputmode="decimal" value="${tv}" placeholder="es. 4000"></label>
+  <label class="mixh" style="flex:1;min-width:260px"><span class="mixhl">Ore di lavoro al mese: <b id="mixhv">${Hm} h</b> <span class="mut" id="mixhw">(≈ ${simHn(Hm/4.33)} h a settimana)</span></span>
+   <input type="range" id="mixh" min="5" max="${hMax}" step="1" value="${Hm}" aria-label="Ore di lavoro al mese"><span class="mixax"><span>meno ore</span><span>oggi ≈ ${Math.round(hNow)} h</span><span>più ore</span></span></label></div>
+ ${A.nett&&A.set?`<p class="small mut" style="margin:0 0 6px">Per avere ${eur0(A.T/12)} netti al mese devi fatturare ${eur0(Gm)} lordi (tasse e costi compresi).</p>`:''}
+ <details class="mixset"><summary>Quali servizi ridurre e su quali crescere</summary>
+  <p class="small mut">Se le ore non bastano, l'app toglie prima dai servizi <b>da ridurre</b> (quelli che rendono meno all'ora). Per arrivare all'obiettivo aggiunge dai servizi <b>su cui crescere</b>. Tocca un nome per spostarlo.</p>
+  <div class="mixg"><b>Da ridurre</b><div class="chips">${V.filter(p=>!M.up.includes(p.id)).map(p=>chip('down',p)).join('')}</div></div>
+  <div class="mixg"><b>Su cui crescere</b><div class="chips">${V.filter(p=>!M.down.includes(p.id)).map(p=>chip('up',p)).join('')}</div></div></details>
+ <div id="mixout" aria-live="polite"></div></section>`}
+function mixPaint(){const el=$('#mixout');if(!el)return;const sm=SIM(),M=MIX(),V=simV(),A=objAnnual(),Gm=A.G/12,Hm=+sm.mixH||0;
+ if(!A.set){el.innerHTML='<p class="mut">Scrivi l\'obiettivo di fatturato al mese qui sopra.</p>';return}
+ const r=mixSolve(Hm,Gm),t0=r.t0,down=new Set(M.down),up=new Set(M.up),grp=p=>down.has(p.id)?'pt':up.has(p.id)?'co':'al';
+ const sumG=(o,g,f)=>V.filter(p=>grp(p)===g).reduce((a,p)=>a+(o[p.id]||0)*f(p),0);
+ const H0={pt:sumG(t0,'pt',simH)/12,co:sumG(t0,'co',simH)/12,al:sumG(t0,'al',simH)/12},H1={pt:sumG(r.q,'pt',simH)/12,co:sumG(r.q,'co',simH)/12,al:sumG(r.q,'al',simH)/12};
+ const E0={pt:sumG(t0,'pt',p=>p.price)/12,co:sumG(t0,'co',p=>p.price)/12,al:sumG(t0,'al',p=>p.price)/12},E1={pt:sumG(r.q,'pt',p=>p.price)/12,co:sumG(r.q,'co',p=>p.price)/12,al:sumG(r.q,'al',p=>p.price)/12};
+ const tot=o=>o.pt+o.co+o.al,mh=Math.max(1,tot(H0),tot(H1),Hm),me=Math.max(1,tot(E0),tot(E1),Gm);
+ const st=(o,m,u)=>['pt','co','al'].filter(k=>o[k]>0.05).map(k=>`<i class="mx ${k}" style="width:${(o[k]/m*100).toFixed(2)}%" title="${{pt:'Personal',co:'Coaching',al:'Altro'}[k]}: ${u(o[k])}"></i>`).join('');
+ const hu=x=>simHn(x)+' h',eu=x=>eur0(x);
+ const bars=(t,O,N,m,u,mark,ml)=>`<div class="mxb"><div class="mxt">${t}</div>
+  <div class="mxr"><span>Oggi</span><div class="mxs">${st(O,m,u)}${mark?`<em class="scmark" style="left:${(mark/m*100).toFixed(1)}%" title="${ml}"></em>`:''}</div><b>${u(tot(O))}</b></div>
+  <div class="mxr"><span>Con il piano</span><div class="mxs">${st(N,m,u)}${mark?`<em class="scmark" style="left:${(mark/m*100).toFixed(1)}%" title="${ml}"></em>`:''}</div><b>${u(tot(N))}</b></div></div>`;
+ const ehN=tot(H0)?tot(E0)/tot(H0):0,ehP=r.hrs?r.rev/r.hrs:0;
+ const verdict=r.ok?`<div class="mxv ok2">✓ Con <b>${Hm} ore al mese</b> arrivi all'obiettivo: <b>${eur0(r.rev/12)}</b> al mese su ${eur0(Gm)}.</div>`
+  :`<div class="mxv ko2">Con ${Hm} ore al mese arrivi al massimo a <b>${eur0(r.rev/12)}</b> su ${eur0(Gm)}: mancano ${eur0(Gm-r.rev/12)} al mese. Aumenta le ore, oppure aggiungi altri servizi tra quelli «su cui crescere».</div>`;
+ const rowsP=V.filter(p=>(t0[p.id]||0)>=0.05||r.q[p.id]>0).sort((a,b)=>({pt:0,co:1,al:2}[grp(a)]-{pt:0,co:1,al:2}[grp(b)])).map(p=>{const a=t0[p.id]||0,b=r.q[p.id]||0,d=b-Math.round(a),h=simH(p);
+  return `<tr class="g${grp(p)}"><td><i class="mxd ${grp(p)}"></i><b>${esc(p.name)}</b><span class="tag">${eur0(h?p.price/h:0)}/h</span></td><td class="num">${simQn(a)}<span class="tag">≈ ${simQn(a/12)} al mese</span></td>
+  <td class="num"><b>${b}</b><span class="tag">≈ ${simQn(b/12)} al mese</span></td><td class="num">${d?`<b class="${d>0?'tpos':'tneg'}">${d>0?'+':'−'}${Math.abs(d)}</b>`:'<span class="mut">=</span>'}</td>
+  <td class="num"><input class="mixhin${simHest(p)?' est':''}" data-mixh="${esc(p.id)}" inputmode="decimal" value="${simHn(h)}" aria-label="Ore per vendita ${esc(p.name)}" title="${simHest(p)?'Stima: scrivi le ore reali':''}"></td><td class="num">${simHn(b*h/12)} h</td></tr>`}).join('');
+ const lv=[...new Set([1,.9,.8,.7,.6,.5].map(f=>Math.max(5,Math.round(Hm*f))))];
+ const lad=lv.map(h=>{const x=mixSolve(h,Gm);const pt=V.filter(p=>grp(p)==='pt').reduce((a,p)=>a+x.q[p.id],0),co=V.filter(p=>grp(p)==='co').reduce((a,p)=>a+x.q[p.id],0);
+  return `<tr class="${h===Hm?'onow':''}"><td><b>${h} h</b><span class="tag">≈ ${simHn(h/4.33)} a settimana</span></td><td class="num">${pt}<span class="tag">≈ ${simQn(pt/12)} al mese</span></td><td class="num">${co}<span class="tag">≈ ${simQn(co/12)} al mese</span></td><td class="num">${x.ok?'<span class="tpos">✓ '+eur0(x.rev/12)+'</span>':'<span class="tneg">'+eur0(x.rev/12)+'</span>'}</td><td class="num">${x.hrs?eur0(x.rev/x.hrs):'—'}/h</td><td><button type="button" class="sm" data-mixset="${h}">Scegli</button></td></tr>`}).join('');
+ const coN=V.filter(p=>grp(p)==='co').reduce((x,p)=>x+r.q[p.id],0),co0=V.filter(p=>grp(p)==='co').reduce((x,p)=>x+(t0[p.id]||0),0);
+ const L=LEADS().filter(l=>String(l.dt).slice(0,4)==String(CY)),cv=L.length?L.filter(l=>stOf(l)==='cliente').length/L.length:0;
+ const warn=coN>co0*1.5+1?`<p class="small mxw">⚠ Il piano chiede <b>${coN} coaching all'anno</b> (circa ${simQn(coN/12)} al mese), oggi ne vendi circa ${simQn(co0)}.${cv?` Con il ${Math.round(cv*100)}% di richieste che diventano clienti, servono circa <b>${Math.ceil((coN-co0)/cv)} richieste in più</b> all'anno solo per questi.`:''} Controlla anche le ore per vendita dei coaching: se sono più alte, il conto cambia.</p>`:'';
+ el.innerHTML=`${verdict}${warn}
+ <div class="mxleg small"><span><i class="mxd pt"></i>Personal</span><span><i class="mxd co"></i>Coaching</span><span><i class="mxd al"></i>Altro (consulenze, slot…)</span><span><i class="lg mk"></i>linea nera = limite</span></div>
+ ${bars('Ore di lavoro al mese',H0,H1,mh,hu,Hm,'Le tue ore massime')}${bars('Fatturato al mese',E0,E1,me,eu,Gm,'Obiettivo')}
+ <div class="simk" style="margin:4px 0 14px"><span><b>${eur0(ehP)}/h</b><small>fatturato per ora con il piano (oggi ${eur0(ehN)}/h)</small></span><span><b>${simHn(r.hrs/12/4.33)} h</b><small>a settimana con il piano (oggi ${simHn(tot(H0)/4.33)} h)</small></span><span><b>${eur0(r.rev/12*(1-TX().rate/100)-simCostM().m)}</b><small>ti resta in tasca al mese dopo tasse e costi</small></span></div>
+ <h3 class="mxh3">Cosa vendere in un anno</h3>
+ <div class="scroll"><table class="otab"><thead><tr><th>Servizio<small>e fatturato per ora</small></th><th class="num">Oggi<small>all'anno</small></th><th class="num">Con il piano<small>all'anno</small></th><th class="num">Differenza</th><th class="num">Ore per vendita<small>modificabili</small></th><th class="num">Ore al mese</th></tr></thead><tbody>${rowsP}</tbody></table></div>
+ <h3 class="mxh3">Se lavori meno ore</h3><p class="small mut" style="margin:-4px 0 8px">Stesso obiettivo (${eur0(Gm)} al mese), con sempre meno ore: quante Personal e quanti Coaching servono in un anno.</p>
+ <div class="scroll"><table class="otab"><thead><tr><th>Ore al mese</th><th class="num">Personal<small>pacchetti all'anno</small></th><th class="num">Coaching<small>all'anno</small></th><th class="num">Fatturato al mese</th><th class="num">€ per ora</th><th></th></tr></thead><tbody>${lad}</tbody></table></div>
+ <p class="small mut" style="margin:12px 0 0">Calcolo all'anno, perché i coaching si vendono meno di uno al mese. «Oggi» = media ${CY} dalle tue fatture. Il fatturato di un coaching è contato quando lo vendi; le ore sono quelle che ti richiede il cliente in tutto (scrivi le tue: quelle in corsivo sono stime). I clienti coaching durano 1 anno: per tenerne N attivi devi venderne circa N all'anno.</p>`}
+function setupMix(){const sm=SIM(),r=$('#mixh');if(!r)return;mixPaint();let t=null;const save=()=>{clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),600)};
+ let sn=false;r.addEventListener('input',()=>{if(!sn){snap();sn=true}sm.mixH=+r.value;$('#mixhv').textContent=r.value+' h';$('#mixhw').textContent=`(≈ ${simHn(r.value/4.33)} h a settimana)`;mixPaint()});
+ r.addEventListener('change',()=>{sn=false;save()});
+ const ti=$('#mixt');let ts=false;ti.onfocus=()=>{ts=false};ti.oninput=()=>{if(!ts){snap();ts=true}const v=parseAmt(ti.value);sm.target=isFinite(v)&&v>0?v*(sm.per==='anno'?12:1):0;mixPaint();save()};
+ const card=r.closest('.card');
+ card.addEventListener('click',e=>{const c=e.target.closest('[data-mixg]');if(c){snap();const M=MIX(),g=c.dataset.mixg,o=g==='down'?'up':'down',id=c.dataset.mixid;if(M[g].includes(id))M[g]=M[g].filter(x=>x!==id);else{M[g].push(id);M[o]=M[o].filter(x=>x!==id)}commit(['settings']);return}
+  const b=e.target.closest('[data-mixset]');if(b){snap();sm.mixH=+b.dataset.mixset;commit(['settings'])}});
+ card.addEventListener('input',e=>{const h=e.target.closest('input[data-mixh]');if(!h)return;if(!h._sn){snap();h._sn=true}const v=parseAmt(h.value);sm.h||(sm.h={});if(isFinite(v)&&v>0){sm.h[h.dataset.mixh]=v;h.classList.remove('est')}save()});
+ card.addEventListener('change',e=>{const h=e.target.closest('input[data-mixh]');if(h){h._sn=false;mixPaint()}})}
 function vObiettivi(){const sm=SIM(),oy=ui.oy||(CM>=11?CY+1:CY),Y=oy,ot=ui.ot||'mesi';
  const top=`<section class="card"><div class="ch"><h2>Obiettivi e KPI</h2>
- <div class="seg" role="group" aria-label="Sezione"><label><input type="radio" name="ot" value="mesi"${ot==='mesi'?' checked':''}><span>Mese per mese</span></label><label><input type="radio" name="ot" value="servizi"${ot==='servizi'?' checked':''}><span>Servizi e ore</span></label></div></div>
- <p class="mut" style="margin:6px 0 0">${ot==='mesi'?'Quanto devi fatturare ogni mese per arrivare all\'obiettivo dell\'anno, e come stai andando.':'Quante vendite di ogni servizio ti servono e quante ore di lavoro ti costano.'}</p></section>`;
+ <div class="seg" role="group" aria-label="Sezione"><label><input type="radio" name="ot" value="mesi"${ot==='mesi'?' checked':''}><span>Mese per mese</span></label><label><input type="radio" name="ot" value="ore"${ot==='ore'?' checked':''}><span>Quante ore lavorare</span></label><label><input type="radio" name="ot" value="servizi"${ot==='servizi'?' checked':''}><span>Servizi e ore</span></label></div></div>
+ <p class="mut" style="margin:6px 0 0">${ot==='ore'?'Scegli quante ore vuoi lavorare al mese: l\'app ti dice quante Personal e quanti Coaching vendere per arrivare comunque all\'obiettivo.':ot==='mesi'?'Quanto devi fatturare ogni mese per arrivare all\'obiettivo dell\'anno, e come stai andando.':'Quante vendite di ogni servizio ti servono e quante ore di lavoro ti costano.'}</p></section>`;
  if(ot==='servizi')return top+vSim();
+ if(ot==='ore')return top+vMix();
  const d=objData(Y),A=d.A,pl=n=>n===1?'mese':'mesi';
  if(!A.set)return top+`<section class="card"><p>Non hai ancora un obiettivo. Scrivilo in <button type="button" class="sm" data-ot="servizi">Servizi e ore</button> (al mese o all'anno, lordo o netto): qui lo vedi diviso mese per mese.</p></section>`;
  const conv=(()=>{const L=LEADS().filter(l=>String(l.dt).slice(0,4)==String(Y));if(!L.length)return null;return {n:L.length,c:L.filter(l=>stOf(l)==='cliente').length}})();
@@ -2222,7 +2314,7 @@ function setupObiettivi(){
  for(const b of document.querySelectorAll('[data-ot]'))b.onclick=()=>{ui.ot=b.dataset.ot;saveUi();render();window.scrollTo(0,0)};
  for(const r of document.querySelectorAll('input[name=oy]'))r.onchange=()=>{ui.oy=+r.value;saveUi();render()};
  for(const r of document.querySelectorAll('input[name=odist]'))r.onchange=()=>{snap();SIM().dist=r.value;commit(['settings'])};
- setupSim()}
+ setupSim();setupMix()}
 function bizNav(bt,secs){let n=0;const b=(k,t)=>{n++;return `<button type="button" data-bt="${k}" class="bitem${bt===k?' on':''}" aria-pressed="${bt===k}"><span class="bn">${String(n).padStart(2,'0')}</span><span class="bl">${esc(t)}</span><span class="ba" aria-hidden="true">→</span></button>`};
  const num=[b('andamento','Andamento'),b('confronto','Confronto anni'),b('listino','Listino prezzi'),b('clienti','Clienti'),b('costi','Costi e obiettivi')].join(''),pl=[...secs.map((x,i)=>b('p'+i,secLabel(x.title))),b('piano','Tutto il piano')].join('');
  return `<section class="card bnav"><div class="bhead"><h2 class="bttl">Il tuo <span class="hl">business</span></h2><a href="#assistente" class="bak"><button type="button" class="sm pri" id="bask">Chiedi all'assistente</button></a></div>
