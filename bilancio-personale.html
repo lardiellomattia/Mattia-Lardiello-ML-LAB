@@ -289,7 +289,7 @@ mark.rph{background:var(--acc);color:var(--ink);font-weight:700;border-radius:5p
 .mixd{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:10px;padding:6px 2px}.mixd.isc{background:#fff6d6}.mixd input{width:100%;max-width:70px;text-align:center;padding:6px 4px;margin:0}
 .mixdt{font-size:11px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 8px;font-weight:600}.mixd.isc .mixdt{background:var(--acc);border-color:var(--acc)}
 .mxq{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.mxq b{min-width:26px;text-align:center}.mxpm{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#fff;font-weight:700;line-height:1;padding:0}.mxpm:disabled{opacity:.35}.mxlb{border:0;background:none;padding:0 2px;font-size:14px;line-height:1}.otab tr.mxlk td{background:#fff8d6}.mxhow{margin:-4px 0 8px}
-.crmt td{vertical-align:top}.crmt select{max-width:190px;font:inherit;font-size:13px;padding:6px;border:1px solid var(--line);border-radius:10px;background:#fff}.crmn{border:0;font:inherit;font-weight:700;padding:2px 0;width:100%;min-width:140px;background:transparent}.crmn:focus{outline:1px solid var(--line);border-radius:6px}.crmi{display:block;margin-top:4px;width:120px;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:8px;text-align:right}.crmt tr.crmno td{background:#fffdf5}.crmt .kin{width:80px}
+.crmt .kin.crmchg{background:#fff3c4;border-color:#e0b800}.crmt td{vertical-align:top}.crmt select{max-width:190px;font:inherit;font-size:13px;padding:6px;border:1px solid var(--line);border-radius:10px;background:#fff}.crmn{border:0;font:inherit;font-weight:700;padding:2px 0;width:100%;min-width:140px;background:transparent}.crmn:focus{outline:1px solid var(--line);border-radius:6px}.crmi{display:block;margin-top:4px;width:120px;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:8px;text-align:right}.crmt tr.crmno td{background:#fffdf5}.crmt .kin{width:80px}
 @media (max-width:820px){.crmt thead{display:none}.crmt,.crmt tbody{display:block}.crmt tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line)}.crmt td{display:block;padding:0;border:0;text-align:left}.crmt td.num{text-align:left}.crmt td[data-l]:not([data-l=""]):not([data-l="Cliente"])::before{content:attr(data-l);display:block;font-size:11px;color:var(--mut)}.crmt td[data-l="Cliente"],.crmt td[data-l="Pacchetto"]{grid-column:1/-1}.crmt select{max-width:100%;width:100%}.crmt .kin,.crmi{width:100%;text-align:left}}
 .agch{display:flex;align-items:flex-end;gap:3px;height:120px;margin:14px 0 4px}.agc{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;min-width:0}.agb{flex:1;width:100%;display:flex;align-items:flex-end}.agb i{display:block;width:100%;background:var(--ink,#111);border-radius:4px 4px 0 0;min-height:1px}.agc span{font-size:9px;color:var(--mut);margin-top:3px;white-space:nowrap}@media (max-width:820px){.agc:nth-child(odd) span{visibility:hidden}}
 .ktab td{vertical-align:middle}.kin{width:96px;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:10px;font:inherit}.ktab tr.khit td{background:#eefbea}.ktab tr.kmiss td:first-child{box-shadow:inset 3px 0 0 #e0a800}
@@ -2330,7 +2330,7 @@ async function agFetch(){const m=await getMcp();if(!m)throw new Error('nomcp');
  const end=agMon(new Date()),start=new Date(end);start.setDate(start.getDate()-AGW*7);
  const W={};for(let i=0;i<AGW;i++){const d=new Date(start);d.setDate(d.getDate()+i*7);W[agDay(d)]={h:0,n:0,c:0}}
  let tok=null,g=0;const C={};
- do{const inp={startTime:agDay(start)+'T00:00:00',endTime:agDay(end)+'T00:00:00',pageSize:250,orderBy:'startTime'};if(tok)inp.pageToken=tok;
+ do{const inp={startTime:start.toISOString(),endTime:end.toISOString(),pageSize:250,orderBy:'startTime'};if(tok)inp.pageToken=tok;
   const r=await m.callTool(CAL,'list_events',inp,{cache:false});const p=r.payload||{};
   for(const e of p.events||[]){if(!agWork(e))continue;const a=new Date(e.start.dateTime),b=new Date(e.end.dateTime),h=(b-a)/36e5;if(!(h>0&&h<=6))continue;
    const k=agDay(agMon(a));if(!W[k])continue;W[k].h+=h;W[k].n++;if(agIsCo(e.summary))W[k].c+=h;
@@ -2382,51 +2382,70 @@ const crmSes=p=>{const m=low(p.name).match(/(\d+)\s*(?:pt|sedute)/);return m?+m[
 function crmInv(c,t,A){const nm=low(t.inv||c.name).split(/[^a-zà-ÿ0-9]+/).filter(x=>x.length>1);if(!nm.length)return null;const f=fromT(A.from),to=fromT(A.to);
  const l=allInv().filter(v=>{const tt=v.y*372+v.m*31+(v.d||1);if(tt<f||tt>=to)return false;const ck=low(v.client);return nm.every(w=>ck.includes(w))});
  return {sum:l.reduce((x,v)=>x+v.amt,0),n:l.length,weak:nm.length<2&&!t.inv}}
-function crmRows(){const sm=SIM(),A=sm.agenda,M=CRM(),wk=A&&A.weeks?Object.keys(A.weeks).length:26,mo=wk*7/30.44;const rows=[];
- const ks=new Set([...Object.keys((A&&A.cli)||{}),...Object.keys(M).filter(k=>M[k]&&M[k].manual)]);
- for(const k of ks){const c=(A&&A.cli&&A.cli[k])||{name:M[k].name||'',em:[],n:0,h:0},t=M[k]||{};
-  const ses=+t.ses||0,price=+t.price||0,kind=t.kind||'pt',hy=+t.hy||0;
-  let rev=null,hrs=c.h+(kind==='co'&&hy?hy*wk/52:0);
-  if(price>0){if(kind==='co')rev=price*wk/52;else if(ses>0)rev=c.n*price/ses}
-  rows.push({k,c,t,name:t.name||c.name,ses,price,kind,rev,hrs,eh:rev!=null&&hrs>0?rev/hrs:null,perS:price>0&&ses>0&&kind!=='co'?price/ses:null,dur:c.n?c.h/c.n:0,inv:A?crmInv({name:t.name||c.name},t,A):null,mo})}
+/* clienti dal gestionale (file «clienti …json» che l'app Coaching lascia su Drive) */
+async function gestSync(manual){const sm=SIM();const m=await getMcp();if(!m){if(manual)toast('Google Drive si può usare solo aprendo l\'app dentro Claude');return false}
+ try{const r=await m.callTool(DRV,'search_files',{query:`title = '${FATT_FOLDER}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,excludeContentSnippets:true,pageSize:5},{cache:false});
+  const folder=r.payload?.files?.[0]?.id;if(!folder){if(manual)toast('Il gestionale non ha ancora mandato i clienti: aprilo una volta e riprova');return false}
+  const l=await m.callTool(DRV,'search_files',{query:`parentId = '${folder}' and title contains 'clienti ' and trashed = false`,orderBy:'modifiedTime desc',pageSize:3,excludeContentSnippets:true},{cache:false});
+  const f=(l.payload?.files||[])[0];if(!f){if(manual)toast('Il gestionale non ha ancora mandato i clienti: aprilo una volta e riprova');return false}
+  const d=await m.callTool(DRV,'download_file_content',{fileId:f.id},{cache:false});const j=JSON.parse(fattText(d));
+  if(!j||j.kind!=='clienti'||!Array.isArray(j.pt))throw new Error('file non valido');
+  sm.gest={at:j.at||new Date().toISOString(),got:Date.now(),from:j.from,to:j.to,weeks:+j.weeks||12,pt:j.pt,co:Array.isArray(j.co)?j.co:[]};commit(['settings']);if(manual)toast('Clienti aggiornati dal gestionale');return true}
+ catch(e){if(manual)toast(drvErr(e));return false}}
+const crmCoH=c=>/360/.test(c.serv||'')?18:/online/i.test(c.serv||'')?6:12;
+function crmRows(){const sm=SIM(),G=sm.gest,M=CRM(),wk=G?G.weeks:12,mo=wk*7/30.44,A=G?{from:G.from,to:G.to}:null,rows=[];
+ for(const p of (G&&G.pt)||[]){const k='g:'+p.key,t=M[k]||{},cp=Array.isArray(p.coppia)&&p.coppia.length>1;
+  const price=t.price!=null?+t.price:p.price!=null?+p.price:0,ses=t.ses!=null?+t.ses:+p.ses||0,mult=cp&&p.pagante==='own'?2:1;
+  const off=!t.show&&(t.hide||(p.stato&&p.stato!=='attivo'&&!p.n)||(!p.stato&&!p.n));
+  const rev=price>0&&ses>0?p.n*price/ses*mult:null;
+  rows.push({k,kind:'pt',name:t.name||p.name,c:{n:p.n,h:p.h,last:p.last},t,price,ses,mult,cp,stato:p.stato,off,rev,hrs:p.h,eh:rev!=null&&p.h>0?rev/p.h:null,perS:price>0&&ses>0?price/ses*mult:null,dur:p.n?p.h/p.n:0,inv:A?crmInv({name:t.name||(cp?p.coppia.join(' '):p.name)},t,A):null})}
+ for(const c of (G&&G.co)||[]){const k='c:'+low(c.name),t=M[k]||{};if(c.visita&&!t.price)continue;
+  const price=t.price!=null?+t.price:+c.price||0,hy=t.hy!=null?+t.hy:crmCoH(c),off=!t.show&&(t.hide||c.pausa||!price);
+  const rev=price>0?price*wk/52:null,hrs=hy*wk/52;
+  rows.push({k,kind:'co',name:t.name||c.name,c:{n:0,h:0,last:''},t,price,hy,serv:c.serv,rate:c.rate,stato:c.pausa?'in pausa':'coaching',off,rev,hrs,eh:rev!=null&&hrs>0?rev/hrs:null,perS:null,dur:0,inv:A?crmInv({name:t.name||c.name},t,A):null})}
+ for(const k of Object.keys(M).filter(k=>M[k]&&M[k].manual)){const t=M[k],price=+t.price||0,hy=+t.hy||12,rev=price>0?price*wk/52:null,hrs=hy*wk/52;
+  rows.push({k,kind:'co',name:t.name,c:{n:0,h:0,last:''},t,price,hy,stato:'aggiunto',off:!!t.hide,rev,hrs,eh:rev!=null&&hrs>0?rev/hrs:null,perS:null,dur:0,inv:A?crmInv({name:t.name},t,A):null})}
  return {rows,wk,mo}}
-function vCrm(){const sm=SIM(),A=sm.agenda,M=CRM(),V=simV();
- const head=`<div class="ch"><h2>Clienti e tariffe</h2><button type="button" class="sm" id="agget">${A&&A.cli?'Aggiorna dall\'agenda':'Leggi i clienti dall\'agenda'}</button></div><p class="small" id="agmsg" role="status" style="margin:4px 0 0"></p>`;
- if(!A||!A.cli)return `<section class="card">${head}<p class="mut" style="margin:6px 0 0">L'app legge dall'agenda chi hai visto nelle ultime ${AGW} settimane e quante ore. Tu scrivi per ognuno il pacchetto che paga (prezzo e sedute): l'app calcola quanto ti rende a seduta, all'ora e al mese.</p>
- <p class="small mut">Il cliente è riconosciuto dagli invitati dell'appuntamento (la sua email) o dal nome nel titolo. Vengono salvati nome, email, numero di sedute e ore.</p></section>`;
- const {rows,wk,mo}=crmRows(),vis=rows.filter(r=>!r.t.hide),hid=rows.filter(r=>r.t.hide),showH=ui.crmHid;
+function vCrm(){const sm=SIM(),G=sm.gest;
+ const head=`<div class="ch"><h2>Clienti e tariffe</h2><button type="button" class="sm" id="gestget">${G?'Aggiorna dal gestionale':'Prendi i clienti dal gestionale'}</button></div>`;
+ if(!G)return `<section class="card">${head}<p class="mut" style="margin:6px 0 0">I clienti, i pacchetti e le tariffe arrivano dall'app <b>ML LAB — Gestione Coaching</b>, con le sedute e le ore delle ultime 12 settimane dalla sua agenda. L'app calcola quanto ti rende ognuno a seduta, all'ora e al mese.</p>
+ <p class="small mut">Apri una volta il gestionale (aspetta che carichi l'agenda): lascia su Google Drive il file dei clienti. Poi tocca il pulsante qui sopra.</p></section>`;
+ const {rows,wk,mo}=crmRows(),vis=rows.filter(r=>!r.off),hid=rows.filter(r=>r.off),showH=ui.crmHid;
  const done=vis.filter(r=>r.rev!=null),H=vis.reduce((x,r)=>x+r.hrs,0),R=done.reduce((x,r)=>x+r.rev,0),Hd=done.reduce((x,r)=>x+r.hrs,0),INV=vis.reduce((x,r)=>x+(r.inv&&!r.inv.weak?r.inv.sum:0),0);
  const kp=(t,v,sub,cls='')=>`<div class="kpi ${cls}"><span>${t}</span><b>${v}</b><small>${sub}</small></div>`;
  const ord=ui.crmSort||'ore',srt={ore:(a,b)=>b.hrs-a.hrs,eh:(a,b)=>(a.eh==null)-(b.eh==null)||(a.eh||0)-(b.eh||0),nome:(a,b)=>a.name.localeCompare(b.name)}[ord];
- const opt=t=>`<option value="">— pacchetto —</option>${V.map(p=>`<option value="${esc(p.id)}"${t.pk===p.id?' selected':''}>${esc(p.name.replace(/\s*\(.*\)/,''))} · ${eur0(p.price)}</option>`).join('')}<option value="_co"${t.kind==='co'&&!t.pk?' selected':''}>Coaching (prezzo all'anno)</option><option value="_x"${t.pk==='_x'?' selected':''}>Altro / su misura</option>`;
- const ehc=x=>x==null?'':x<30?'tneg':x>=50?'tpos':'';
- const row=r=>{const k=esc(r.k),co=r.kind==='co';return `<tr${r.rev==null?' class="crmno"':''}><td data-l="Cliente"><input class="crmn" data-crm="${k}" data-f="name" value="${esc(r.name)}" aria-label="Nome"><span class="tag">${r.c.n?`${r.c.n} sedute · ${simHn(r.c.h/wk)} h/sett · ${simHn(r.dur)} h l'una`:'non in agenda'}${r.c.last?` · ultima ${fromTxt(r.c.last)}`:''}</span></td>
-  <td data-l="Pacchetto"><select data-crm="${k}" data-f="pk" aria-label="Pacchetto di ${esc(r.name)}">${opt(r.t)}</select></td>
-  <td data-l="Prezzo" class="num"><input class="kin" data-crm="${k}" data-f="price" inputmode="decimal" value="${r.price?String(r.price).replace('.',','):''}" placeholder="€" aria-label="Prezzo"><span class="tag">${co?'all\'anno':'il pacchetto'}</span></td>
-  <td data-l="Sedute" class="num">${co?`<input class="kin" data-crm="${k}" data-f="hy" inputmode="decimal" value="${r.t.hy?String(r.t.hy).replace('.',','):''}" placeholder="ore" aria-label="Ore all'anno"><span class="tag">ore all'anno</span>`:`<input class="kin" data-crm="${k}" data-f="ses" inputmode="decimal" value="${r.ses||''}" placeholder="sedute" aria-label="Sedute nel pacchetto"><span class="tag">sedute</span>`}</td>
+ const ehc=x=>x==null?'':x<30?'tneg':x>=50?'tpos':'',num=x=>x!=null&&x!==''?String(x).replace('.',','):'';
+ const row=r=>{const k=esc(r.k),co=r.kind==='co',chg=f=>r.t[f]!=null?' crmchg':'';
+  const info=co?`${esc(r.serv||'Coaching')}${r.rate?` · ${r.rate} rate`:''} · ${simHn(r.hy)} h all'anno`:`${r.c.n?`${r.c.n} sedute · ${simHn(r.c.h/wk)} h/sett · ${simHn(r.dur)} h l'una`:'nessuna seduta in 12 settimane'}${r.c.last?` · ultima ${fromTxt(r.c.last)}`:''}${r.cp?` · coppia${r.mult===2?', pagano tutti e due':''}`:''}`;
+  return `<tr${r.rev==null?' class="crmno"':''}><td data-l="Cliente"><b>${esc(r.name)}</b><span class="tag">${info}</span></td>
+  <td data-l="Tipo"><span class="tag">${co?'Coaching':r.cp?'Coppia':'Personal'}</span></td>
+  <td data-l="Prezzo" class="num"><input class="kin${chg('price')}" data-crm="${k}" data-f="price" inputmode="decimal" value="${num(r.price||'')}" placeholder="€" aria-label="Prezzo di ${esc(r.name)}"><span class="tag">${co?'all\'anno':r.mult===2?'a persona':'il pacchetto'}</span></td>
+  <td data-l="${co?'Ore all\'anno':'Sedute'}" class="num">${co?`<input class="kin${chg('hy')}" data-crm="${k}" data-f="hy" inputmode="decimal" value="${num(r.hy)}" aria-label="Ore all'anno di ${esc(r.name)}"><span class="tag">ore all'anno</span>`:`<input class="kin${chg('ses')}" data-crm="${k}" data-f="ses" inputmode="decimal" value="${r.ses||''}" placeholder="sedute" aria-label="Sedute nel pacchetto di ${esc(r.name)}"><span class="tag">sedute</span>`}</td>
   <td data-l="€ a seduta" class="num">${r.perS!=null?eur0(r.perS):'—'}</td><td data-l="€ per ora" class="num"><b class="${ehc(r.eh)}">${r.eh!=null?eur0(r.eh)+'/h':'—'}</b></td><td data-l="Al mese" class="num">${r.rev!=null?eur0(r.rev/mo):'—'}</td>
-  <td data-l="Fatture" class="num">${r.inv?`${eur0(r.inv.sum)}${r.inv.weak?'<span class="tag">nome corto: controlla</span>':''}${r.rev!=null&&!r.inv.weak&&r.rev-r.inv.sum>r.price*0.5?'<span class="tag neg">fatturato meno delle sedute</span>':''}`:'—'}<input class="crmi" data-crm="${k}" data-f="inv" value="${esc(r.t.inv||'')}" placeholder="nome in fattura" aria-label="Nome in fattura"></td>
-  <td data-l=""><button type="button" class="sm" data-crmhide="${k}">${r.t.hide?'Mostra':'Nascondi'}</button></td></tr>`};
+  <td data-l="Fatture" class="num">${r.inv?`${eur0(r.inv.sum)}${r.inv.weak?'<span class="tag">nome corto: controlla</span>':''}${r.rev!=null&&!r.inv.weak&&!co&&r.rev-r.inv.sum>(r.perS||0)*3?'<span class="tag neg">fatturato meno delle sedute</span>':''}`:'—'}<input class="crmi" data-crm="${k}" data-f="inv" value="${esc(r.t.inv||'')}" placeholder="nome in fattura" aria-label="Nome in fattura"></td>
+  <td data-l=""><button type="button" class="sm" data-crmhide="${k}">${r.off?'Mostra':'Nascondi'}</button></td></tr>`};
  const list=(showH?hid:vis).slice().sort(srt);
  return `<section class="card">${head}
- <p class="mut" style="margin:6px 0 0">Ultime ${wk} settimane dall'agenda (letta il ${new Date(A.at).toLocaleDateString('it-IT')}). Per ogni cliente scegli il pacchetto e correggi prezzo e sedute se paga una tariffa diversa: l'app calcola il resto.</p>
- <div class="kpis okpis">${kp('Clienti in agenda',vis.length,`${done.length} con la tariffa · ${vis.length-done.length} da completare`,'acc')}
- ${kp('Ore a settimana',simHn(H/wk),`media su ${wk} settimane, ferie comprese`)}
- ${kp('Ti rendono al mese',done.length?eur0(R/mo):'—',done.length?`dalle tariffe dei ${done.length} clienti completi`:'scrivi le tariffe')}
- ${kp('€ per ora',Hd?eur0(R/Hd)+'/h':'—','dei clienti con la tariffa')}
- ${kp('Fatturato nello stesso periodo',eur0(INV/mo),'al mese, dalle fatture che corrispondono ai nomi')}</div>
+ <p class="mut" style="margin:6px 0 0">Dal gestionale: ${(G.pt||[]).length} clienti Personal e ${(G.co||[]).length} Coaching, con le sedute delle ultime ${wk} settimane (dal ${fromTxt(G.from)} al ${fromTxt(G.to)}). Aggiornato il ${new Date(G.at).toLocaleDateString('it-IT')}. Prezzo e sedute vengono dal gestionale: se li cambi qui, il numero diventa giallo e vale solo per questi calcoli.</p>
+ <div class="kpis okpis">${kp('Clienti',vis.length,`${done.length} con la tariffa${vis.length-done.length?' · '+(vis.length-done.length)+' senza':''}`,'acc')}
+ ${kp('Ore a settimana',simHn(H/wk),`sedute in agenda + coaching`)}
+ ${kp('Ti rendono al mese',done.length?eur0(R/mo):'—','dalle tariffe e dalle sedute fatte')}
+ ${kp('€ per ora',Hd?eur0(R/Hd)+'/h':'—','vero, con le ore dell\'agenda')}
+ ${kp('Fatturato nello stesso periodo',eur0(INV/mo),'al mese, dalle fatture con questi nomi')}</div>
  <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 8px"><b class="small">Ordina per</b><div class="seg" role="group" aria-label="Ordina"><label><input type="radio" name="crms" value="ore"${ord==='ore'?' checked':''}><span>Ore</span></label><label><input type="radio" name="crms" value="eh"${ord==='eh'?' checked':''}><span>€/h più basso</span></label><label><input type="radio" name="crms" value="nome"${ord==='nome'?' checked':''}><span>Nome</span></label></div>
- ${hid.length?`<button type="button" class="sm" id="crmhid">${showH?'Torna ai clienti':`Nascosti (${hid.length})`}</button>`:''}</div>
- <div class="scroll"><table class="otab crmt"><thead><tr><th>Cliente</th><th>Pacchetto</th><th class="num">Prezzo</th><th class="num">Sedute<small>nel pacchetto</small></th><th class="num">€ a seduta</th><th class="num">€ per ora<small>vero</small></th><th class="num">Al mese</th><th class="num">Fatture<small>stesso periodo</small></th><th></th></tr></thead><tbody>${list.map(row).join('')||'<tr><td colspan="9" class="mut">Nessuno</td></tr>'}</tbody></table></div>
- <div class="row" style="gap:8px;margin:10px 0 0"><input id="crmadd" placeholder="Aggiungi un cliente che non è in agenda (es. coaching online)" style="flex:1;min-width:200px"><button type="button" class="sm" id="crmaddb">Aggiungi</button></div>
- <p class="small mut" style="margin:10px 0 0">€ per ora vero = quanto paga per le sedute fatte ÷ le ore in agenda (una seduta da 2 ore conta 2 ore). In rosso sotto 30 €/h, in verde da 50 €/h. «Nascondi» per gli appuntamenti che non sono clienti. Se due clienti fanno la seduta insieme, sono una riga sola: scrivi il prezzo della coppia.</p></section>`}
+ ${hid.length?`<button type="button" class="sm" id="crmhid">${showH?'Torna ai clienti':`Non attivi o nascosti (${hid.length})`}</button>`:''}</div>
+ <div class="scroll"><table class="otab crmt"><thead><tr><th>Cliente</th><th>Tipo</th><th class="num">Prezzo</th><th class="num">Sedute<small>nel pacchetto</small></th><th class="num">€ a seduta</th><th class="num">€ per ora<small>vero</small></th><th class="num">Al mese</th><th class="num">Fatture<small>stesso periodo</small></th><th></th></tr></thead><tbody>${list.map(row).join('')||'<tr><td colspan="9" class="mut">Nessuno</td></tr>'}</tbody></table></div>
+ <div class="row" style="gap:8px;margin:10px 0 0"><input id="crmadd" placeholder="Aggiungi un cliente che non è nel gestionale" style="flex:1;min-width:200px"><button type="button" class="sm" id="crmaddb">Aggiungi</button></div>
+ <p class="small mut" style="margin:10px 0 0">€ per ora vero = quanto valgono le sedute fatte (prezzo ÷ sedute del pacchetto) ÷ le ore in agenda: una seduta da 2 ore conta 2 ore. Coppie: se pagano tutti e due, il prezzo è a persona e conta due volte. Coaching: prezzo all'anno (totale delle rate) e ore all'anno che scrivi tu. In rosso sotto 30 €/h, in verde da 50 €/h.</p></section>`}
 function setupCrm(){const sm=SIM(),M=CRM();let t=null,sn=false;const save=()=>{clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),600)};
  const get=k=>M[k]||(M[k]={});
  for(const el of document.querySelectorAll('.crmt [data-crm]')){const k=el.dataset.crm,f=el.dataset.f;
   if(el.tagName==='SELECT')el.onchange=()=>{snap();const T=get(k),v=el.value;if(!v){delete T.pk;delete T.kind}else if(v==='_co'){T.kind='co';delete T.pk}else if(v==='_x'){T.pk='_x';T.kind='pt'}else{const p=simV().find(x=>x.id===v);T.pk=v;T.kind=p&&mixIsCo(p)?'co':'pt';if(p){T.price=+p.price;if(T.kind!=='co')T.ses=crmSes(p);else T.hy=simH(p)}}commit(['settings'])};
   else{el.onfocus=()=>{sn=false};el.oninput=()=>{if(!sn){snap();sn=true}const T=get(k);if(f==='name'||f==='inv'){T[f]=el.value.trim();if(!T[f])delete T[f]}else{const v=parseAmt(el.value);if(el.value.trim()===''||!isFinite(v))delete T[f];else T[f]=v}save()};
    el.onchange=()=>{if(!el._rq){el._rq=1;setTimeout(()=>{el._rq=0;render()},0)}}}}
- for(const b of document.querySelectorAll('[data-crmhide]'))b.onclick=()=>{snap();const T=get(b.dataset.crmhide);T.hide=!T.hide;if(!T.hide)delete T.hide;commit(['settings'])};
+ for(const b of document.querySelectorAll('[data-crmhide]'))b.onclick=()=>{snap();const T=get(b.dataset.crmhide);if(b.textContent==='Mostra'){delete T.hide;T.show=1}else{delete T.show;T.hide=1}commit(['settings'])};
+ const gg=$('#gestget');if(gg)gg.onclick=async()=>{gg.disabled=true;gg.textContent='Leggo…';const ok=await gestSync(true);if(!ok){gg.disabled=false;gg.textContent='Riprova'}};
+ if(gg&&sm.gest&&Date.now()-(sm.gest.got||0)>6*36e5&&!setupCrm._b){setupCrm._b=1;gestSync(false).finally(()=>{setupCrm._b=0})}
  for(const r of document.querySelectorAll('input[name=crms]'))r.onchange=()=>{ui.crmSort=r.value;render()};
  const hb=$('#crmhid');if(hb)hb.onclick=()=>{ui.crmHid=!ui.crmHid;render()};
  const ab=$('#crmaddb'),ai=$('#crmadd');if(ab)ab.onclick=()=>{const n=ai.value.trim();if(!n)return;snap();M['m:'+low(n)+':'+Date.now().toString(36)]={name:n,manual:1,kind:'co'};commit(['settings'])}}
