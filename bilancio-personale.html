@@ -2015,8 +2015,16 @@ function simCalc(){const sm=SIM(),T=+sm.target||0,V=simV(),r=TX().rate/100,nett=
  const cm=simCostM(),fix=sm.per==='anno'?cm.m*12:cm.m,net=tot*(1-r),res=net-fix,G=T?(nett?(T+fix)/(1-r):T):0;
  return {T,G,nett,tot,left:Math.max(0,G-tot),over:Math.max(0,tot-G),pct:G?Math.min(100,tot/G*100):0,net,fix,csrc:cm.src,res,n:V.reduce((a,p)=>a+(+sm.q[p.id]||0),0),rate:r}}
 /* fatturato attuale per voce di listino: media mensile dell'anno in corso */
+/* quante vendite vale una fattura: ogni fattura è una quota del pacchetto (rata o intero).
+   Vale per i pacchetti vecchi (es. 4 rate) e nuovi (6 rate): conta l'importo rispetto al prezzo intero del pacchetto */
+function simInvN(p,v,y){if(!(+p.nr>0))return 1;/* pacchetto senza rate: una fattura = una vendita */
+ const op=p.old&&+p.old.price>0?p.old:null,a=+v.amt||0;
+ /* fatture fatte prima del cambio di listino: contano sul prezzo vecchio (es. coaching 900 € in 4 rate da 225 €) */
+ const before=op&&op.from&&isoD(y,v.m,v.d||1)<op.from;
+ if(op&&(before||Math.abs(a-op.price)<1||(+op.rata&&Math.abs(a-op.rata)<1)))return a/op.price;return p.price>0?a/p.price:0}
+function simSold(p,y,upto){if(!p.serv)return null;const k=low(p.serv);return invOf(y).filter(v=>low(v.serv)===k&&(upto==null||v.m<=upto)).reduce((a,v)=>a+simInvN(p,v,y),0)}
 function simNow(){const V=simV(),inv=invOf(CY).filter(v=>v.m<=CM),mm=CM+1,sv=new Set(V.filter(p=>p.serv).map(p=>low(p.serv))),seen=new Set();
- const rows=V.map(p=>{const k=p.serv?low(p.serv):'';if(!k||seen.has(k))return {p,amt:0,n:0};seen.add(k);const l=inv.filter(v=>low(v.serv)===k);return {p,amt:l.reduce((a,v)=>a+v.amt,0)/mm,n:l.length/mm/(+p.nr||1)}});
+ const rows=V.map(p=>{const k=p.serv?low(p.serv):'';if(!k||seen.has(k))return {p,amt:0,n:0};seen.add(k);const l=inv.filter(v=>low(v.serv)===k);return {p,amt:l.reduce((a,v)=>a+v.amt,0)/mm,n:l.reduce((a,v)=>a+simInvN(p,v,CY),0)/mm}});
  const oth=inv.filter(v=>!sv.has(low(v.serv||''))).reduce((a,v)=>a+v.amt,0)/mm;return {rows,oth}}
 const simK=()=>SIM().per==='anno'?12:1;
 const simQn=n=>n>=10?String(Math.round(n)):String(Math.round(n*10)/10).replace('.',',');
@@ -2060,7 +2068,7 @@ function vSim(){const sm=SIM(),V=simV(),pl=sm.per==='anno'?"all'anno":'al mese',
  <div id="simaibox" class="simai" hidden><div class="ch" style="margin:0 0 6px"><b>Analisi AI</b><span class="small mut" id="simaist"></span></div><div id="simaiout" class="aiout"></div></div>
  <div class="simtot" aria-live="polite"><div id="simres"></div><div id="simtxt"></div></div>
  <div class="simlist"><div class="simmini" id="simmini" aria-live="polite"></div>${V.length?V.map(row).join(''):'<p class="mut">Il listino è vuoto: aggiungi i tuoi servizi in «Listino prezzi».</p>'}</div>
- <p class="small mut" style="margin:12px 0 0">«Oggi» = media ${CY} (gennaio-${MESI[CM].toLowerCase()}) dalle tue fatture; per i servizi a rate le vendite sono stimate dalle rate fatturate. «Per l'obiettivo» = le vendite di oggi moltiplicate per quanto ti manca (stesse proporzioni di oggi). Le ore per vendita in corsivo sono stime: scrivi le tue (per un coaching, le ore totali che ti richiede un cliente). Tasse al ${String(TX().rate).replace('.',',')}%; costi: quelli fissi di «Costi e obiettivi» oppure la media reale dei costi ordinari del ${CY}.</p></section>`}
+ <p class="small mut" style="margin:12px 0 0">«Oggi» = media ${CY} (gennaio-${MESI[CM].toLowerCase()}) dalle tue fatture; per i servizi a rate le vendite sono stimate dalle rate fatturate (i pacchetti venduti prima del cambio di listino contano sul prezzo vecchio, es. 4 rate da 225 € = 1 coaching da 900 €; i nuovi in 6 rate). «Per l'obiettivo» = le vendite di oggi moltiplicate per quanto ti manca (stesse proporzioni di oggi). Le ore per vendita in corsivo sono stime: scrivi le tue (per un coaching, le ore totali che ti richiede un cliente). Tasse al ${String(TX().rate).replace('.',',')}%; costi: quelli fissi di «Costi e obiettivi» oppure la media reale dei costi ordinari del ${CY}.</p></section>`}
 function simPaint(){const sm=SIM(),el=$('#simres');if(!el)return;const bs=simBase(),c=bs.c,k=bs.k,NM={};for(const r of bs.N.rows)NM[r.p.id]=r;const tn=bs.tn;
  const mt=Math.max(1,tn,c.tot,c.G)*1.04,pl=sm.per==='anno'?"all'anno":'al mese',wk=sm.per==='anno'?52:4.33,hm=+sm.hmax||0,mh=Math.max(1,bs.hNow,bs.hPlan,hm)*1.04,hOver=hm&&bs.hPlan>hm;
  el.innerHTML=`<div class="simsec">Fatturato ${pl}</div>
@@ -2092,7 +2100,10 @@ function setupSim(){const sm=SIM();if(!$('#simt'))return;simPaint();
  const numIn=(el,set,rer)=>{let sn=false,tt=null;el.onfocus=()=>{sn=false};el.oninput=()=>{if(!sn){snap();sn=true}const v=parseAmt(el.value);set(isFinite(v)&&v>0?v:0);simPaint();clearTimeout(tt);tt=setTimeout(()=>commit(['settings'],false),700)};if(rer)el.onchange=()=>{if(!el._rq){el._rq=1;setTimeout(()=>{el._rq=0;render()},0)}}};
  numIn($('#simt'),v=>{sm.target=v},true);
  numIn($('#simhmax'),v=>{sm.hmax=v},false);
- for(const r of document.querySelectorAll('input[name=simper]'))r.onchange=()=>{snap();sm.per=r.value;save();render()};
+ for(const r of document.querySelectorAll('input[name=simper]'))r.onchange=()=>{snap();const was=sm.per==='anno'?'anno':'mese';sm.per=r.value;
+  /* stesso obiettivo, espresso sull'altro periodo: ×12 o ÷12 */
+  if(was!==sm.per){const f=sm.per==='anno'?12:1/12,rd=x=>Math.round(x*f*100)/100;if(sm.target)sm.target=sm.per==='anno'?sm.target*12:Math.round(sm.target/12);if(sm.hmax)sm.hmax=rd(sm.hmax);for(const k in sm.q)sm.q[k]=Math.round(sm.q[k]*f)}
+  save();render()};
  for(const r of document.querySelectorAll('input[name=simbase]'))r.onchange=()=>{snap();sm.base=r.value;save();render()};
  $('#simai').onclick=simAI;
  $('#sim0').onclick=()=>{snap();sm.q={};commit(['settings'],false);simPaint();toast('Piano azzerato',doUndo)};
@@ -2126,7 +2137,7 @@ async function simAI(){const bx=$('#simaibox'),out=$('#simaiout'),st=$('#simaist
  if(!c.T){out.textContent="Scrivi prima l'obiettivo.";return}
  const yrs=[CY-1,CY],cnt=(p,y)=>p.serv?invOf(y).filter(v=>low(v.serv)===low(p.serv)).length:null;
  const mo=bizMonths(CY,true).slice(0,CM+1),gAvg=mo.reduce((a,x)=>a+x.g,0)/(CM+1),mp=bizMonths(CY-1,true),gPrev=mp.reduce((a,x)=>a+x.g,0)/12;
- const lis=V.map(p=>`- ${p.name}: ${eur0(p.price)}${p.nr?` (${p.nr} rate da ${eur0(p.rata)})`:''}${p.note?` [${p.note}]`:''} · fatture emesse ${yrs.map(y=>{const n=cnt(p,y);return `${y}${y===CY?' (fino a '+MESI[CM].toLowerCase()+')':''}: ${n==null?'n.d.':n}`}).join(', ')} · ore di lavoro per vendita: ${simHn(simH(p))} · scelta attuale nel simulatore: ${+sm.q[p.id]||0}`).join('\n');const bsx=simBase();
+ const lis=V.map(p=>`- ${p.name}: ${eur0(p.price)}${p.nr?` (${p.nr} rate da ${eur0(p.rata)})`:''}${p.note?` [${p.note}]`:''} · vendite stimate ${yrs.map(y=>{const n=simSold(p,y,y===CY?CM:null);return `${y}${y===CY?' (fino a '+MESI[CM].toLowerCase()+')':''}: ${n==null?'n.d.':simQn(n)}`}).join(', ')} · ore di lavoro per vendita: ${simHn(simH(p))} · scelta attuale nel simulatore: ${+sm.q[p.id]||0}`).join('\n');const bsx=simBase();
  const prompt=`Sei il consulente di business di Mattia Lardiello, titolare di ML LAB (personal trainer e coaching, lavora da solo nel suo studio). Deve capire come raggiungere un obiettivo di fatturato combinando i suoi servizi.
 
 OBIETTIVO: ${c.nett?`${eur0(c.T)} NETTI ${pl} (in tasca dopo tasse e costi), cioè ${eur0(c.G)} di fatturato lordo ${pl}`:`${eur0(c.T)} di fatturato lordo ${pl}`}.
@@ -2135,7 +2146,7 @@ Fatturato lordo medio mensile: ${eur0(gAvg)} nel ${CY} (gennaio-${MESI[CM].toLow
 Combinazione impostata ora nel simulatore: ${eur0(c.tot)} lordi ${pl}.
 Ore di lavoro ${pl}: oggi circa ${simHn(bsx.hNow)} h, con la combinazione attuale ${simHn(bsx.hPlan)} h.${sm.hmax?` Mattia vuole lavorare AL MASSIMO ${simHn(+sm.hmax)} ore ${pl}: la proposta deve restare entro questo limite (preferisci servizi con più fatturato per ora, come i coaching, al posto delle sedute PT).`:''}
 
-LISTINO (prezzo per vendita; i pacchetti a rate contano per il prezzo intero; «fatture emesse» = fatture di quell'anno per quel servizio; per i servizi a rate ogni fattura è di solito UNA RATA, quindi le vendite reali sono circa fatture ÷ numero di rate):
+LISTINO (prezzo per vendita; i pacchetti a rate contano per il prezzo intero; «vendite stimate» = pacchetti venduti in quell'anno, calcolati dalle fatture: per i coaching ogni fattura è una rata: i pacchetti venduti fino a dicembre 2026 erano in 4 rate a un prezzo più basso, quelli nuovi del listino sono in 6 rate; ogni coaching dura 1 anno):
 ${lis}
 
 Scrivi un'analisi breve e concreta in italiano, dando del tu a Mattia:
