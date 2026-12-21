@@ -266,13 +266,20 @@ mark.rph{background:var(--acc);color:var(--ink);font-weight:700;border-radius:5p
 .rdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
 @media (max-width:700px){.rgauge{grid-template-columns:1fr}.rgl{max-width:300px;margin:0 auto}}
 .simtot{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;background:var(--soft)}
-.simbar{height:14px;border-radius:8px;background:#e6e6e3;overflow:hidden}.simbar i{display:block;height:100%;background:var(--acc);border-radius:8px;transition:width .15s}.simbar i.ok{background:#1e9e5a}
+.simbar{height:14px;border-radius:8px;background:#e6e6e3;overflow:hidden}.simbar i{display:block;height:100%;background:var(--acc);border-radius:8px;transition:width .15s}.simbar i.done{background:#1e9e5a}
 .simk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}.simk span{display:flex;flex-direction:column}.simk b{font-size:20px}.simk small{color:var(--mut);font-size:12px}
 .simlist{display:grid;gap:10px}.simrow{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(140px,2fr) minmax(150px,1fr) auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
 .simh{display:flex;flex-direction:column}.simv{display:flex;flex-direction:column}.simv small{font-size:12px}.simb{display:flex;gap:6px}
 .simrow input[type=range]{width:100%;accent-color:#0d0d0d}
 @media (max-width:820px){.simrow{grid-template-columns:1fr auto}.simrow input[type=range]{grid-column:1/-1;grid-row:2}.simv{grid-column:1}.simb{grid-column:2;grid-row:1}}
 .simai{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}.aiout{line-height:1.5}.aiout table{margin:6px 0}.aiout ul{margin:4px 0 8px;padding-left:20px}
+.simcmp{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.simleg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:0 0 8px}.simleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.simleg i.mk{width:2px;background:#0d0d0d;border-radius:0}.simleg i.now,.scl i.now{background:#9a9a95}.simleg i.tgt,.scl i.tgt{background:var(--acc)}.scl i.tgt.done{background:#1e9e5a}
+.scr{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.scn{font-size:13px;display:flex;flex-direction:column}
+.scb{display:grid;gap:3px}.scl{display:grid;grid-template-columns:1fr 210px;gap:10px;align-items:center}.sct{position:relative;height:12px}.sct i{display:block;height:100%;border-radius:0 4px 4px 0;min-width:2px}.scl span{font-size:12px;white-space:nowrap}
+.sctot .sct{height:16px}.scmark{position:absolute;top:-4px;bottom:-4px;width:2px;background:#0d0d0d;margin-left:-1px}
+@media (max-width:820px){.scr{grid-template-columns:1fr}.scl{grid-template-columns:1fr 150px}.scl span{white-space:normal}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
@@ -2010,10 +2017,29 @@ function vSim(){const sm=SIM(),c=simCalc(),V=simV(),pl=sm.per==='anno'?"all'anno
   <button type="button" class="sm" id="sim0">Azzera le barre</button><button type="button" id="simai">✦ Analisi AI: come distribuirlo</button></div>
  <p class="small mut" id="simbasetxt" style="margin:-4px 0 12px"></p>
  <div id="simaibox" class="simai" hidden><div class="ch" style="margin:0 0 6px"><b>Analisi AI</b><span class="small mut" id="simaist"></span></div><div id="simaiout" class="aiout"></div></div>
+ <div class="simcmp"><div class="ch" style="margin:0 0 4px"><b>Oggi vs obiettivo</b><span class="small mut">fatturato per servizio ${sm.per==='anno'?"all'anno":'al mese'}</span></div>
+  <div class="simleg"><span><i class="now"></i>Oggi (media ${CY}, gennaio-${MESI[CM].toLowerCase()})</span><span><i class="tgt"></i>Obiettivo (le barre qui sotto)</span><span><i class="mk"></i>Obiettivo totale</span></div><div id="simcmp"></div></div>
  <div class="simtot" aria-live="polite"><div class="simbar"><i id="simfill" style="width:${c.pct.toFixed(1)}%"></i></div><div id="simtxt"></div></div>
  <div class="simlist">${V.length?V.map(row).join(''):'<p class="mut">Il listino è vuoto: aggiungi i tuoi servizi in «Listino prezzi».</p>'}</div>
  <p class="small mut" style="margin:12px 0 0">I prezzi vengono dal tuo <b>Listino prezzi</b>: se li cambi lì, cambiano anche qui. Per i servizi a rate conta il prezzo intero della vendita. Tasse al ${String(TX().rate).replace('.',',')}% (come nel Fondo tasse); costi: quelli fissi di «Costi e obiettivi» oppure, se non ne hai inseriti, la media reale dei tuoi costi ordinari del ${CY}.</p></section>`}
-function simPaint(){const sm=SIM(),c=simCalc();const f=$('#simfill');if(!f)return;f.style.width=c.pct.toFixed(1)+'%';f.classList.toggle('ok',c.T>0&&c.tot>=c.T);
+/* fatturato attuale per voce di listino: media mensile dell'anno in corso */
+function simNow(){const V=simV(),inv=invOf(CY).filter(v=>v.m<=CM),mm=CM+1,sv=new Set(V.filter(p=>p.serv).map(p=>low(p.serv))),seen=new Set();
+ const rows=V.map(p=>{const k=p.serv?low(p.serv):'';if(!k||seen.has(k))return {p,amt:0,n:0};seen.add(k);const l=inv.filter(v=>low(v.serv)===k);return {p,amt:l.reduce((a,v)=>a+v.amt,0)/mm,n:l.length/mm/(+p.nr||1)}});
+ const oth=inv.filter(v=>!sv.has(low(v.serv||''))).reduce((a,v)=>a+v.amt,0)/mm;return {rows,oth}}
+function simCmpPaint(){const el=$('#simcmp');if(!el)return;const sm=SIM(),k=sm.per==='anno'?12:1,c=simCalc(),N=simNow();
+ const R=N.rows.map(r=>({name:r.p.name,now:r.amt*k,nn:r.n*k,tgt:(+sm.q[r.p.id]||0)*r.p.price,tq:+sm.q[r.p.id]||0})).filter(r=>r.now>0.5||r.tgt>0);
+ if(N.oth*k>0.5)R.push({name:'Altro (fatture senza servizio del listino)',now:N.oth*k,nn:0,tgt:0,tq:0});
+ const tn=R.reduce((a,r)=>a+r.now,0),mx=Math.max(1,...R.map(r=>Math.max(r.now,r.tgt)));
+ const q=n=>n>=10?Math.round(n):String(Math.round(n*10)/10).replace('.',',');
+ const bar=(r)=>{const d=r.tgt-r.now;return `<div class="scr"><div class="scn">${esc(r.name)}</div><div class="scb">
+  <div class="scl"><div class="sct"><i class="now" style="width:${(r.now/mx*100).toFixed(1)}%"></i></div><span>${eur0(r.now)}${r.nn>=0.05?` · ≈ ${q(r.nn)} ${q(r.nn)==='1'?'vendita':'vendite'}`:''}</span></div>
+  <div class="scl"><div class="sct"><i class="tgt${r.tgt&&r.tgt<=r.now?' done':''}" style="width:${(r.tgt/mx*100).toFixed(1)}%"></i></div><span>${r.tgt?eur0(r.tgt)+` · ${r.tq} ${r.tq===1?'vendita':'vendite'}`:'—'}${r.tgt||r.now?` <b class="${d>0?'tneg':'tpos'}">${d>0?'+'+eur0(d):d<0?'−'+eur0(-d):'='}</b>`:''}</span></div></div></div>`};
+ const tot={name:'Totale',now:tn,tgt:c.tot,nn:0,tq:c.n};const mt=Math.max(1,tn,c.tot,c.G);
+ el.innerHTML=(R.length?R.map(bar).join(''):'<p class="mut small">Nessun dato: muovi le barre o aggiungi le fatture con il servizio.</p>')+
+ `<div class="scr sctot"><div class="scn"><b>Totale</b>${c.G?`<small class="mut">obiettivo ${eur0(c.G)} lordi</small><small class="${c.G>tn?'tneg':'tpos'}">${c.G>tn?`servono +${eur0(c.G-tn)} rispetto a oggi`:'oggi sei già oltre'}</small>`:''}</div><div class="scb">
+ <div class="scl"><div class="sct"><i class="now" style="width:${(tn/mt*100).toFixed(1)}%"></i></div><span><b>${eur0(tn)}</b> oggi</span></div>
+ <div class="scl"><div class="sct"><i class="tgt${c.G&&c.tot>=c.G?' done':''}" style="width:${(c.tot/mt*100).toFixed(1)}%"></i>${c.G?`<em class="scmark" style="left:${(c.G/mt*100).toFixed(1)}%" title="Obiettivo ${eur0(c.G)}"></em>`:''}</div><span><b>${eur0(c.tot)}</b> con le barre</span></div></div></div>`}
+function simPaint(){simCmpPaint();const sm=SIM(),c=simCalc();const f=$('#simfill');if(!f)return;f.style.width=c.pct.toFixed(1)+'%';f.classList.toggle('done',c.G>0&&c.tot>=c.G);
  const pl=sm.per==='anno'?"all'anno":'al mese',cl=c.csrc==='fissi'?'costi fissi':c.csrc==='media'?`costi (media reale ${CY})`:'costi';
  const bt=$('#simbasetxt');if(bt)bt.innerHTML=c.nett?(c.T?`Per avere <b>${eur0(c.T)} netti</b> ${pl} devi fatturare <b>${eur0(c.G)} lordi</b>: ${eur0(c.G)} − ${String(Math.round(c.rate*1000)/10).replace('.',',')}% di tasse (${eur0(c.G*c.rate)}) − ${eur0(c.fix)} di ${cl}.`:'Netto = quello che ti resta in tasca dopo tasse e costi.'):`Lordo = quanto fatturi, prima di tasse e costi. Scegli «Netto» se vuoi partire da quanto ti deve restare in tasca.`;
  $('#simtxt').innerHTML=`<div class="simk"><span><b>${eur0(c.tot)}</b><small>fatturato lordo ${pl}${c.G?` · ${Math.round(c.tot/c.G*100)}% dell'obiettivo`:''}</small></span>
@@ -2037,6 +2063,12 @@ function setupSim(){const sm=SIM();if(!$('#simt'))return;simPaint();
   if(b.dataset.simm)q=Math.max(0,q-1);else if(b.dataset.simp)q++;else{const c=simCalc();if(!c.left){toast('Obiettivo già raggiunto');return}q+=Math.ceil(c.left/p.price)}
   sm.q[id]=q;simPaint();save()})}
 let simCtl=null;
+/* legge la prima tabella della risposta AI: servizio | quantità */
+function simParse(t){const V=simV(),q={};const tb=[];let on=false;for(const l of String(t).split('\n')){if(/^\s*\|.*\|\s*$/.test(l)){on=true;tb.push(l)}else if(on)break}
+ const nm=x=>low(x).replace(/\*|`/g,'').replace(/\s+/g,' ').trim();
+ for(const l of tb){const c=l.replace(/^\s*\||\|\s*$/g,'').split('|').map(x=>x.trim());if(c.length<2||/^:?-{2,}/.test(c[0]))continue;const n=parseInt(String(c[1]).replace(/[^\d]/g,''),10);if(!(n>=0))continue;
+  const k=nm(c[0]);const p=V.find(p=>nm(p.name)===k)||V.find(p=>k&&(nm(p.name).startsWith(k)||k.startsWith(nm(p.name))));if(p)q[p.id]=(q[p.id]||0)+n}
+ return q}
 async function simAI(){const bx=$('#simaibox'),out=$('#simaiout'),st=$('#simaist'),go=$('#simai');bx.hidden=false;
  let sample=null;try{sample=window.claude&&await window.claude.use('sample')}catch(e){}
  if(!sample){st.textContent='';out.textContent="L'analisi funziona solo aprendo l'app dentro Claude.";return}
@@ -2062,7 +2094,8 @@ Scrivi un'analisi breve e concreta in italiano, dando del tu a Mattia:
 4. **Alternative**: 1-2 combinazioni diverse in una riga ciascuna.
 Niente premesse, massimo 250 parole oltre alla tabella. Non inventare servizi o prezzi che non sono nel listino.`;
  simCtl&&simCtl.abort();simCtl=new AbortController();const ctl=simCtl;go.disabled=true;go.textContent='Analizzo…';st.textContent=' · Claude sta analizzando…';out.innerHTML='';
- try{const r=await sample(prompt,{modelTier:'default',cache:false,signal:ctl.signal,onText:({text})=>{if(out.isConnected)out.innerHTML=mdLite(text)}});if(out.isConnected){out.innerHTML=mdLite(String(r&&r.text||'').trim()||out.innerText);st.textContent=` · ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`}}
+ try{const r=await sample(prompt,{modelTier:'default',cache:false,signal:ctl.signal,onText:({text})=>{if(out.isConnected)out.innerHTML=mdLite(text)}});if(out.isConnected){const tx=String(r&&r.text||'').trim()||out.innerText;out.innerHTML=mdLite(tx);st.textContent=` · ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;
+  const pr=simParse(tx);if(Object.keys(pr).length){const b=document.createElement('button');b.type='button';b.className='sm';b.style.marginTop='8px';b.textContent='Usa questa proposta nelle barre';b.onclick=()=>{snap();sm.q=pr;commit(['settings'],false);simPaint();toast('Barre impostate come la proposta AI',doUndo)};out.appendChild(b)}}}
  catch(e){if(st.isConnected&&!ctl.signal.aborted){st.textContent='';out.textContent=RP_ERR[e&&e.code]||'Analisi non riuscita: riprova.'}}
  finally{if(go.isConnected){go.disabled=false;go.textContent='✦ Rifai l\'analisi AI'}}}
 function bizNav(bt,secs){let n=0;const b=(k,t)=>{n++;return `<button type="button" data-bt="${k}" class="bitem${bt===k?' on':''}" aria-pressed="${bt===k}"><span class="bn">${String(n).padStart(2,'0')}</span><span class="bl">${esc(t)}</span><span class="ba" aria-hidden="true">→</span></button>`};
