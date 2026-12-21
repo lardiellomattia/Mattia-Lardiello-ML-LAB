@@ -269,7 +269,7 @@ mark.rph{background:var(--acc);color:var(--ink);font-weight:700;border-radius:5p
 #simres{display:grid;gap:8px;margin-bottom:4px}#simres .scl{grid-template-columns:96px 1fr 90px}.scn2{font-size:12px;color:#6b6b6b}
 #simres .sct{height:16px;background:#e6e6e3;border-radius:4px}#simres .sct i{border-radius:4px}
 .simlg{display:flex;align-items:center;gap:6px}.simlg i{display:inline-block;width:2px;height:12px;background:#0d0d0d}#simres .scmark{top:-5px;bottom:-5px}
-@media (min-width:821px){.simtot{position:sticky;top:8px;z-index:5;box-shadow:0 6px 16px rgba(0,0,0,.06)}}
+.simmini{position:sticky;top:0;z-index:5;background:#0d0d0d;color:#fff;border-radius:12px;padding:8px 14px;margin:0 0 10px;font-size:13px;display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;box-shadow:0 6px 16px rgba(0,0,0,.12)}.simmini b{font-size:15px}.simmini .ok{color:#7fe0a5}.simmini .ko{color:#ffbf00}.simmini .red{color:#ff8a8a}.simmini .ok::before{display:none}
 .simtot{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;background:var(--soft)}
 .simbar{height:14px;border-radius:8px;background:#e6e6e3;overflow:hidden}.simbar i{display:block;height:100%;background:var(--acc);border-radius:8px;transition:width .15s}.simbar i.done{background:#1e9e5a}
 .simk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}.simk span{display:flex;flex-direction:column}.simk b{font-size:20px}.simk small{color:var(--mut);font-size:12px}
@@ -2059,7 +2059,7 @@ function vSim(){const sm=SIM(),V=simV(),pl=sm.per==='anno'?"all'anno":'al mese',
  <p class="small mut" id="simbasetxt" style="margin:0 0 12px"></p>
  <div id="simaibox" class="simai" hidden><div class="ch" style="margin:0 0 6px"><b>Analisi AI</b><span class="small mut" id="simaist"></span></div><div id="simaiout" class="aiout"></div></div>
  <div class="simtot" aria-live="polite"><div id="simres"></div><div id="simtxt"></div></div>
- <div class="simlist">${V.length?V.map(row).join(''):'<p class="mut">Il listino è vuoto: aggiungi i tuoi servizi in «Listino prezzi».</p>'}</div>
+ <div class="simlist"><div class="simmini" id="simmini" aria-live="polite"></div>${V.length?V.map(row).join(''):'<p class="mut">Il listino è vuoto: aggiungi i tuoi servizi in «Listino prezzi».</p>'}</div>
  <p class="small mut" style="margin:12px 0 0">«Oggi» = media ${CY} (gennaio-${MESI[CM].toLowerCase()}) dalle tue fatture; per i servizi a rate le vendite sono stimate dalle rate fatturate. «Per l'obiettivo» = le vendite di oggi moltiplicate per quanto ti manca (stesse proporzioni di oggi). Le ore per vendita in corsivo sono stime: scrivi le tue (per un coaching, le ore totali che ti richiede un cliente). Tasse al ${String(TX().rate).replace('.',',')}%; costi: quelli fissi di «Costi e obiettivi» oppure la media reale dei costi ordinari del ${CY}.</p></section>`}
 function simPaint(){const sm=SIM(),el=$('#simres');if(!el)return;const bs=simBase(),c=bs.c,k=bs.k,NM={};for(const r of bs.N.rows)NM[r.p.id]=r;const tn=bs.tn;
  const mt=Math.max(1,tn,c.tot,c.G)*1.04,pl=sm.per==='anno'?"all'anno":'al mese',wk=sm.per==='anno'?52:4.33,hm=+sm.hmax||0,mh=Math.max(1,bs.hNow,bs.hPlan,hm)*1.04,hOver=hm&&bs.hPlan>hm;
@@ -2070,6 +2070,7 @@ function simPaint(){const sm=SIM(),el=$('#simres');if(!el)return;const bs=simBas
  <div class="scl"><span class="scn2">Oggi</span><div class="sct"><i class="now" style="width:${(bs.hNow/mh*100).toFixed(1)}%"></i>${hm?`<em class="scmark" style="left:${(hm/mh*100).toFixed(1)}%"></em>`:''}</div><span><b>${simHn(bs.hNow)} h</b></span></div>
  <div class="scl"><span class="scn2">Il tuo piano</span><div class="sct"><i class="tgt${hOver?' over':''}" style="width:${(bs.hPlan/mh*100).toFixed(1)}%"></i>${hm?`<em class="scmark" style="left:${(hm/mh*100).toFixed(1)}%"></em>`:''}</div><span><b>${simHn(bs.hPlan)} h</b></span></div>
  <div class="small mut">${simHn(bs.hPlan/wk)} h a settimana con il piano (oggi ${simHn(bs.hNow/wk)} h)${bs.f?` · continuando come oggi ne servirebbero ${simHn(bs.hNeed)} h`:''}${hm?` · ${hOver?`<b class="tneg">${simHn(bs.hPlan-hm)} h oltre il tuo limite di ${simHn(hm)} h</b>`:`<b class="tpos">entro il tuo limite di ${simHn(hm)} h</b>`}`:''}</div>`;
+ const mi=$('#simmini');if(mi)mi.innerHTML=`<span>Piano <b>${eur0(c.tot)}</b>${c.G?` / obiettivo ${eur0(c.G)}`:''}</span>${c.G?`<span class="${c.left?'ko':'ok'}">${c.left?'mancano <b>'+eur0(c.left)+'</b>':'✓ obiettivo raggiunto'}</span>`:''}<span class="${hOver?'red':''}">Ore <b>${simHn(bs.hPlan)} h</b>${hm?` / max ${simHn(hm)} h`:''} · ${simHn(bs.hPlan/wk)} h a settimana</span>`;
  const cl=c.csrc==='fissi'?'costi fissi':c.csrc==='media'?`costi (media reale ${CY})`:'costi';
  const bt=$('#simbasetxt');if(bt)bt.innerHTML=c.nett?(c.T?`Per avere <b>${eur0(c.T)} netti</b> ${pl} devi fatturare <b>${eur0(c.G)} lordi</b>: ${eur0(c.G)} − ${String(Math.round(c.rate*1000)/10).replace('.',',')}% di tasse (${eur0(c.G*c.rate)}) − ${eur0(c.fix)} di ${cl}.`:'Netto = quello che ti resta in tasca dopo tasse e costi.'):`Lordo = quanto fatturi, prima di tasse e costi. Scegli «Netto» se vuoi partire da quanto ti deve restare in tasca.`;
  const eh=(v,h)=>h>0?eur0(v/h)+'/h':'—';
@@ -2088,7 +2089,7 @@ function simPaint(){const sm=SIM(),el=$('#simres');if(!el)return;const bs=simBas
   if(L&&!L.matches(':active')){if(q>+L.max)L.max=q;if(+L.value!==q)L.value=q}}}
 function setupSim(){const sm=SIM();if(!$('#simt'))return;simPaint();
  let t=null;const save=(ms=400)=>{clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),ms)};
- const numIn=(el,set,rer)=>{let sn=false,tt=null;el.onfocus=()=>{sn=false};el.oninput=()=>{if(!sn){snap();sn=true}const v=parseAmt(el.value);set(isFinite(v)&&v>0?v:0);simPaint();clearTimeout(tt);tt=setTimeout(()=>commit(['settings'],false),700)};if(rer)el.onchange=()=>render()};
+ const numIn=(el,set,rer)=>{let sn=false,tt=null;el.onfocus=()=>{sn=false};el.oninput=()=>{if(!sn){snap();sn=true}const v=parseAmt(el.value);set(isFinite(v)&&v>0?v:0);simPaint();clearTimeout(tt);tt=setTimeout(()=>commit(['settings'],false),700)};if(rer)el.onchange=()=>{if(!el._rq){el._rq=1;setTimeout(()=>{el._rq=0;render()},0)}}};
  numIn($('#simt'),v=>{sm.target=v},true);
  numIn($('#simhmax'),v=>{sm.hmax=v},false);
  for(const r of document.querySelectorAll('input[name=simper]'))r.onchange=()=>{snap();sm.per=r.value;save();render()};
