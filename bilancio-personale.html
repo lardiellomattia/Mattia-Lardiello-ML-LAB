@@ -368,6 +368,7 @@ function defYear(){const ys=selYears();if(ui.year==='all')return 'all';if(ui.yea
 const rowsOf=y=>(S.years[y]||[]).map(r=>({...r,y:+y}));
 const allRows=()=>yearsWithData().flatMap(rowsOf);
 const selRows=()=>ui.year==='all'?allRows():rowsOf(ui.year);
+const live=f=>new Proxy({},{get:(_,k)=>f()[k],set:(_,k,v)=>{f()[k]=v;return true},deleteProperty:(_,k)=>delete f()[k],has:(_,k)=>k in f(),ownKeys:()=>Reflect.ownKeys(f()),getOwnPropertyDescriptor:(_,k)=>{const d=Reflect.getOwnPropertyDescriptor(f(),k);if(d)d.configurable=true;return d}});
 const TX=()=>{S.settings.tax||={rate:25,payCat:'Tasse e INPS',cats:null};return S.settings.tax};
 const isTaxPay=r=>r.type!=='in'&&low(r.cat)===low(TX().payCat);
 const outs=rs=>rs.filter(r=>r.type!=='in'&&!isTaxPay(r));
@@ -1235,7 +1236,7 @@ function vTasse(){
 function setupTasse(){
  setupForf();const fOpen=c=>{if(c&&c.classList.contains('fold')&&!c.classList.contains('open'))c.querySelector('.ftog')?.click()};
  for(const a of document.querySelectorAll('[data-forfgo]'))a.onclick=e=>{e.preventDefault();const c=$('#forfcard');fOpen(c);c?.scrollIntoView({behavior:'smooth',block:'start'})};
- const t=TX(),f=$('#tf');
+ const t=live(TX),f=$('#tf');
  const inp=(n,l,ph)=>`<label>${l}<input name="${n}" inputmode="decimal" placeholder="${ph||'0,00'}"></label>`;
  const parts=()=>{const m=+f.m.value,y=+f.y.value||CY;
   $('#tparts').innerHTML=m===5?inp('saldo',`Saldo ${y-1} €`)+inp('acc1',`1° acconto ${y} €`):m===10?inp('acc2',`2° acconto ${y} €`):inp('altro','Importo €')+`<label>Si riferisce al<input name="ty" type="number" value="${y}"></label>`;
@@ -2125,7 +2126,7 @@ function simPaint(){const sm=SIM(),el=$('#simres');if(!el)return;const bs=simBas
   const hr=document.querySelector(`[data-simhr="${e}"]`);if(hr)hr.textContent=q?`${simHn(q*h)} h di lavoro`:'';
   const qn=document.querySelector(`[data-simqn="${e}"]`);if(qn)qn.textContent=q;
   if(L&&!L.matches(':active')){if(q>+L.max)L.max=q;if(+L.value!==q)L.value=q}}}
-function setupSim(){const sm=SIM();if(!$('#simt'))return;simPaint();
+function setupSim(){const sm=live(SIM);if(!$('#simt'))return;simPaint();
  let t=null;const save=(ms=400)=>{clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),ms)};
  const numIn=(el,set,rer)=>{let sn=false,tt=null;el.onfocus=()=>{sn=false};el.oninput=()=>{if(!sn){snap();sn=true}const v=parseAmt(el.value);set(isFinite(v)&&v>0?v:0);simPaint();clearTimeout(tt);tt=setTimeout(()=>commit(['settings'],false),700)};if(rer)el.onchange=()=>{if(!el._rq){el._rq=1;setTimeout(()=>{el._rq=0;render()},0)}}};
  numIn($('#simt'),v=>{sm.target=v},true);
@@ -2295,7 +2296,7 @@ const lk=p.id in LK,nm=esc(p.name);
  <h3 class="mxh3">Meno appuntamenti, più coaching</h3><p class="small mut" style="margin:-4px 0 8px">Stesso obiettivo (${eur0(Gm)} al mese): se riduci le ore di appuntamenti, quante ore di coaching ti servono, e quante Personal e Coaching vendere in un anno.</p>
  <div class="scroll"><table class="otab"><thead><tr><th>Ore di appuntamenti</th><th class="num">Personal<small>pacchetti all'anno</small></th><th class="num">Coaching<small>all'anno</small></th><th class="num">Ore di coaching<small>che servono</small></th><th class="num">€ per ora</th><th></th></tr></thead><tbody>${lad}</tbody></table></div>
  <p class="small mut" style="margin:12px 0 0">Calcolo all'anno, perché i coaching si vendono meno di uno al mese. «Oggi» = ${sm.oggi==='attivi'?'quello che hanno comprato negli ultimi 12 mesi i tuoi clienti attivi di oggi (un coaching = 1 all\'anno)':`media ${CY} dalle tue fatture`}. Il fatturato di un coaching è contato quando lo vendi; le ore sono quelle che ti richiede il cliente in tutto (quelle in corsivo sono stime: scrivi le tue). I clienti coaching durano 1 anno: per tenerne N attivi devi venderne circa N all'anno.</p>`}
-function setupMix(){const sm=SIM(),card=$('#mixout')&&$('#mixout').closest('.card');if(!card)return;mixPaint();let t=null;const save=()=>{clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),600)};
+function setupMix(){const sm=live(SIM),card=$('#mixout')&&$('#mixout').closest('.card');if(!card)return;mixPaint();let t=null;const save=()=>{clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),600)};
  const dIn=[...card.querySelectorAll('input[data-mixday]')],sls=[...card.querySelectorAll('input[data-mixsl]')];
  const showH=()=>{const W=mixWeek(),hw=mixHB(W);for(const b of ['a','c']){const v=card.querySelector(`[data-mixhv="${b}"]`),w=card.querySelector(`[data-mixhw="${b}"]`),s2=card.querySelector(`input[data-mixsl="${b}"]`);const Hm=Math.round(hw[b]*WK);
   if(v)v.textContent=Hm+' h al mese';if(w)w.textContent=`(${simHn(hw[b])} h a settimana · ${mixDL(W,b)})`;if(s2&&document.activeElement!==s2){if(Hm>+s2.max)s2.max=Math.ceil(Hm*1.3);s2.value=Hm}}
@@ -2372,7 +2373,7 @@ function vAgenda(){const S2=agSum(),sm=SIM();
  <p class="small mut" style="margin:6px 0 10px">Ore di appuntamenti per settimana (le settimane a zero sono ferie o festivi e non contano nella media). Letto il ${new Date(S2.A.at).toLocaleDateString('it-IT')}.</p>
  ${Math.abs(k-1)>0.05?`<div class="mxv ${on?'ok2':'ko2'}">${on?`✓ Nei calcoli uso le ore dell'agenda: le ore per vendita degli appuntamenti sono moltiplicate per ${String(Math.round(sm.hk*100)/100).replace('.',',')} (per esempio 10 sedute PT = ${simHn(Math.round(10*sm.hk*10)/10)} h). <button type="button" class="sm" id="aghk0">Torna alle ore di base</button>`:`Le ore per vendita che usa l'app sono più basse di quelle vere. <button type="button" class="sm pri" id="aghk">Usa le ore dell'agenda nei calcoli</button> <span class="small">(10 sedute PT diventano circa ${simHn(Math.round(10*k*10)/10)} h; le ore che hai scritto a mano non cambiano)</span>`}</div>`:''}
  ${priv}</section>`}
-function setupAgenda(){const b=$('#agget'),msg=$('#agmsg'),sm=SIM();
+function setupAgenda(){const b=$('#agget'),msg=$('#agmsg'),sm=live(SIM);
  if(b)b.onclick=async()=>{b.disabled=true;msg.textContent='Leggo l\'agenda…';try{const r=await agFetch();snap();sm.agenda=r;commit(['settings']);toast('Ore lette dall\'agenda')}catch(e){b.disabled=false;msg.textContent=String(e&&e.message)==='nomcp'?'Il collegamento a Google Calendar non è disponibile qui: apri l\'app da Claude e collega Google Calendar nei connettori.':'Non riesco a leggere l\'agenda: '+String(e&&(e.code||e.message)||'errore')+'. Riprova tra poco.'}};
  const h=$('#aghk');if(h)h.onclick=()=>{const S2=agSum(),est=agEstA();if(!S2||!est)return;snap();sm.hk=Math.round(S2.avgA/est*100)/100;commit(['settings']);toast('Ore dell\'agenda usate nei calcoli')};
  const h0=$('#aghk0');if(h0)h0.onclick=()=>{snap();delete sm.hk;commit(['settings'])};
@@ -2446,7 +2447,7 @@ function vCrm(){const sm=SIM(),G=sm.gest;
  <div class="scroll"><table class="otab crmt"><thead><tr><th>Cliente</th><th>Tipo</th><th class="num">Prezzo</th><th class="num">Sedute<small>nel pacchetto</small></th><th class="num">€ a seduta</th><th class="num">€ per ora<small>vero</small></th><th class="num">Al mese</th><th class="num">Fatture<small>stesso periodo</small></th><th></th></tr></thead><tbody>${list.map(row).join('')||'<tr><td colspan="9" class="mut">Nessuno</td></tr>'}</tbody></table></div>
  <div class="row" style="gap:8px;margin:10px 0 0"><input id="crmadd" placeholder="Aggiungi un cliente che non è nel gestionale" style="flex:1;min-width:200px"><button type="button" class="sm" id="crmaddb">Aggiungi</button></div>
  <p class="small mut" style="margin:10px 0 0">€ per ora vero = quanto valgono le sedute fatte (prezzo ÷ sedute del pacchetto) ÷ le ore in agenda: una seduta da 2 ore conta 2 ore. Coppie: se pagano tutti e due, il prezzo è a persona e conta due volte. Coaching: prezzo all'anno (totale delle rate) e ore all'anno che scrivi tu; le sedute in agenda dei clienti coaching (anche quelle segnate come consulenza da 70 €) contano nelle loro ore, se sono di più. In rosso sotto 30 €/h, in verde da 50 €/h.</p></section>`}
-function setupCrm(){const sm=SIM(),M=CRM();let t=null,sn=false;const save=()=>{clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),600)};
+function setupCrm(){const sm=live(SIM),M=live(CRM);let t=null,sn=false;const save=()=>{clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),600)};
  const get=k=>M[k]||(M[k]={});
  for(const el of document.querySelectorAll('.crmt [data-crm]')){const k=el.dataset.crm,f=el.dataset.f;
   if(el.tagName==='SELECT')el.onchange=()=>{snap();const T=get(k),v=el.value;if(!v){delete T.pk;delete T.kind}else if(v==='_co'){T.kind='co';delete T.pk}else if(v==='_x'){T.pk='_x';T.kind='pt'}else{const p=simV().find(x=>x.id===v);T.pk=v;T.kind=p&&mixIsCo(p)?'co':'pt';if(p){T.price=+p.price;if(T.kind!=='co')T.ses=crmSes(p);else T.hy=simH(p)}}commit(['settings'])};
@@ -2535,7 +2536,7 @@ function vAttuale(){const sm=SIM(),D=actData(),K=actKpis(D),A=D.act;
  <p class="mut" style="margin:6px 0 10px">Per ogni numero scrivi dove vuoi arrivare: l'app ti dice quanto manca e cosa fare. ${P?`«Proponi gli obiettivi» li calcola dal tuo obiettivo di fatturato (${eur0(objAnnual().G/12)} al mese) e dal piano di «Quante ore lavorare»: poi cambiali come vuoi.`:'Scrivi prima l\'obiettivo di fatturato in «Servizi e ore» per avere una proposta.'}</p>
  <div class="scroll"><table class="otab ktab"><thead><tr><th>KPI</th><th class="num">Oggi</th><th class="num">Obiettivo</th><th>Come arrivarci</th></tr></thead><tbody>${KDEF.map(krow).join('')}</tbody></table></div>
  ${Object.keys(T).length?'<p style="margin:10px 0 0"><button type="button" class="sm" id="kclr">Cancella gli obiettivi</button></p>':''}</section>`}
-function setupAttuale(){const sm=SIM();let t=null,sn=false;
+function setupAttuale(){const sm=live(SIM);let t=null,sn=false;
  for(const i of document.querySelectorAll('input[data-kpi]')){i.onfocus=()=>{sn=false};i.oninput=()=>{if(!sn){snap();sn=true}const v=parseAmt(i.value);sm.kpi||(sm.kpi={});if(i.value.trim()===''||!isFinite(v))delete sm.kpi[i.dataset.kpi];else sm.kpi[i.dataset.kpi]=v;clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),600)};
   i.onchange=()=>{if(!i._rq){i._rq=1;setTimeout(()=>{i._rq=0;render()},0)}}}
  const kp=$('#kprop');if(kp)kp.onclick=()=>{const D=actData(),P=kPropose(D,actKpis(D));if(!P)return;snap();sm.kpi={...P};commit(['settings']);toast('Obiettivi proposti: cambiali come vuoi')};
@@ -2665,7 +2666,7 @@ function vBusiness(){
 function setupBusiness(){
  wireCmp();
  {const s=$('#gsvg');if(s){s.addEventListener('pointermove',gHover);s.addEventListener('pointerleave',gLeave);s.addEventListener('pointerdown',gHover)}}
- const B=BIZ(),f=$('#pf');
+ const B=live(BIZ),f=$('#pf');
  $('#bask').onclick=()=>{ui.askPre=ui.bt==='listino'?'Analizza il mio listino prezzi rispetto al business plan e ai numeri delle fatture: quali servizi rendono di più, quali sono venduti fuori listino e cosa potrei cambiare?':'Sto rispettando il mio business plan? Confronta obiettivi, prezzi e processi con i numeri reali.'};
  const P=planParts(B.plan),ci=/^p\d+$/.test(ui.bt||'')?+ui.bt.slice(1):-1;
  const psed=$('#psed');if(psed)psed.onclick=()=>{ui.psEdit=true;render();$('#psbody')?.focus()};
