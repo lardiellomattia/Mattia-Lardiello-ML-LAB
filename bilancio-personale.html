@@ -2029,7 +2029,9 @@ const secLabel=t=>{const m=String(t).match(/^(.*?)(\s*\(.*\))?$/);const a=m[1].t
 function planHtml(body){let h='',ul=false;for(const raw of String(body).split('\n')){const l=raw.trim();if(/^[-•*]\s+/.test(l)){if(!ul){h+='<ul>';ul=true}h+=`<li>${esc(l.replace(/^[-•*]\s+/,''))}</li>`;continue}if(ul){h+='</ul>';ul=false}if(l)h+=`<p>${esc(l)}</p>`}if(ul)h+='</ul>';return h||'<p class="mut">Questa parte è vuota: premi Modifica per scriverla.</p>'}
 /* simulatore: quante vendite servono per un obiettivo di fatturato */
 function SIM(){const B=BIZ();if(!B.sim||typeof B.sim!=='object')B.sim={per:'mese',target:3000,q:{}};if(!B.sim.q)B.sim.q={};return B.sim}
-const simV=()=>BIZ().prices.filter(p=>+p.price>0);
+/* prezzi usati nei calcoli: «attuali» = quelli che pagano i clienti oggi (il prezzo vecchio del listino, se c'è); «nuovi» = listino nuovo (dal 2027) */
+const simPzNew=()=>SIM().prz==='nuovi';
+const simV=()=>BIZ().prices.filter(p=>+p.price>0).map(p=>{const o=p.old&&+p.old.price>0?p.old:null;if(!o||simPzNew())return p;return {...p,price:+o.price,rata:+o.rata||0,nr:+o.nr||0,pnew:+p.price,nrNew:+p.nr||0,isOld:1}});
 /* costi mensili: quelli fissi impostati, altrimenti la media reale dei costi ordinari dell'anno */
 function simCostM(){const B=BIZ(),f=B.fixed.reduce((a,x)=>a+(+x.amt||0),0);if(f>0)return {m:f,src:'fissi'};const mo=bizMonths(CY,true).slice(0,CM+1);const c=mo.reduce((a,x)=>a+x.cost,0)/(CM+1);return {m:c,src:c>0?'media':'nessuno'}}
 function simCalc(){const sm=SIM(),T=+sm.target||0,V=simV(),r=TX().rate/100,nett=sm.base==='netto';const tot=V.reduce((a,p)=>a+(+sm.q[p.id]||0)*p.price,0);
@@ -2038,11 +2040,11 @@ function simCalc(){const sm=SIM(),T=+sm.target||0,V=simV(),r=TX().rate/100,nett=
 /* fatturato attuale per voce di listino: media mensile dell'anno in corso */
 /* quante vendite vale una fattura: ogni fattura è una quota del pacchetto (rata o intero).
    Vale per i pacchetti vecchi (es. 4 rate) e nuovi (6 rate): conta l'importo rispetto al prezzo intero del pacchetto */
-function simInvN(p,v,y){if(!(+p.nr>0))return 1;/* pacchetto senza rate: una fattura = una vendita */
+function simInvN(p,v,y){if(!(+(p.nrNew!=null?p.nrNew:p.nr)>0))return 1;/* pacchetto senza rate: una fattura = una vendita */
  const op=p.old&&+p.old.price>0?p.old:null,a=+v.amt||0;
  /* fatture fatte prima del cambio di listino: contano sul prezzo vecchio (es. coaching 900 € in 4 rate da 225 €) */
  const before=op&&op.from&&isoD(y,v.m,v.d||1)<op.from;
- if(op&&(before||Math.abs(a-op.price)<1||(+op.rata&&Math.abs(a-op.rata)<1)))return a/op.price;return p.price>0?a/p.price:0}
+ if(op&&(before||Math.abs(a-op.price)<1||(+op.rata&&Math.abs(a-op.rata)<1)))return a/op.price;const pn=p.pnew!=null?p.pnew:p.price;return pn>0?a/pn:0}
 function simSold(p,y,upto){if(!p.serv)return null;const k=low(p.serv);return invOf(y).filter(v=>low(v.serv)===k&&(upto==null||v.m<=upto)).reduce((a,v)=>a+simInvN(p,v,y),0)}
 function simNow(){const V=simV(),inv=invOf(CY).filter(v=>v.m<=CM),mm=CM+1,sv=new Set(V.filter(p=>p.serv).map(p=>low(p.serv))),seen=new Set();
  const rows=V.map(p=>{const k=p.serv?low(p.serv):'';if(!k||seen.has(k))return {p,amt:0,n:0};seen.add(k);const l=inv.filter(v=>low(v.serv)===k);return {p,amt:l.reduce((a,v)=>a+v.amt,0)/mm,n:l.reduce((a,v)=>a+simInvN(p,v,CY),0)/mm}});
@@ -2311,6 +2313,8 @@ function setupMix(){const sm=SIM(),card=$('#mixout')&&$('#mixout').closest('.car
 function vObiettivi(){const sm=SIM(),oy=ui.oy||(CM>=11?CY+1:CY),Y=oy,ot=ui.ot||'mesi';
  const top=`<section class="card"><div class="ch"><h2>Obiettivi e KPI</h2>
  <div class="seg" role="group" aria-label="Sezione"><label><input type="radio" name="ot" value="mesi"${ot==='mesi'?' checked':''}><span>Mese per mese</span></label><label><input type="radio" name="ot" value="ore"${ot==='ore'?' checked':''}><span>Quante ore lavorare</span></label><label><input type="radio" name="ot" value="servizi"${ot==='servizi'?' checked':''}><span>Servizi e ore</span></label></div></div>
+ ${ot!=='mesi'?`<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px"><b class="small">Calcola con i prezzi</b><div class="seg" role="group" aria-label="Prezzi usati nei calcoli"><label><input type="radio" name="oprz" value="attuali"${!simPzNew()?' checked':''}><span>Attuali (${CY})</span></label><label><input type="radio" name="oprz" value="nuovi"${simPzNew()?' checked':''}><span>Nuovi (dal ${CY+1})</span></label></div></div>
+ <p class="small mut" style="margin:4px 0 0">${(()=>{const ch=BIZ().prices.filter(p=>p.old&&+p.old.price>0&&+p.price>0);return ch.length?(!simPzNew()?'Uso i prezzi che pagano i clienti oggi':'Uso il listino nuovo, che vale per chi compra dal '+(CY+1))+': '+ch.map(p=>`${esc(p.name.replace(/\s*\(.*\)/,''))} <b>${eur0(simPzNew()?p.price:p.old.price)}</b>`).join(' · ')+'. Gli altri prezzi non cambiano.':''})()}</p>`:''}
  <p class="mut" style="margin:6px 0 0">${ot==='ore'?'Scegli quante ore vuoi lavorare al mese: l\'app ti dice quante Personal e quanti Coaching vendere per arrivare comunque all\'obiettivo.':ot==='mesi'?'Quanto devi fatturare ogni mese per arrivare all\'obiettivo dell\'anno, e come stai andando.':'Quante vendite di ogni servizio ti servono e quante ore di lavoro ti costano.'}</p></section>`;
  if(ot==='servizi')return top+vSim();
  if(ot==='ore')return top+vMix();
@@ -2353,6 +2357,7 @@ function setupObiettivi(){
  for(const r of document.querySelectorAll('input[name=ot]'))r.onchange=()=>{ui.ot=r.value;saveUi();render()};
  for(const b of document.querySelectorAll('[data-ot]'))b.onclick=()=>{ui.ot=b.dataset.ot;saveUi();render();window.scrollTo(0,0)};
  for(const r of document.querySelectorAll('input[name=oy]'))r.onchange=()=>{ui.oy=+r.value;saveUi();render()};
+ for(const r of document.querySelectorAll('input[name=oprz]'))r.onchange=()=>{snap();SIM().prz=r.value;commit(['settings'])};
  for(const r of document.querySelectorAll('input[name=odist]'))r.onchange=()=>{snap();SIM().dist=r.value;commit(['settings'])};
  setupSim();setupMix()}
 function bizNav(bt,secs){let n=0;const b=(k,t)=>{n++;return `<button type="button" data-bt="${k}" class="bitem${bt===k?' on':''}" aria-pressed="${bt===k}"><span class="bn">${String(n).padStart(2,'0')}</span><span class="bl">${esc(t)}</span><span class="ba" aria-hidden="true">→</span></button>`};
