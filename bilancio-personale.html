@@ -278,6 +278,23 @@ mark.rph{background:var(--acc);color:var(--ink);font-weight:700;border-radius:5p
 .obar .otodo{position:absolute;left:8%;right:8%;height:3px;background:var(--acc);border-radius:2px;margin-bottom:-1.5px}
 .otab th small{display:block;font-weight:400;color:#6b6b6b;font-size:11px}.otab tr.onow td{background:#fff8e1}
 .card label.mixh{display:flex;flex-direction:column;gap:6px;margin:0}.mixhl{display:block;font-size:14px}.mixhl b{font-size:18px}.mixh input[type=range]{width:100%;accent-color:#0d0d0d}.mixax{display:flex;justify-content:space-between;font-size:11px;color:#6b6b6b;font-weight:400}
+.kd{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.kdr{display:grid;grid-template-columns:150px minmax(200px,1.6fr) repeat(3,minmax(110px,1fr)) minmax(130px,1fr);gap:10px;align-items:stretch}
+.kdr>div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.kdt{background:var(--ink)!important;color:#fff;border-color:var(--ink)!important;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.kdt b{font-size:16px;line-height:1.2}.kdt span{font-size:12px;color:#ffffffb0}
+.kds b{font-size:14px}.kds p{margin:4px 0 8px;font-size:12px;color:var(--mut);line-height:1.4}
+.kdbar{height:8px;border-radius:8px;background:var(--soft);overflow:hidden;margin-top:4px}.kdbar i{display:block;height:100%;border-radius:8px;background:var(--acc)}
+.kdbl{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+.kdd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.kdd>small{font-size:11px;color:var(--mut);font-weight:600}.kdd svg{width:84px;height:84px;display:block}
+.kdd .kdv{font-size:11px;color:var(--ink)}.kdd .kdst{font-size:11px;font-weight:700}
+.kdn{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.kdn b{font-size:26px;line-height:1.1}.kdn span{font-size:12px;color:var(--mut)}
+.kdhd{display:grid;grid-template-columns:150px minmax(200px,1.6fr) repeat(3,minmax(110px,1fr)) minmax(130px,1fr);gap:10px;font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:0 4px}
+.kdhd span:nth-child(n+3){text-align:center}
+.kdmo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kdmo b{font-size:17px;min-width:150px;text-align:center}
+@media (max-width:900px){.kdhd{display:none}.kdr{grid-template-columns:repeat(3,minmax(0,1fr))}.kdt,.kds{grid-column:1/-1}.kdn{grid-column:1/-1;flex-direction:row;gap:10px}.kdd svg{width:72px;height:72px}}
 .mixset{margin:8px 0 12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.mixset summary{cursor:pointer;font-weight:600;font-size:14px}.mixg{margin:8px 0}.mixg>b{font-size:12px;display:block;margin-bottom:4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13px}.chip.on{background:#0d0d0d;color:#fff;border-color:#0d0d0d}
 .mxv{border-radius:12px;padding:10px 14px;margin:8px 0 12px;font-size:14px}.mxv.ok2{background:#edf9f1;border:1px solid #1e9e5a}.mxv.ko2{background:#fff4e6;border:1px solid #e0a100}
@@ -2531,14 +2548,14 @@ function vAttuale(){const sm=SIM(),D=actData(),K=actKpis(D),A=D.act;
  const lst=A.slice().sort((a,b)=>b.R-a.R).map(a=>`<tr><td><b>${esc(a.name)}</b><span class="tag">${a.since<1?'nuovo':a.since>=12?'da più di un anno':'da '+a.since+(a.since===1?' mese':' mesi')}</span></td><td><i class="mxd ${a.grp}"></i>${a.main?esc(a.main.name.replace(/\s*\(.*\)/,'')):'—'}</td><td class="num">${eur0(a.R)}</td><td class="num">${simHn(a.H)} h</td><td class="num">${a.H?eur0(a.R/a.H)+'/h':'—'}</td><td class="num">${a.last.d||1}/${a.last.m+1}/${a.last.y}</td></tr>`).join('');
  const N=kNow(D,K),T=sm.kpi||{},P=kPropose(D,K);
  const GmT=+T.mese>0?+T.mese:(P?P.mese:N.mese),coaT=+T.coa>0?+T.coa:(P?P.coa:N.coa);
- const hint={mese:t=>`mancano ${eur0(t-N.mese)} al mese: vedi «Quante ore lavorare» per come dividerli tra Personal e Coaching`,
+ const hint={mese:t=>`mancano ${eur0(t-N.mese)} al mese: guarda i «KPI del mese» per sapere quanti clienti e coaching servono ogni mese`,
   cli:t=>{const c=cliMix(K,GmT,coaT);const more=Math.ceil(t-N.cli),rq=K.cv&&more>0?`: con il ${Math.round(K.cv*100)}% di conversione sono circa ${Math.ceil(more/K.cv)} richieste`:'';
    if(!c)return `servono ${more} clienti in più${rq}`;
    return `con ${c.coa} coaching per arrivare a ${eur0(GmT)} al mese ti bastano <b>${c.tot} clienti</b> (${c.coa} coaching + ${c.others} Personal, circa ${simHn(Math.round(c.hw*2)/2)} h a settimana)${Math.abs(t-c.tot)>=1?` · l'obiettivo che hai scritto è ${t>c.tot?'più alto':'più basso'} di ${Math.abs(Math.round(t-c.tot))}`:''} · oggi ne hai ${N.cli}${more>0?`, ne mancano ${more}${rq}`:''}`},
   coa:t=>{const c=cliMix(K,GmT,t);return `${Math.ceil(t-N.coa)} coaching in più: proponilo prima ai ${K.g.pt.n} clienti Personal${c?`. Un coaching ti paga in media ${eur0(c.aCo)} all'anno, un Personal ${eur0(c.aPt)}: il numero di clienti cambia poco (con ${t} coaching ti bastano ${c.tot} clienti in tutto), ma ${c.hCo&&c.hPt?`un coaching ti costa circa ${Math.round(c.hCo)} h all'anno e un Personal ${Math.round(c.hPt)} h: il vantaggio del coaching sono le ore (${simHn(Math.round(c.hw*2)/2)} h a settimana con questo mix)`:'il coaching ti costa meno ore'}`:''}`},
   val:t=>`ogni cliente deve pagarti ${eur0(t-N.val)} in più all'anno: passa chi fa i 10 PT al coaching, aggiungi le visite di monitoraggio`,
   eh:()=>{const b=simV().filter(p=>simH(p)>0).sort((a,b)=>b.price/simH(b)-a.price/simH(a)).slice(0,3).map(p=>`${esc(p.name.replace(/\s*\(.*\)/,''))} ${eur0(p.price/simH(p))}/h`).join(', ');return `vendi di più quello che rende di più all'ora: ${b}`},
-  ore:t=>t>N.ore?`${simHn(t-N.ore)} h in più a settimana rispetto a oggi: mettile soprattutto sul coaching (vedi «Quante ore lavorare»)`:`${simHn(N.ore-t)} h in meno a settimana: meno pacchetti PT, più coaching (vedi «Quante ore lavorare»)`,
+  ore:t=>t>N.ore?`${simHn(t-N.ore)} h in più a settimana rispetto a oggi: mettile soprattutto sul coaching`:`${simHn(N.ore-t)} h in meno a settimana: meno pacchetti PT, più coaching`,
   conv:()=>{const C=K.CV;if(!C||!C.closed)return `rispondi entro 1 giorno lavorativo e fai la proposta entro 2 (vedi Richieste)`;return `dopo la consulenza diventano clienti ${C.c} su ${C.c+C.no} (${Math.round(C.cvC*100)}%): la vendita funziona. Si perdono prima: ${C.mai} ${C.mai===1?'persona non ha':'persone non hanno'} mai fatto la consulenza, fissala entro 2–3 giorni dalla richiesta e manda un promemoria il giorno prima${C.open?` · ${C.open} richieste sono ancora aperte e non contano`:''}`},
   persi:()=>`ricontatta i ${D.rec.length} clienti senza fatture da qualche mese prima che diventino persi`};
  const krow=x=>{const nw=N[x.k],t=T[x.k],has=t!=null&&t!=='',ok=has&&(x.d>0?nw>=t-0.01:x.d<0?nw<=t+0.01:Math.abs(nw-t)<0.25);
@@ -2552,26 +2569,60 @@ function vAttuale(){const sm=SIM(),D=actData(),K=actKpis(D),A=D.act;
  <div class="scroll"><table class="otab"><thead><tr><th>Tipo di cliente</th><th class="num">Clienti</th><th class="num">Ti pagano</th><th class="num">Media</th><th class="num">Ore di lavoro</th><th class="num">€ per ora</th><th class="num">Sul totale</th></tr></thead><tbody>${gr}</tbody></table></div>
  <details class="mixset"><summary>Per pacchetto</summary><div class="scroll"><table class="otab"><thead><tr><th>Pacchetto principale</th><th class="num">Clienti</th><th class="num">Ti paga in media<small>all'anno</small></th><th class="num">€ per ora</th></tr></thead><tbody>${pr}</tbody></table></div></details>
  <details class="mixset"><summary>I ${K.n} clienti attivi uno per uno</summary><div class="scroll"><table class="otab"><thead><tr><th>Cliente</th><th>Pacchetto</th><th class="num">Pagato<small>ultimi 12 mesi</small></th><th class="num">Ore<small>ultimi 12 mesi</small></th><th class="num">€ per ora</th><th class="num">Ultima fattura</th></tr></thead><tbody>${lst}</tbody></table></div></details>
- <p class="small mut" style="margin:10px 0 0">Ore: le ore per vendita di «Quante ore lavorare» (in corsivo = stime). Per i coaching le ore contano in proporzione a quanto il cliente ha già pagato (chi ha pagato 2 rate su 4 = metà delle ore). Le fatture di servizi che non sono nel listino (es. visita antropometrica) contano nei soldi ma non nelle ore.</p></section>
+ <p class="small mut" style="margin:10px 0 0">Ore: le ore per vendita del listino, corrette con l'agenda (in corsivo = stime). Per i coaching le ore contano in proporzione a quanto il cliente ha già pagato (chi ha pagato 2 rate su 4 = metà delle ore). Le fatture di servizi che non sono nel listino (es. visita antropometrica) contano nei soldi ma non nelle ore.</p></section>
  ${vAgenda()}
  <section class="card"><div class="ch"><h2>I tuoi KPI</h2>${P?'<button type="button" class="sm" id="kprop">Proponi gli obiettivi</button>':''}</div>
- <p class="mut" style="margin:6px 0 10px">Per ogni numero scrivi dove vuoi arrivare: l'app ti dice quanto manca e cosa fare. ${P?`«Proponi gli obiettivi» li calcola dal tuo obiettivo di fatturato (${eur0(objAnnual().G/12)} al mese) e dal piano di «Quante ore lavorare»: poi cambiali come vuoi.`:'Scrivi prima l\'obiettivo di fatturato in «Quante ore lavorare» per avere una proposta.'}</p>
+ <p class="mut" style="margin:6px 0 10px">Per ogni numero scrivi dove vuoi arrivare: l'app ti dice quanto manca e cosa fare. ${P?`«Proponi gli obiettivi» li calcola dal tuo obiettivo di fatturato (${eur0(objAnnual().G/12)} al mese) e dalle tue ore: poi cambiali come vuoi. L'obiettivo di <b>Fatturato al mese</b> che scrivi qui è quello che usa tutta l'app.`:'Scrivi prima l\'obiettivo di <b>Fatturato al mese</b> qui sotto: poi «Proponi gli obiettivi» calcola gli altri.'}</p>
  <div class="scroll"><table class="otab ktab"><thead><tr><th>KPI</th><th class="num">Oggi</th><th class="num">Obiettivo</th><th>Come arrivarci</th></tr></thead><tbody>${KDEF.map(krow).join('')}</tbody></table></div>
  ${Object.keys(T).length?'<p style="margin:10px 0 0"><button type="button" class="sm" id="kclr">Cancella gli obiettivi</button></p>':''}</section>`}
 function setupAttuale(){const sm=live(SIM);let t=null,sn=false;
- for(const i of document.querySelectorAll('input[data-kpi]')){i.onfocus=()=>{sn=false};i.oninput=()=>{if(!sn){snap();sn=true}const v=parseAmt(i.value);sm.kpi||(sm.kpi={});if(i.value.trim()===''||!isFinite(v))delete sm.kpi[i.dataset.kpi];else sm.kpi[i.dataset.kpi]=v;clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),600)};
+ for(const i of document.querySelectorAll('input[data-kpi]')){i.onfocus=()=>{sn=false};i.oninput=()=>{if(!sn){snap();sn=true}const v=parseAmt(i.value);sm.kpi||(sm.kpi={});if(i.value.trim()===''||!isFinite(v))delete sm.kpi[i.dataset.kpi];else sm.kpi[i.dataset.kpi]=v;if(i.dataset.kpi==='mese'&&v>0){sm.target=v;sm.per='mese';sm.base='lordo'}clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),600)};
   i.onchange=()=>{if(!i._rq){i._rq=1;setTimeout(()=>{i._rq=0;render()},0)}}}
  const kp=$('#kprop');if(kp)kp.onclick=()=>{const D=actData(),P=kPropose(D,actKpis(D));if(!P)return;snap();sm.kpi={...P};commit(['settings']);toast('Obiettivi proposti: cambiali come vuoi')};
  const kc=$('#kclr');if(kc)kc.onclick=()=>{snap();sm.kpi={};commit(['settings'])}}
-function vObiettivi(){const sm=SIM(),oy=ui.oy||(CM>=11?CY+1:CY),Y=oy,ot=ui.ot==='servizi'?'ore':ui.ot||'mesi';
+/* KPI del mese: numeri del mese contro quanto serve per l'obiettivo */
+function kdData(Y,m){const sm=SIM(),D=actData(),K=actKpis(D),N=kNow(D,K),P=kPropose(D,K),T=sm.kpi||{},A=objAnnual();
+ const Gm=+T.mese>0?+T.mese:A.set?A.G/12:null,cliT=+T.cli>0?+T.cli:P?P.cli:null,coaT=+T.coa>0?+T.coa:P?P.coa:null,H=6;
+ const lostM=D.lost/12,newT=Math.max(1,Math.ceil((cliT!=null?Math.max(0,cliT-N.cli)/H:0)+lostM));
+ const CV=K.CV||{},cv=CV.cv||0.5,cvC=CV.cvC||0.7,consT=Math.ceil(newT/cvC),reqT=Math.ceil(newT/cv),coaM=coaT!=null?Math.max(1,Math.ceil(Math.max(0,coaT-N.coa)/H)):1;
+ const first=new Map();for(const v of allInv()){const k=cliKey(v.client);if(!k)continue;const t=v.y*372+v.m*31+(v.d||1);if(!first.has(k)||t<first.get(k).t)first.set(k,{t,y:v.y,m:v.m})}
+ const nuovi=(y,mm)=>[...first.values()].filter(f=>f.y===y&&f.m===mm).length;
+ const inM=(dt,y,mm)=>{const x=String(dt||'');return x.startsWith(y+'-'+String(mm+1).padStart(2,'0'))};
+ const req=(y,mm)=>LEADS().filter(l=>inM(l.dt,y,mm)).length,cons=(y,mm)=>LEADS().filter(l=>inM(l.dt,y,mm)&&consDone(l)).length;
+ const G=sm.gest,coa=(y,mm)=>((G&&G.co)||[]).filter(c=>!c.visita&&inM(c.start,y,mm)).length;
+ const fat=(y,mm)=>(bizMonths(y,true)[mm]||{g:0}).g;
+ const prev=m?[Y,m-1]:[Y-1,11],ytdM=Y<CY?12:Y>CY?0:CM+1;
+ const ytd=f=>{let x=0;for(let i=0;i<ytdM;i++)x+=f(Y,i);return x};
+ const rows=[
+  {k:'fat',t:'Fatturato',d:'Quanto fatturi nel mese, dalle fatture.',f:fat,tg:Gm,fmt:eur0,why:Gm?`${eur0(Gm)} al mese, cioè ${eur0(Gm*12)} all'anno`:'scrivi l\'obiettivo di Fatturato al mese in Situazione attuale'},
+  {k:'new',t:'Clienti nuovi',d:'Clienti con la prima fattura nel mese.',f:nuovi,tg:newT,fmt:String,why:`${cliT!=null&&cliT>N.cli?`per passare da ${N.cli} a ${cliT} clienti in ${H} mesi`:'per restare dove sei'} e rimpiazzare chi smette (${String(Math.round(lostM*10)/10).replace('.',',')} al mese)`},
+  {k:'coa',t:'Coaching venduti',d:'Percorsi coaching iniziati nel mese (dal gestionale).',f:coa,tg:coaM,fmt:String,why:coaT!=null?`per arrivare a ${coaT} clienti coaching in ${H} mesi (oggi ${N.coa})`:'almeno uno al mese'},
+  {k:'cons',t:'Consulenze fatte',d:'Richieste arrivate nel mese che hanno fatto la consulenza.',f:cons,tg:consT,fmt:String,why:`dopo la consulenza diventa cliente il ${Math.round(cvC*100)}%: per ${newT} clienti nuovi ne servono ${consT}`},
+  {k:'req',t:'Richieste',d:'Contatti nuovi arrivati nel mese.',f:req,tg:reqT,fmt:String,why:`diventa cliente il ${Math.round(cv*100)}% delle richieste: per ${newT} clienti nuovi ne servono ${reqT}`}];
+ for(const r of rows){r.now=r.f(Y,m);r.prev=r.f(prev[0],prev[1]);r.ytd=ytd(r.f);r.ytdT=r.tg!=null?r.tg*ytdM:null}
+ return {rows,Y,m,ytdM,prev}}
+function kdDonut(v,t,lab,pace){if(t==null||!(t>0))return `<div class="kdd"><small>${lab}</small><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--soft)" stroke-width="9"/></svg><span class="kdst" style="color:var(--mut)">—</span></div>`;
+ const p=v/t,C=2*Math.PI*34,ok=p>=1,on=!ok&&p>=pace-0.05,col=ok?'var(--pos)':on?'var(--acc)':'var(--neg)',st=ok?'✓ raggiunto':on?'● in linea':'▼ indietro';
+ return `<div class="kdd" title="${lab}: ${Math.round(p*100)}%"><small>${lab}</small><svg viewBox="0 0 84 84" role="img" aria-label="${lab}: ${Math.round(p*100)}% dell'obiettivo"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--soft)" stroke-width="9"/>${p>0?`<circle cx="42" cy="42" r="34" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${Math.max(0.001,Math.min(1,p)*C-(p<1?2:0))} ${C}" transform="rotate(-90 42 42)"/>`:''}<text x="42" y="47" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${Math.round(p*100)}%</text></svg><span class="kdst" style="color:${ok?'var(--pos)':on?'var(--ink)':'var(--neg)'}">${st}</span></div>`}
+function vKpiMese(){const Y=ui.kdY??CY,m=ui.kdM??CM,D=kdData(Y,m),cur=Y===CY&&m===CM,dim=new Date(Y,m+1,0).getDate(),pace=cur?new Date().getDate()/dim:Y<CY||(Y===CY&&m<CM)?1:0,left=cur?dim-new Date().getDate():0;
+ const pm=MESI[D.prev[1]].slice(0,3),row=r=>{const miss=r.tg!=null?Math.max(0,r.tg-r.now):null,yp=r.ytdT?Math.min(100,r.ytd/r.ytdT*100):0;
+  return `<div class="kdr"><div class="kdt"><b>${r.t}</b><span>obiettivo ${r.tg!=null?r.fmt(Math.round(r.tg)):'—'} al mese</span></div>
+  <div class="kds"><b>${r.t} · ${MESI[m].toLowerCase()}</b><p>${r.d} Obiettivo: ${r.why}.</p><div class="kdbl"><span>Da inizio anno</span><span>${r.fmt(Math.round(r.ytd))}${r.ytdT?' su '+r.fmt(Math.round(r.ytdT))+' · '+Math.round(yp)+'%':''}</span></div><div class="kdbar"><i style="width:${yp}%"></i></div></div>
+  ${kdDonut(r.now,r.tg,MESI[m].slice(0,3)+' · '+r.fmt(Math.round(r.now)),pace)}${kdDonut(r.prev,r.tg,pm+' · '+r.fmt(Math.round(r.prev)),1)}${kdDonut(r.ytd,r.ytdT,'Anno · '+r.fmt(Math.round(r.ytd)),cur?(D.ytdM-1+pace)/D.ytdM:1)}
+  <div class="kdn">${miss==null?'<span>scrivi un obiettivo</span>':miss>0?`<b>${r.fmt(Math.ceil(miss))}</b><span>${cur?`mancano in ${left} giorni`:'sono mancati'}</span>`:`<b style="color:var(--pos)">✓</b><span>obiettivo del mese raggiunto</span>`}</div></div>`};
+ return `<section class="card"><div class="ch"><h2>KPI del mese</h2><div class="kdmo"><button type="button" class="sm" data-kdm="-1" aria-label="Mese prima">‹</button><b>${MESI[m]} ${Y}</b><button type="button" class="sm" data-kdm="1" aria-label="Mese dopo"${cur?' disabled':''}>›</button>${cur?'':'<button type="button" class="sm" data-kdm="0">Questo mese</button>'}</div></div>
+ <p class="mut" style="margin:6px 0 0">Ogni mese, i numeri che ti portano all'obiettivo di fatturato. Gli obiettivi del mese vengono dai KPI in <button type="button" class="sm" data-ot="attuale">Situazione attuale</button>: cambiali lì e qui si ricalcola tutto. <span style="color:var(--pos)">✓ verde</span> = raggiunto · <b>● giallo</b> = in linea con i giorni passati · <span style="color:var(--neg)">▼ rosso</span> = indietro.</p>
+ <div class="kd"><div class="kdhd"><span>KPI</span><span>Com'è andata</span><span>${MESI[m]}</span><span>${MESI[D.prev[1]]}</span><span>Da inizio anno</span><span>Da fare</span></div>${D.rows.map(row).join('')}</div></section>`}
+function setupKpiMese(){for(const b of document.querySelectorAll('[data-kdm]'))b.onclick=()=>{const d=+b.dataset.kdm;if(!d){ui.kdY=CY;ui.kdM=CM}else{let y=ui.kdY??CY,m=(ui.kdM??CM)+d;if(m<0){m=11;y--}if(m>11){m=0;y++}if(y>CY||(y===CY&&m>CM))return;ui.kdY=y;ui.kdM=m}render()}}
+function vObiettivi(){const sm=SIM(),oy=ui.oy||(CM>=11?CY+1:CY),Y=oy,ot=['attuale','crm','kpi'].includes(ui.ot)?ui.ot:'kpi';
  const top=`<section class="card"><div class="ch"><h2>Obiettivi e KPI</h2>
- <div class="seg otl" role="group" aria-label="Sezione">${[['attuale','Situazione attuale','Oggi'],['crm','Clienti e tariffe','Clienti'],['mesi','Mese per mese','Mesi'],['ore','Quante ore lavorare','Ore']].map(([v,l,sh])=>`<label><input type="radio" name="ot" value="${v}"${ot===v?' checked':''} aria-label="${l}"><span><span class="lf">${l}</span><span class="ls">${sh}</span></span></label>`).join('')}</div></div>
+ <div class="seg otl" role="group" aria-label="Sezione">${[['kpi','KPI del mese','Mese'],['attuale','Situazione attuale','Oggi'],['crm','Clienti e tariffe','Clienti']].map(([v,l,sh])=>`<label><input type="radio" name="ot" value="${v}"${ot===v?' checked':''} aria-label="${l}"><span><span class="lf">${l}</span><span class="ls">${sh}</span></span></label>`).join('')}</div></div>
  ${ot==='ore'?`<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px"><b class="small">Calcola con i prezzi</b><div class="seg" role="group" aria-label="Prezzi usati nei calcoli"><label><input type="radio" name="oprz" value="attuali"${!simPzNew()?' checked':''}><span>Attuali (${CY})</span></label><label><input type="radio" name="oprz" value="nuovi"${simPzNew()?' checked':''}><span>Nuovi (dal ${CY+1})</span></label></div></div>
  <p class="small mut" style="margin:4px 0 0">${(()=>{const ch=BIZ().prices.filter(p=>p.old&&+p.old.price>0&&+p.price>0);return ch.length?(!simPzNew()?'Uso i prezzi che pagano i clienti oggi':'Uso il listino nuovo, che vale per chi compra dal '+(CY+1))+': '+ch.map(p=>`${esc(p.name.replace(/\s*\(.*\)/,''))} <b>${eur0(simPzNew()?p.price:p.old.price)}</b>`).join(' · ')+'. Gli altri prezzi non cambiano.':''})()}</p>`:''}
- <p class="mut" style="margin:6px 0 0">${ot==='crm'?'I clienti che vedi in agenda e quanto ti rende ognuno, a seduta e all\'ora.':ot==='attuale'?'Com\'è il tuo business oggi, cliente per cliente, e i KPI da migliorare.':ot==='ore'?'Scegli quante ore vuoi lavorare al mese: l\'app ti dice quante Personal e quanti Coaching vendere per arrivare comunque all\'obiettivo.':ot==='mesi'?'Quanto devi fatturare ogni mese per arrivare all\'obiettivo dell\'anno, e come stai andando.':'Quante vendite di ogni servizio ti servono e quante ore di lavoro ti costano.'}</p></section>`;
+ <p class="mut" style="margin:6px 0 0">${ot==='crm'?'I clienti che vedi in agenda e quanto ti rende ognuno, a seduta e all\'ora.':ot==='attuale'?'Com\'è il tuo business oggi, cliente per cliente, e i KPI da migliorare.':ot==='kpi'?'I numeri di ogni mese che servono per arrivare all\'obiettivo.':ot==='ore'?'Scegli quante ore vuoi lavorare al mese: l\'app ti dice quante Personal e quanti Coaching vendere per arrivare comunque all\'obiettivo.':ot==='mesi'?'Quanto devi fatturare ogni mese per arrivare all\'obiettivo dell\'anno, e come stai andando.':'Quante vendite di ogni servizio ti servono e quante ore di lavoro ti costano.'}</p></section>`;
  if(ot==='attuale')return top+vAttuale();
  if(ot==='crm')return top+vCrm();
- if(ot==='ore')return top+vMix();
+ return top+vKpiMese();
  const d=objData(Y),A=d.A,pl=n=>n===1?'mese':'mesi';
  if(!A.set)return top+`<section class="card"><p>Non hai ancora un obiettivo. Scrivilo in <button type="button" class="sm" data-ot="ore">Quante ore lavorare</button>: qui lo vedi diviso mese per mese.</p></section>`;
  const conv=(()=>{const L=LEADS().filter(l=>String(l.dt).slice(0,4)==String(Y));if(!L.length)return null;const C=convOf(L);return C.closed?C:null})();
@@ -2613,7 +2664,7 @@ function setupObiettivi(){
  for(const r of document.querySelectorAll('input[name=oy]'))r.onchange=()=>{ui.oy=+r.value;saveUi();render()};
  for(const r of document.querySelectorAll('input[name=oprz]'))r.onchange=()=>{snap();SIM().prz=r.value;commit(['settings'])};
  for(const r of document.querySelectorAll('input[name=odist]'))r.onchange=()=>{snap();SIM().dist=r.value;commit(['settings'])};
- setupSim();setupMix();setupAttuale();setupAgenda();setupCrm()}
+ setupSim();setupMix();setupAttuale();setupAgenda();setupCrm();setupKpiMese()}
 function bizNav(bt,secs){let n=0;const b=(k,t)=>{n++;return `<button type="button" data-bt="${k}" class="bitem${bt===k?' on':''}" aria-pressed="${bt===k}"><span class="bn">${String(n).padStart(2,'0')}</span><span class="bl">${esc(t)}</span><span class="ba" aria-hidden="true">→</span></button>`};
  const num=[b('andamento','Andamento'),b('confronto','Confronto anni'),b('listino','Listino prezzi'),b('clienti','Clienti'),b('costi','Costi e obiettivi')].join(''),pl=[...secs.map((x,i)=>b('p'+i,secLabel(x.title))),b('piano','Tutto il piano')].join('');
  return `<section class="card bnav"><div class="bhead"><h2 class="bttl">Il tuo <span class="hl">business</span></h2><a href="#assistente" class="bak"><button type="button" class="sm pri" id="bask">Chiedi all'assistente</button></a></div>
