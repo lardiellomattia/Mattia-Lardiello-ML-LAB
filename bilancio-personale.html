@@ -273,12 +273,16 @@ mark.rph{background:var(--acc);color:var(--ink);font-weight:700;border-radius:5p
 .simtot{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;background:var(--soft)}
 .simbar{height:14px;border-radius:8px;background:#e6e6e3;overflow:hidden}.simbar i{display:block;height:100%;background:var(--acc);border-radius:8px;transition:width .15s}.simbar i.done{background:#1e9e5a}
 .simk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}.simk span{display:flex;flex-direction:column}.simk b{font-size:20px}.simk small{color:var(--mut);font-size:12px}
-.simlist{display:grid}.simrow{display:grid;grid-template-columns:minmax(170px,1.3fr) 90px minmax(170px,1.8fr) minmax(150px,1fr) auto;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
-.simhead{font-size:12px;font-weight:600;color:#0d0d0d;padding:4px 0 8px;align-items:end}.simhead span{display:flex;flex-direction:column}.simhead small{font-weight:400;color:#6b6b6b;font-size:11px}
-.simh{display:flex;flex-direction:column}.simc{display:flex;flex-direction:column}.simc small{font-size:12px}.simoggi b{font-size:18px}.simoggi small{color:#6b6b6b}.cap{display:none}
-.simqr{display:flex;align-items:center;gap:10px}.simqr input{flex:1;min-width:0;accent-color:#0d0d0d}.simqn{min-width:34px;height:30px;border-radius:8px;background:var(--acc);display:grid;place-items:center;font-size:16px}
-.simb{display:flex;gap:6px}
-@media (max-width:820px){.simhead{display:none}.cap{display:block;font-size:11px;color:#6b6b6b;text-transform:uppercase;letter-spacing:.03em}.simrow{grid-template-columns:auto 1fr;gap:8px 14px}.simh{grid-column:1/-1}.simoggi{grid-column:1}.simq{grid-column:2}.simv{grid-column:1/-1}.simb{grid-column:1/-1}#simres .scl{grid-template-columns:78px 1fr 64px}}
+.simlist{display:grid}.simrow{display:grid;grid-template-columns:minmax(190px,1fr) minmax(300px,2.2fr) minmax(150px,.9fr);gap:18px;align-items:start;border-bottom:1px solid var(--line);padding:14px 0}
+.simh{display:flex;flex-direction:column;gap:2px}.simh label.simhrs{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:6px;font-size:12px;color:#6b6b6b;margin:6px 0 0;font-weight:400}.simh label.simhrs input{width:58px;min-height:0;height:30px;padding:4px 8px;font-size:13px;margin:0;text-align:left}.simhrs input.est{font-style:italic;color:#6b6b6b}.simhrs em{font-size:11px}
+.simlines{display:grid;gap:6px}.sl{display:grid;grid-template-columns:104px 1fr 40px;gap:10px;align-items:center}.sll{font-size:12px;color:#6b6b6b}.sl.pl .sll{color:#0d0d0d;font-weight:600}
+.slt{position:relative;height:12px;background:#ededea;border-radius:6px}.slt i{display:block;height:100%;border-radius:6px;min-width:2px}.slt i.now{background:#9a9a95}.slt i.need{background:repeating-linear-gradient(135deg,#0d0d0d 0 3px,#6b6b6b 3px 6px)}
+.sl.pl .slt{background:none;height:auto}.sl.pl input{width:100%;margin:0;display:block;accent-color:#0d0d0d}
+.slv{text-align:right;font-size:15px}.simqn{background:var(--acc);border-radius:8px;padding:3px 0;text-align:center}
+.simlines .simb{margin-left:114px}.simv{display:flex;flex-direction:column;gap:2px;padding-top:2px}.simv small{font-size:12px}
+.lg{display:inline-block;width:14px;height:10px;border-radius:3px;margin:0 4px 0 2px;vertical-align:0}.lg.now{background:#9a9a95}.lg.need{background:repeating-linear-gradient(135deg,#0d0d0d 0 3px,#6b6b6b 3px 6px)}.lg.pl{background:var(--acc)}
+.simsec{font-size:12px;font-weight:600;margin:4px 0 -2px}#simres .sct i.tgt.over{background:#d64545}
+@media (max-width:820px){.simrow{grid-template-columns:1fr;gap:10px}.sl{grid-template-columns:92px 1fr 36px}.simlines .simb{margin-left:0}#simres .scl{grid-template-columns:78px 1fr 64px}}
 .simai{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}.aiout{line-height:1.5}.aiout table{margin:6px 0}.aiout ul{margin:4px 0 8px;padding-left:20px}
 .simcmp{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
 .simleg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:0 0 8px}.simleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
@@ -2016,54 +2020,94 @@ function simNow(){const V=simV(),inv=invOf(CY).filter(v=>v.m<=CM),mm=CM+1,sv=new
  const oth=inv.filter(v=>!sv.has(low(v.serv||''))).reduce((a,v)=>a+v.amt,0)/mm;return {rows,oth}}
 const simK=()=>SIM().per==='anno'?12:1;
 const simQn=n=>n>=10?String(Math.round(n)):String(Math.round(n*10)/10).replace('.',',');
+const simHn=n=>String(Math.round(n*10)/10).replace('.',',');
 function simNowMap(){const m={};for(const r of simNow().rows)m[r.p.id]=r;return m}
-function simMax(p,T,nowQ){return Math.min(300,Math.max(5,+SIM().q[p.id]||0,Math.ceil((T||0)/p.price)+1,Math.ceil((nowQ||0)*2)+2))}
-function vSim(){const sm=SIM(),c=simCalc(),V=simV(),pl=sm.per==='anno'?"all'anno":'al mese',NM=simNowMap(),k=simK();
- const row=p=>{const q=+sm.q[p.id]||0,nr=NM[p.id]||{n:0,amt:0},nq=nr.n*k,mx=simMax(p,c.G,nq);return `<div class="simrow"><div class="simh"><b>${esc(p.name)}</b><span class="small mut">${eur0(p.price)} l'una${p.nr?` · ${p.nr} rate da ${eur0(p.rata)}`:''}</span></div>
-  <div class="simc simoggi"><span class="cap">Oggi</span>${nq>=0.05?`<b>${simQn(nq)}</b><small>${eur0(nr.amt*k)}</small>`:`<b class="mut">0</b><small>nessuna vendita</small>`}</div>
-  <div class="simc simq"><span class="cap">Vuoi venderne</span><div class="simqr"><input type="range" min="0" max="${mx}" step="1" value="${q}" data-simq="${esc(p.id)}" aria-label="Quante ${esc(p.name)} vuoi vendere ${pl}"><b class="simqn" data-simqn="${esc(p.id)}">${q}</b></div></div>
-  <div class="simc simv"><span class="cap">Fatturato</span><b data-simsub="${esc(p.id)}"></b><small data-simdelta="${esc(p.id)}"></small></div>
-  <div class="simb"><button type="button" class="sm" data-simm="${esc(p.id)}" aria-label="Una in meno">−</button><button type="button" class="sm" data-simp="${esc(p.id)}" aria-label="Una in più">+</button><button type="button" class="sm" data-simfill="${esc(p.id)}" title="Aggiunge quante ne servono per arrivare all'obiettivo">Completa</button></div></div>`};
+/* ore di lavoro per ogni vendita: stima dal nome, modificabile */
+function simHdef(p){const n=low(p.name);let m;
+ if(/coppia/.test(n)&&(m=n.match(/(\d+)\s*(?:pt|sedute)/)))return +m[1]/2;
+ if((m=n.match(/(\d+)\s*(?:sedute|pt)\b/)))return +m[1];
+ if(/slot|entrata/.test(n))return 0.3;
+ if(/^seduta|visita|consulenza|monitoraggio/.test(n))return 1;
+ if(/360/.test(n))return 18;if(/^coaching online/.test(n))return 6;if(/coaching/.test(n))return 12;if(/agonistic/.test(n))return 12;return 1}
+const simH=p=>{const v=SIM().h&&SIM().h[p.id];return v!=null&&isFinite(+v)?+v:simHdef(p)};
+const simHest=p=>!(SIM().h&&SIM().h[p.id]!=null);
+/* oggi: vendite, fatturato e ore; "per l'obiettivo" = oggi × (obiettivo ÷ fatturato di oggi), cioè lo stesso mix di oggi ingrandito */
+function simBase(){const sm=SIM(),k=simK(),c=simCalc(),N=simNow();const tn=(N.rows.reduce((a,r)=>a+r.amt,0)+N.oth)*k;const f=tn>0&&c.G>0?c.G/tn:0;
+ const hNow=N.rows.reduce((a,r)=>a+r.n*k*simH(r.p),0),hPlan=simV().reduce((a,p)=>a+(+sm.q[p.id]||0)*simH(p),0);
+ const hNeed=N.rows.reduce((a,r)=>a+r.n*k*f*simH(r.p),0);return {c,N,tn,f,k,hNow,hPlan,hNeed}}
+function simMax(p,G,nowQ,need){return Math.min(300,Math.max(5,+SIM().q[p.id]||0,Math.ceil((nowQ||0)*1.5)+2,Math.ceil((need||0)*1.3)+1))}
+function vSim(){const sm=SIM(),V=simV(),pl=sm.per==='anno'?"all'anno":'al mese',bs=simBase(),c=bs.c,NM={};for(const r of bs.N.rows)NM[r.p.id]=r;const k=bs.k;
+ const row=p=>{const id=esc(p.id),q=+sm.q[p.id]||0,nr=NM[p.id]||{n:0,amt:0},nq=nr.n*k,need=nq*bs.f,mx=simMax(p,c.G,nq,need),w=x=>(Math.min(1,x/mx)*100).toFixed(1)+'%';
+  return `<div class="simrow"><div class="simh"><b>${esc(p.name)}</b><span class="small mut">${eur0(p.price)} l'una${p.nr?` · ${p.nr} rate da ${eur0(p.rata)}`:''}</span>
+   <label class="simhrs">Ore di lavoro per vendita <input data-simh="${id}" inputmode="decimal" value="${simHn(simH(p))}" class="${simHest(p)?'est':''}" title="${simHest(p)?'Stima: correggila con le ore reali':'Ore inserite da te'}">${simHest(p)?'<em>stima</em>':''}</label></div>
+  <div class="simlines" data-max="${mx}">
+   <div class="sl"><span class="sll">Oggi</span><div class="slt"><i class="now" style="width:${w(nq)}"></i></div><b class="slv">${nq>=0.05?simQn(nq):'0'}</b></div>
+   <div class="sl"><span class="sll">Per l'obiettivo</span><div class="slt"><i class="need" data-simneedbar="${id}" style="width:${w(need)}"></i></div><b class="slv" data-simneedv="${id}">${need>=0.05?simQn(need):'0'}</b></div>
+   <div class="sl pl"><span class="sll">Il tuo piano</span><div class="slt"><input type="range" min="0" max="${mx}" step="1" value="${q}" data-simq="${id}" aria-label="Quante ${esc(p.name)} vuoi vendere ${pl}"></div><b class="slv simqn" data-simqn="${id}">${q}</b></div>
+   <div class="simb"><button type="button" class="sm" data-simm="${id}" aria-label="Una in meno">−</button><button type="button" class="sm" data-simp="${id}" aria-label="Una in più">+</button><button type="button" class="sm" data-simfill="${id}" title="Aggiunge quante ne servono di questo servizio per arrivare all'obiettivo">Completa con questo</button></div></div>
+  <div class="simv"><b data-simsub="${id}"></b><small data-simdelta="${id}"></small><small class="mut" data-simhr="${id}"></small></div></div>`};
  return `<section class="card"><div class="ch"><h2>Obiettivo di fatturato</h2></div>
- <ol class="simsteps"><li><b>Scrivi l'obiettivo</b> qui sotto.</li><li><b>Per ogni servizio</b> la colonna <b>Oggi</b> dice quante ne vendi adesso; nella colonna <b>Vuoi venderne</b> trascina la barra (o usa − e +) per scegliere quante vuoi venderne. Comodo: premi <b>«Parti da oggi»</b> e poi alza solo quelle che vuoi far crescere. Se non sai da dove partire, premi <b>✦ Analisi AI</b>.</li><li><b>Guarda il risultato</b> nel riquadro grigio: quando la barra supera la linea nera hai raggiunto l'obiettivo.</li></ol><p class="small mut" style="margin:-6px 0 12px">Hai sbagliato? Premi <b>Ctrl+Z</b> (o ⌘+Z) per annullare l'ultima modifica.</p>
- <div class="row" style="margin:0 0 14px;align-items:end;gap:14px;flex-wrap:wrap"><label style="max-width:220px">${sm.base==='netto'?'Quanto vuoi che ti resti €':'Obiettivo di fatturato €'}<input id="simt" inputmode="decimal" value="${String(sm.target||'').replace('.',',')}"></label>
+ <ol class="simsteps"><li><b>Scrivi l'obiettivo</b> (e, se vuoi, le ore massime che vuoi lavorare).</li>
+ <li>Per ogni servizio vedi tre barre: <span class="lg now"></span><b>Oggi</b> = quante ne vendi adesso · <span class="lg need"></span><b>Per l'obiettivo</b> = quante ne servirebbero continuando come oggi · <span class="lg pl"></span><b>Il tuo piano</b> = la barra che muovi tu.</li>
+ <li>Premi <b>«Piano = per l'obiettivo»</b> per partire, poi cambia: per esempio <b>abbassa le sedute PT</b> e premi <b>«Completa con questo»</b> su un coaching. In alto vedi se arrivi all'obiettivo e <b>quante ore lavori</b>.</li></ol>
+ <p class="small mut" style="margin:-6px 0 12px">Hai sbagliato? <b>Ctrl+Z</b> (o ⌘+Z) annulla l'ultima modifica.</p>
+ <div class="row" style="margin:0 0 14px;align-items:end;gap:14px;flex-wrap:wrap"><label style="max-width:200px">${sm.base==='netto'?'Quanto vuoi che ti resti €':'Obiettivo di fatturato €'}<input id="simt" inputmode="decimal" value="${String(sm.target||'').replace('.',',')}"></label>
+  <label style="max-width:170px">Ore massime ${pl}<input id="simhmax" inputmode="decimal" placeholder="nessun limite" value="${sm.hmax?String(sm.hmax).replace('.',','):''}"></label>
   <div class="seg" role="group" aria-label="Periodo"><label><input type="radio" name="simper" value="mese"${sm.per!=='anno'?' checked':''}><span>Al mese</span></label><label><input type="radio" name="simper" value="anno"${sm.per==='anno'?' checked':''}><span>All'anno</span></label></div>
-  <div class="seg" role="group" aria-label="Tipo di obiettivo"><label><input type="radio" name="simbase" value="lordo"${sm.base!=='netto'?' checked':''}><span>Lordo</span></label><label><input type="radio" name="simbase" value="netto"${sm.base==='netto'?' checked':''}><span>Netto</span></label></div>
-  <button type="button" class="sm" id="simnow">Parti da oggi</button><button type="button" class="sm" id="sim0">Azzera</button><button type="button" id="simai">✦ Analisi AI: come distribuirlo</button></div>
- <p class="small mut" id="simbasetxt" style="margin:-4px 0 12px"></p>
+  <div class="seg" role="group" aria-label="Tipo di obiettivo"><label><input type="radio" name="simbase" value="lordo"${sm.base!=='netto'?' checked':''}><span>Lordo</span></label><label><input type="radio" name="simbase" value="netto"${sm.base==='netto'?' checked':''}><span>Netto</span></label></div></div>
+ <div class="row" style="margin:0 0 12px;gap:8px;flex-wrap:wrap"><button type="button" class="sm" id="simneed">Piano = per l'obiettivo</button><button type="button" class="sm" id="simnow">Piano = oggi</button><button type="button" class="sm" id="sim0">Azzera il piano</button><button type="button" id="simai">✦ Analisi AI: come distribuirlo</button></div>
+ <p class="small mut" id="simbasetxt" style="margin:0 0 12px"></p>
  <div id="simaibox" class="simai" hidden><div class="ch" style="margin:0 0 6px"><b>Analisi AI</b><span class="small mut" id="simaist"></span></div><div id="simaiout" class="aiout"></div></div>
  <div class="simtot" aria-live="polite"><div id="simres"></div><div id="simtxt"></div></div>
- <div class="simlist">${V.length?`<div class="simrow simhead" aria-hidden="true"><span>Servizio</span><span>Oggi<small>vendite ${pl}</small></span><span>Vuoi venderne<small>trascina la barra o usa − +</small></span><span>Fatturato<small>e differenza da oggi</small></span><span></span></div>`+V.map(row).join(''):'<p class="mut">Il listino è vuoto: aggiungi i tuoi servizi in «Listino prezzi».</p>'}</div>
- <p class="small mut" style="margin:12px 0 0">«Oggi» = media ${CY} (gennaio-${MESI[CM].toLowerCase()}) dalle tue fatture; per i servizi a rate le vendite sono stimate dalle rate fatturate. I prezzi vengono dal tuo <b>Listino prezzi</b>; per i servizi a rate conta il prezzo intero della vendita. Tasse al ${String(TX().rate).replace('.',',')}% (come nel Fondo tasse); costi: quelli fissi di «Costi e obiettivi» oppure, se non ne hai inseriti, la media reale dei tuoi costi ordinari del ${CY}.</p></section>`}
-function simPaint(){const sm=SIM(),c=simCalc(),el=$('#simres');if(!el)return;const N=simNow(),k=simK(),NM={};for(const r of N.rows)NM[r.p.id]=r;
- const tn=(N.rows.reduce((a,r)=>a+r.amt,0)+N.oth)*k,mt=Math.max(1,tn,c.tot,c.G)*1.04,pl=sm.per==='anno'?"all'anno":'al mese';
- el.innerHTML=`<div class="scl"><span class="scn2">Oggi</span><div class="sct"><i class="now" style="width:${(tn/mt*100).toFixed(1)}%"></i>${c.G?`<em class="scmark" style="left:${(c.G/mt*100).toFixed(1)}%"></em>`:''}</div><span><b>${eur0(tn)}</b></span></div>
- <div class="scl"><span class="scn2">Con le barre</span><div class="sct"><i class="tgt${c.G&&c.tot>=c.G?' done':''}" style="width:${(c.tot/mt*100).toFixed(1)}%"></i>${c.G?`<em class="scmark" style="left:${(c.G/mt*100).toFixed(1)}%"></em>`:''}</div><span><b>${eur0(c.tot)}</b></span></div>${c.G?`<div class="small mut simlg"><i></i>linea nera = obiettivo ${eur0(c.G)} lordi ${pl}</div>`:''}`;
+ <div class="simlist">${V.length?V.map(row).join(''):'<p class="mut">Il listino è vuoto: aggiungi i tuoi servizi in «Listino prezzi».</p>'}</div>
+ <p class="small mut" style="margin:12px 0 0">«Oggi» = media ${CY} (gennaio-${MESI[CM].toLowerCase()}) dalle tue fatture; per i servizi a rate le vendite sono stimate dalle rate fatturate. «Per l'obiettivo» = le vendite di oggi moltiplicate per quanto ti manca (stesse proporzioni di oggi). Le ore per vendita in corsivo sono stime: scrivi le tue (per un coaching, le ore totali che ti richiede un cliente). Tasse al ${String(TX().rate).replace('.',',')}%; costi: quelli fissi di «Costi e obiettivi» oppure la media reale dei costi ordinari del ${CY}.</p></section>`}
+function simPaint(){const sm=SIM(),el=$('#simres');if(!el)return;const bs=simBase(),c=bs.c,k=bs.k,NM={};for(const r of bs.N.rows)NM[r.p.id]=r;const tn=bs.tn;
+ const mt=Math.max(1,tn,c.tot,c.G)*1.04,pl=sm.per==='anno'?"all'anno":'al mese',wk=sm.per==='anno'?52:4.33,hm=+sm.hmax||0,mh=Math.max(1,bs.hNow,bs.hPlan,hm)*1.04,hOver=hm&&bs.hPlan>hm;
+ el.innerHTML=`<div class="simsec">Fatturato ${pl}</div>
+ <div class="scl"><span class="scn2">Oggi</span><div class="sct"><i class="now" style="width:${(tn/mt*100).toFixed(1)}%"></i>${c.G?`<em class="scmark" style="left:${(c.G/mt*100).toFixed(1)}%"></em>`:''}</div><span><b>${eur0(tn)}</b></span></div>
+ <div class="scl"><span class="scn2">Il tuo piano</span><div class="sct"><i class="tgt${c.G&&c.tot>=c.G?' done':''}" style="width:${(c.tot/mt*100).toFixed(1)}%"></i>${c.G?`<em class="scmark" style="left:${(c.G/mt*100).toFixed(1)}%"></em>`:''}</div><span><b>${eur0(c.tot)}</b></span></div>${c.G?`<div class="small mut simlg"><i></i>linea nera = obiettivo ${eur0(c.G)} lordi ${pl}</div>`:''}
+ <div class="simsec">Ore di lavoro ${pl}</div>
+ <div class="scl"><span class="scn2">Oggi</span><div class="sct"><i class="now" style="width:${(bs.hNow/mh*100).toFixed(1)}%"></i>${hm?`<em class="scmark" style="left:${(hm/mh*100).toFixed(1)}%"></em>`:''}</div><span><b>${simHn(bs.hNow)} h</b></span></div>
+ <div class="scl"><span class="scn2">Il tuo piano</span><div class="sct"><i class="tgt${hOver?' over':''}" style="width:${(bs.hPlan/mh*100).toFixed(1)}%"></i>${hm?`<em class="scmark" style="left:${(hm/mh*100).toFixed(1)}%"></em>`:''}</div><span><b>${simHn(bs.hPlan)} h</b></span></div>
+ <div class="small mut">${simHn(bs.hPlan/wk)} h a settimana con il piano (oggi ${simHn(bs.hNow/wk)} h)${bs.f?` · continuando come oggi ne servirebbero ${simHn(bs.hNeed)} h`:''}${hm?` · ${hOver?`<b class="tneg">${simHn(bs.hPlan-hm)} h oltre il tuo limite di ${simHn(hm)} h</b>`:`<b class="tpos">entro il tuo limite di ${simHn(hm)} h</b>`}`:''}</div>`;
  const cl=c.csrc==='fissi'?'costi fissi':c.csrc==='media'?`costi (media reale ${CY})`:'costi';
  const bt=$('#simbasetxt');if(bt)bt.innerHTML=c.nett?(c.T?`Per avere <b>${eur0(c.T)} netti</b> ${pl} devi fatturare <b>${eur0(c.G)} lordi</b>: ${eur0(c.G)} − ${String(Math.round(c.rate*1000)/10).replace('.',',')}% di tasse (${eur0(c.G*c.rate)}) − ${eur0(c.fix)} di ${cl}.`:'Netto = quello che ti resta in tasca dopo tasse e costi.'):`Lordo = quanto fatturi, prima di tasse e costi. Scegli «Netto» se vuoi partire da quanto ti deve restare in tasca.`;
+ const eh=(v,h)=>h>0?eur0(v/h)+'/h':'—';
  $('#simtxt').innerHTML=`<div class="simk"><span><b class="${c.G&&!c.left?'tpos':''}">${!c.G?'—':c.left?eur0(c.left):'✓ raggiunto'}</b><small>${!c.G?'scrivi un obiettivo':c.left?`mancano per l'obiettivo (${Math.round(c.tot/c.G*100)}%)`:c.over?'oltre di '+eur0(c.over):'obiettivo esatto'}</small></span>
- <span><b>${eur0(c.net)}</b><small>netto dopo le tasse</small></span>
- <span><b class="${c.res>=0?'tpos':'tneg'}">${eur0(c.res)}</b><small>ti resta in tasca dopo ${eur0(c.fix)} di ${cl}</small></span>
+ <span><b>${eur0(c.res)}</b><small>ti resta in tasca dopo tasse e ${eur0(c.fix)} di ${cl}</small></span>
+ <span><b>${eh(c.tot,bs.hPlan)}</b><small>fatturato per ora di lavoro (oggi ${eh(tn,bs.hNow)})</small></span>
  <span><b>${c.n}</b><small>vendite ${pl}</small></span></div>`;
- for(const p of simV()){const q=+sm.q[p.id]||0,e=CSS.escape(p.id),nr=NM[p.id]||{amt:0,n:0},na=nr.amt*k;
+ for(const p of simV()){const q=+sm.q[p.id]||0,e=CSS.escape(p.id),nr=NM[p.id]||{amt:0,n:0},na=nr.amt*k,need=nr.n*k*bs.f,h=simH(p);
+  const L=document.querySelector(`input[data-simq="${e}"]`);const mx=L?+L.max:5;
+  const nb=document.querySelector(`[data-simneedbar="${e}"]`);if(nb)nb.style.width=(Math.min(1,need/mx)*100).toFixed(1)+'%';
+  const nv=document.querySelector(`[data-simneedv="${e}"]`);if(nv)nv.textContent=need>=0.05?simQn(need):'0';
   const s=document.querySelector(`[data-simsub="${e}"]`);if(s)s.textContent=`${q} × ${eur0(p.price)} = ${eur0(q*p.price)}`;
   const d=document.querySelector(`[data-simdelta="${e}"]`);if(d){const x=q*p.price-na;d.className=Math.abs(x)<1?'mut':x>0?'tneg':'tpos';d.textContent=!q&&na<1?'':Math.abs(x)<1?'come oggi':x>0?`+${eur0(x)} rispetto a oggi`:`${eur0(-x)} meno di oggi`}
+  const hr=document.querySelector(`[data-simhr="${e}"]`);if(hr)hr.textContent=q?`${simHn(q*h)} h di lavoro`:'';
   const qn=document.querySelector(`[data-simqn="${e}"]`);if(qn)qn.textContent=q;
-  const r=document.querySelector(`input[data-simq="${e}"]`);if(r&&!r.matches(':active')){if(q>+r.max)r.max=q;if(+r.value!==q)r.value=q}}}
+  if(L&&!L.matches(':active')){if(q>+L.max)L.max=q;if(+L.value!==q)L.value=q}}}
 function setupSim(){const sm=SIM();if(!$('#simt'))return;simPaint();
  let t=null;const save=(ms=400)=>{clearTimeout(t);t=setTimeout(()=>commit(['settings'],false),ms)};
- let tt=null,tsn=false;$('#simt').onfocus=()=>{tsn=false};$('#simt').oninput=e=>{if(!tsn){snap();tsn=true}const v=parseAmt(e.target.value);sm.target=isFinite(v)&&v>0?v:0;simPaint();clearTimeout(tt);tt=setTimeout(()=>{commit(['settings'],false)},700)};
- $('#simt').onchange=()=>render();
+ const numIn=(el,set,rer)=>{let sn=false,tt=null;el.onfocus=()=>{sn=false};el.oninput=()=>{if(!sn){snap();sn=true}const v=parseAmt(el.value);set(isFinite(v)&&v>0?v:0);simPaint();clearTimeout(tt);tt=setTimeout(()=>commit(['settings'],false),700)};if(rer)el.onchange=()=>render()};
+ numIn($('#simt'),v=>{sm.target=v},true);
+ numIn($('#simhmax'),v=>{sm.hmax=v},false);
  for(const r of document.querySelectorAll('input[name=simper]'))r.onchange=()=>{snap();sm.per=r.value;save();render()};
  for(const r of document.querySelectorAll('input[name=simbase]'))r.onchange=()=>{snap();sm.base=r.value;save();render()};
  $('#simai').onclick=simAI;
- $('#sim0').onclick=()=>{snap();sm.q={};commit(['settings'],false);simPaint();toast('Barre azzerate',doUndo)};
- $('#simnow').onclick=()=>{snap();const k=simK();const q={};for(const r of simNow().rows){const n=Math.round(r.n*k);if(n>0)q[r.p.id]=n}sm.q=q;commit(['settings'],false);simPaint();toast('Barre messe come oggi: ora alza quelle che vuoi far crescere',doUndo)};
+ $('#sim0').onclick=()=>{snap();sm.q={};commit(['settings'],false);simPaint();toast('Piano azzerato',doUndo)};
+ $('#simnow').onclick=()=>{snap();const k=simK();const q={};for(const r of simNow().rows){const n=Math.round(r.n*k);if(n>0)q[r.p.id]=n}sm.q=q;commit(['settings'],false);simPaint();toast('Piano uguale a oggi',doUndo)};
+ $('#simneed').onclick=()=>{const bs=simBase();if(!bs.f){toast(bs.c.G?'Non ci sono vendite di oggi da cui partire':'Scrivi prima l\'obiettivo');return}snap();const q={},R=bs.N.rows.filter(r=>r.n>0),need=r=>r.n*bs.k*bs.f;for(const r of R){const n=Math.floor(need(r));if(n>0)q[r.p.id]=n}
+  /* arrotonda in su, una vendita alla volta, dove manca di più, finché il piano raggiunge l'obiettivo */
+  const tot=()=>R.reduce((a,r)=>a+(q[r.p.id]||0)*r.p.price,0);let guard=0;while(tot()<bs.c.G-0.5&&guard++<500){const left=bs.c.G-tot(),def=x=>need(x)-(q[x.p.id]||0),C=R.filter(x=>def(x)>0),P=C.length?C:R;
+   const fin=P.filter(x=>x.p.price>=left).sort((a,b)=>a.p.price-b.p.price)[0];const fit=P.filter(x=>x.p.price<left).sort((a,b)=>def(b)*b.p.price-def(a)*a.p.price)[0];const r=fin||fit;q[r.p.id]=(q[r.p.id]||0)+1}
+  sm.q=q;commit(['settings'],false);render();toast('Piano messo come «per l\'obiettivo»: ora cambia le barre che vuoi',doUndo)};
  const L=document.querySelector('.simlist');if(!L)return;
- /* mentre trascini aggiorna solo i numeri; salva quando lasci la barra (salvare a metà ridisegnava la pagina e bloccava il cursore) */
+ /* mentre trascini aggiorna solo i numeri; salva quando lasci la barra */
  let snapped=false;
- L.addEventListener('input',e=>{const r=e.target.closest('input[data-simq]');if(!r)return;if(!snapped){snap();snapped=true}sm.q[r.dataset.simq]=+r.value;simPaint()});
+ L.addEventListener('input',e=>{const r=e.target.closest('input[data-simq]');if(r){if(!snapped){snap();snapped=true}sm.q[r.dataset.simq]=+r.value;simPaint();return}
+  const h=e.target.closest('input[data-simh]');if(h){if(!h._sn){snap();h._sn=true}const v=parseAmt(h.value);sm.h||(sm.h={});if(isFinite(v)&&v>=0){sm.h[h.dataset.simh]=v;h.classList.remove('est');const em=h.parentNode.querySelector('em');if(em)em.remove()}simPaint();save(800)}});
  L.addEventListener('change',e=>{const r=e.target.closest('input[data-simq]');if(!r)return;snapped=false;sm.q[r.dataset.simq]=+r.value;simPaint();save(800)});
+ L.addEventListener('focusin',e=>{const h=e.target.closest('input[data-simh]');if(h)h._sn=false});
  L.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.simm||b.dataset.simp||b.dataset.simfill;const p=simV().find(x=>x.id===id);if(!p)return;let q=+sm.q[id]||0;
   if(b.dataset.simm)q=Math.max(0,q-1);else if(b.dataset.simp)q++;else{const c=simCalc();if(!c.left){toast('Obiettivo già raggiunto');return}q+=Math.ceil(c.left/p.price)}
   snap();sm.q[id]=q;simPaint();save(800)})}
@@ -2081,13 +2125,14 @@ async function simAI(){const bx=$('#simaibox'),out=$('#simaiout'),st=$('#simaist
  if(!c.T){out.textContent="Scrivi prima l'obiettivo.";return}
  const yrs=[CY-1,CY],cnt=(p,y)=>p.serv?invOf(y).filter(v=>low(v.serv)===low(p.serv)).length:null;
  const mo=bizMonths(CY,true).slice(0,CM+1),gAvg=mo.reduce((a,x)=>a+x.g,0)/(CM+1),mp=bizMonths(CY-1,true),gPrev=mp.reduce((a,x)=>a+x.g,0)/12;
- const lis=V.map(p=>`- ${p.name}: ${eur0(p.price)}${p.nr?` (${p.nr} rate da ${eur0(p.rata)})`:''}${p.note?` [${p.note}]`:''} · fatture emesse ${yrs.map(y=>{const n=cnt(p,y);return `${y}${y===CY?' (fino a '+MESI[CM].toLowerCase()+')':''}: ${n==null?'n.d.':n}`}).join(', ')} · scelta attuale nel simulatore: ${+sm.q[p.id]||0}`).join('\n');
+ const lis=V.map(p=>`- ${p.name}: ${eur0(p.price)}${p.nr?` (${p.nr} rate da ${eur0(p.rata)})`:''}${p.note?` [${p.note}]`:''} · fatture emesse ${yrs.map(y=>{const n=cnt(p,y);return `${y}${y===CY?' (fino a '+MESI[CM].toLowerCase()+')':''}: ${n==null?'n.d.':n}`}).join(', ')} · ore di lavoro per vendita: ${simHn(simH(p))} · scelta attuale nel simulatore: ${+sm.q[p.id]||0}`).join('\n');const bsx=simBase();
  const prompt=`Sei il consulente di business di Mattia Lardiello, titolare di ML LAB (personal trainer e coaching, lavora da solo nel suo studio). Deve capire come raggiungere un obiettivo di fatturato combinando i suoi servizi.
 
 OBIETTIVO: ${c.nett?`${eur0(c.T)} NETTI ${pl} (in tasca dopo tasse e costi), cioè ${eur0(c.G)} di fatturato lordo ${pl}`:`${eur0(c.T)} di fatturato lordo ${pl}`}.
 Tasse stimate: ${Math.round(c.rate*100)}% del fatturato. Costi ${pl}: ${eur0(c.fix)}.
 Fatturato lordo medio mensile: ${eur0(gAvg)} nel ${CY} (gennaio-${MESI[CM].toLowerCase()}), ${eur0(gPrev)} nel ${CY-1}.
 Combinazione impostata ora nel simulatore: ${eur0(c.tot)} lordi ${pl}.
+Ore di lavoro ${pl}: oggi circa ${simHn(bsx.hNow)} h, con la combinazione attuale ${simHn(bsx.hPlan)} h.${sm.hmax?` Mattia vuole lavorare AL MASSIMO ${simHn(+sm.hmax)} ore ${pl}: la proposta deve restare entro questo limite (preferisci servizi con più fatturato per ora, come i coaching, al posto delle sedute PT).`:''}
 
 LISTINO (prezzo per vendita; i pacchetti a rate contano per il prezzo intero; «fatture emesse» = fatture di quell'anno per quel servizio; per i servizi a rate ogni fattura è di solito UNA RATA, quindi le vendite reali sono circa fatture ÷ numero di rate):
 ${lis}
@@ -2095,7 +2140,7 @@ ${lis}
 Scrivi un'analisi breve e concreta in italiano, dando del tu a Mattia:
 1. **Proposta di distribuzione**: una tabella markdown con Servizio | Quantità ${pl} | Fatturato, che arrivi all'obiettivo lordo (${eur0(c.G)}) senza superarlo di molto. Basati su quanto vende già oggi ogni servizio: non proporre numeri irrealistici rispetto allo storico senza dirlo.
 2. **Perché questa combinazione**: 3-4 punti (servizi ad alto valore come i coaching, quanti nuovi clienti servono, consulenze come porta d'ingresso).
-3. **Fattibilità**: confronta con il fatturato attuale e di' quanto è distante l'obiettivo; stima le ore di lavoro a settimana per le sedute PT e le consulenze (1 ora ciascuna).
+3. **Fattibilità**: confronta con il fatturato attuale e di' quanto è distante l'obiettivo; stima le ore di lavoro a settimana usando le «ore di lavoro per vendita» del listino, e il fatturato per ora.
 4. **Alternative**: 1-2 combinazioni diverse in una riga ciascuna.
 Niente premesse, massimo 250 parole oltre alla tabella. Non inventare servizi o prezzi che non sono nel listino.`;
  simCtl&&simCtl.abort();simCtl=new AbortController();const ctl=simCtl;go.disabled=true;go.textContent='Analizzo…';st.textContent=' · Claude sta analizzando…';out.innerHTML='';
