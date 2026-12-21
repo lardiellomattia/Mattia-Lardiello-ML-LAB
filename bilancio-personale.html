@@ -289,6 +289,7 @@ mark.rph{background:var(--acc);color:var(--ink);font-weight:700;border-radius:5p
 .mixd{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:10px;padding:6px 2px}.mixd.isc{background:#fff6d6}.mixd input{width:100%;max-width:70px;text-align:center;padding:6px 4px;margin:0}
 .mixdt{font-size:11px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 8px;font-weight:600}.mixd.isc .mixdt{background:var(--acc);border-color:var(--acc)}
 .mxq{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.mxq b{min-width:26px;text-align:center}.mxpm{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#fff;font-weight:700;line-height:1;padding:0}.mxpm:disabled{opacity:.35}.mxlb{border:0;background:none;padding:0 2px;font-size:14px;line-height:1}.otab tr.mxlk td{background:#fff8d6}.mxhow{margin:-4px 0 8px}
+.agch{display:flex;align-items:flex-end;gap:3px;height:120px;margin:14px 0 4px}.agc{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;min-width:0}.agb{flex:1;width:100%;display:flex;align-items:flex-end}.agb i{display:block;width:100%;background:var(--ink,#111);border-radius:4px 4px 0 0;min-height:1px}.agc span{font-size:9px;color:var(--mut);margin-top:3px;white-space:nowrap}@media (max-width:820px){.agc:nth-child(odd) span{visibility:hidden}}
 .ktab td{vertical-align:middle}.kin{width:96px;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:10px;font:inherit}.ktab tr.khit td{background:#eefbea}.ktab tr.kmiss td:first-child{box-shadow:inset 3px 0 0 #e0a800}
 .mixsls{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0 8px}.mixdt .ls{display:none}@media (max-width:820px){.mixsls{grid-template-columns:1fr}.mixdg{gap:3px}.mixdt{padding:2px 3px;font-size:9px}.mixdt .lf{display:none}.mixdt .ls{display:inline}}
 .mxs.over{outline:2px solid #d64545;outline-offset:1px}
@@ -2061,7 +2062,7 @@ function simHdef(p){const n=low(p.name);let m;
  if(/slot|entrata/.test(n))return 0.3;
  if(/^seduta|visita|consulenza|monitoraggio/.test(n))return 1;
  if(/360/.test(n))return 18;if(/^coaching online/.test(n))return 6;if(/coaching/.test(n))return 12;if(/agonistic/.test(n))return 12;return 1}
-const simH=p=>{const v=SIM().h&&SIM().h[p.id];return v!=null&&isFinite(+v)?+v:simHdef(p)};
+const simH=p=>{const sm=SIM(),v=sm.h&&sm.h[p.id];if(v!=null&&isFinite(+v))return +v;const b=simHdef(p),k=+sm.hk;return k>0&&!mixIsCo(p)?Math.round(b*k*10)/10:b};
 const simHest=p=>!(SIM().h&&SIM().h[p.id]!=null);
 /* oggi: vendite, fatturato e ore; "per l'obiettivo" = oggi × (obiettivo ÷ fatturato di oggi), cioè lo stesso mix di oggi ingrandito */
 function simBase(){const sm=SIM(),k=simK(),c=simCalc(),N=simNow();const tn=(N.rows.reduce((a,r)=>a+r.amt,0)+N.oth)*k;const f=tn>0&&c.G>0?c.G/tn:0;
@@ -2313,6 +2314,56 @@ function setupMix(){const sm=SIM(),card=$('#mixout')&&$('#mixout').closest('.car
   const pp=e.target.closest('[data-mixpair]');if(pp){snap();const [wa,wc]=pp.dataset.mixpair.split('|').map(Number);setB('a',wa*WK);setB('c',wc*WK);showH();commit(['settings'])}});
  card.addEventListener('input',e=>{const h=e.target.closest('input[data-mixh]');if(!h)return;if(!h._sn){snap();h._sn=true}const v=parseAmt(h.value);sm.h||(sm.h={});if(isFinite(v)&&v>0){sm.h[h.dataset.mixh]=v;h.classList.remove('est')}save()});
  card.addEventListener('change',e=>{const h=e.target.closest('input[data-mixh]');if(h){h._sn=false;mixPaint()}})}
+/* ===== Ore reali dall'agenda (Google Calendar): conta solo inizio e fine degli appuntamenti di lavoro, per settimana. Non salva nomi né titoli ===== */
+const CAL='Google Calendar',AGW=26;
+const agDay=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const agMon=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+/* è un appuntamento di lavoro? nello studio, oppure con PT / consulenza / coaching / «3 di 10» nel titolo. Esclusi: annullati (❌ senza altri clienti), rifiutati, impegni personali */
+function agWork(e){const s=String(e.summary||''),loc=String(e.location||'');if(!e.start||!e.start.dateTime||!e.end||!e.end.dateTime)return false;
+ if(e.status==='cancelled')return false;const me=(e.attendees||[]).find(a=>a&&a.self);if(me&&me.responseStatus==='declined')return false;
+ if(/^\s*❌/.test(s)&&!/\+/.test(s))return false;if(/psicolog|medic|dentist|commercialist|banca/i.test(s))return false;
+ return /ML LAB/i.test(loc)||/\bpt\b|consulenz|coaching|check|\b\d+\s*di\s*\d+\b|slot|prenota il tuo spazio|valutazion|antropometr/i.test(s)}
+const agIsCo=s=>/coaching|check online|\blive\b/i.test(s)&&!/\bpt\b/i.test(s);
+async function agFetch(){const m=await getMcp();if(!m)throw new Error('nomcp');
+ const end=agMon(new Date()),start=new Date(end);start.setDate(start.getDate()-AGW*7);
+ const W={};for(let i=0;i<AGW;i++){const d=new Date(start);d.setDate(d.getDate()+i*7);W[agDay(d)]={h:0,n:0,c:0}}
+ let tok=null,g=0;
+ do{const inp={startTime:agDay(start)+'T00:00:00',endTime:agDay(end)+'T00:00:00',pageSize:250,orderBy:'startTime'};if(tok)inp.pageToken=tok;
+  const r=await m.callTool(CAL,'list_events',inp,{cache:false});const p=r.payload||{};
+  for(const e of p.events||[]){if(!agWork(e))continue;const a=new Date(e.start.dateTime),b=new Date(e.end.dateTime),h=(b-a)/36e5;if(!(h>0&&h<=6))continue;
+   const k=agDay(agMon(a));if(!W[k])continue;W[k].h+=h;W[k].n++;if(agIsCo(e.summary))W[k].c+=h}
+  tok=p.nextPageToken}while(tok&&g++<15);
+ return {at:Date.now(),from:agDay(start),to:agDay(end),weeks:W}}
+/* riassunto: media delle settimane lavorate, fatturato dello stesso periodo, €/h reale */
+function agSum(){const A=SIM().agenda;if(!A||!A.weeks)return null;const ks=Object.keys(A.weeks).sort(),ws=ks.map(k=>({k,...A.weeks[k]})),on=ws.filter(w=>w.h>0);if(!on.length)return {A,ws,on,avg:0,avgA:0,rev:0,eh:0};
+ const H=on.reduce((x,w)=>x+w.h,0),Hc=on.reduce((x,w)=>x+w.c,0),f=fromT(A.from),t=fromT(A.to);
+ const rev=allInv().filter(v=>{const tt=v.y*372+v.m*31+(v.d||1);return tt>=f&&tt<t}).reduce((x,v)=>x+v.amt,0);
+ const allH=ws.reduce((x,w)=>x+w.h,0);
+ return {A,ws,on,avg:H/on.length,avgA:(H-Hc)/on.length,avgC:Hc/on.length,rev,eh:allH?rev/allH:0,revM:rev/(ws.length*7/30.44)}}
+/* ore a settimana che l'app stima dalle fatture (ore per vendita di base), per gli appuntamenti */
+function agEstA(){const sm=SIM(),o=sm.oggi;sm.oggi='fatture';const t0=mixToday();sm.oggi=o;return simV().reduce((x,p)=>x+(mixBud(p)==='a'?(t0[p.id]||0)*simHdef(p):0),0)/52}
+function vAgenda(){const S2=agSum(),sm=SIM();
+ const head=`<div class="ch"><h2>Le tue ore vere, dall'agenda</h2><button type="button" class="sm" id="agget">${S2?'Aggiorna':'Leggi le ore dall\'agenda'}</button></div>`;
+ const priv=`<p class="small mut" style="margin:8px 0 0">L'app legge dal tuo Google Calendar solo l'inizio e la fine degli appuntamenti di lavoro (nello studio, o con PT, consulenza, coaching nel titolo) delle ultime ${AGW} settimane. Salta gli annullati (❌), quelli rifiutati e gli impegni personali. Salva solo le ore per settimana, non nomi né titoli.</p><p class="small" id="agmsg" role="status" style="margin:6px 0 0"></p>`;
+ if(!S2)return `<section class="card">${head}<p class="mut" style="margin:6px 0 0">Oggi l'app stima le ore dalle fatture (pacchetti × ore per pacchetto). Dall'agenda vede le ore che lavori davvero, comprese sedute da 2 ore e clienti non ancora fatturati.</p>${priv}</section>`;
+ const est=agEstA(),k=est>0?S2.avgA/est:1,mx=Math.max(1,...S2.ws.map(w=>w.h));
+ const bars=S2.ws.map(w=>{const d=new Date(w.k+'T12:00:00');return `<div class="agc" title="Settimana del ${d.getDate()}/${d.getMonth()+1}: ${simHn(w.h)} h, ${w.n} appuntamenti"><div class="agb"><i style="height:${(w.h/mx*100).toFixed(1)}%"></i></div><span>${d.getDate()}/${d.getMonth()+1}</span></div>`}).join('');
+ const kp=(t,v,sub,cls='')=>`<div class="kpi ${cls}"><span>${t}</span><b>${v}</b><small>${sub}</small></div>`;
+ const on=!!sm.hk;
+ return `<section class="card">${head}
+ <div class="kpis okpis">${kp('Ore a settimana',simHn(S2.avg)+' h',`media delle ${S2.on.length} settimane lavorate su ${S2.ws.length}`,'acc')}
+ ${kp('Fatturato per ora vero',eur0(S2.eh)+'/h',`${eur0(S2.rev)} fatturati in queste ${S2.ws.length} settimane`)}
+ ${kp('L\'app stimava',simHn(est)+' h',`a settimana di appuntamenti dalle fatture: ${k>1.05?'l\'agenda ne ha '+Math.round((k-1)*100)+'% in più':k<0.95?'l\'agenda ne ha '+Math.round((1-k)*100)+'% in meno':'quasi uguale'}`)}</div>
+ <div class="agch" role="img" aria-label="Ore di lavoro per settimana dall'agenda">${bars}</div>
+ <p class="small mut" style="margin:6px 0 10px">Ore di appuntamenti per settimana (le settimane a zero sono ferie o festivi e non contano nella media). Letto il ${new Date(S2.A.at).toLocaleDateString('it-IT')}.</p>
+ ${Math.abs(k-1)>0.05?`<div class="mxv ${on?'ok2':'ko2'}">${on?`✓ Nei calcoli uso le ore dell'agenda: le ore per vendita degli appuntamenti sono moltiplicate per ${String(Math.round(sm.hk*100)/100).replace('.',',')} (per esempio 10 sedute PT = ${simHn(Math.round(10*sm.hk*10)/10)} h). <button type="button" class="sm" id="aghk0">Torna alle ore di base</button>`:`Le ore per vendita che usa l'app sono più basse di quelle vere. <button type="button" class="sm pri" id="aghk">Usa le ore dell'agenda nei calcoli</button> <span class="small">(10 sedute PT diventano circa ${simHn(Math.round(10*k*10)/10)} h; le ore che hai scritto a mano non cambiano)</span>`}</div>`:''}
+ ${priv}</section>`}
+function setupAgenda(){const b=$('#agget'),msg=$('#agmsg'),sm=SIM();
+ if(b)b.onclick=async()=>{b.disabled=true;msg.textContent='Leggo l\'agenda…';try{const r=await agFetch();snap();sm.agenda=r;commit(['settings']);toast('Ore lette dall\'agenda')}catch(e){b.disabled=false;msg.textContent=String(e&&e.message)==='nomcp'?'Il collegamento a Google Calendar non è disponibile qui: apri l\'app da Claude e collega Google Calendar nei connettori.':'Non riesco a leggere l\'agenda: '+String(e&&(e.code||e.message)||'errore')+'. Riprova tra poco.'}};
+ const h=$('#aghk');if(h)h.onclick=()=>{const S2=agSum(),est=agEstA();if(!S2||!est)return;snap();sm.hk=Math.round(S2.avgA/est*100)/100;commit(['settings']);toast('Ore dell\'agenda usate nei calcoli')};
+ const h0=$('#aghk0');if(h0)h0.onclick=()=>{snap();delete sm.hk;commit(['settings'])};
+ /* aggiornamento automatico se i dati hanno più di un giorno */
+ const A=sm.agenda;if(A&&Date.now()-A.at>864e5&&!setupAgenda._busy){setupAgenda._busy=1;agFetch().then(r=>{sm.agenda=r;commit(['settings'])}).catch(()=>{}).finally(()=>{setupAgenda._busy=0})}}
 /* ===== Situazione attuale: i clienti attivi oggi e quanto ti hanno pagato negli ultimi 12 mesi ===== */
 const actT=()=>CY*372+CM*31+now.getDate(),actAl=p=>/consul|visita|entrata|slot/i.test(p.name);
 function actData(){const V=simV(),byS=new Map();for(const p of V)if(p.serv&&!byS.has(low(p.serv)))byS.set(low(p.serv),p);
@@ -2340,12 +2391,12 @@ const KDEF=[
  {k:'cli',t:'Clienti attivi',u:'n',d:1},
  {k:'coa',t:'Clienti coaching attivi',u:'n',d:1},
  {k:'val',t:'Quanto ti paga in media un cliente all\'anno',u:'eur',d:1},
- {k:'eh',t:'Fatturato per ora di lavoro',u:'eurh',d:1},
- {k:'ore',t:'Ore di lavoro a settimana',u:'h',d:0},
+ {k:'eh',t:'Fatturato per ora di lavoro',u:'eurh',d:1,ag:1},
+ {k:'ore',t:'Ore di lavoro a settimana',u:'h',d:0,ag:1},
  {k:'conv',t:'Richieste che diventano clienti',u:'pct',d:1},
  {k:'persi',t:'Clienti persi o da ricontattare (ultimi 12 mesi)',u:'n',d:-1}];
 const kFmt=(u,x)=>x==null||!isFinite(x)?'—':u==='eur'?eur0(x):u==='eurh'?eur0(x)+'/h':u==='h'?simHn(x)+' h':u==='pct'?Math.round(x)+'%':String(Math.round(x));
-function kNow(D,K){return {mese:K.R/12,cli:K.n,coa:K.g.co.n,val:K.avg,eh:K.eh,ore:K.H/52,conv:K.cv*100,persi:D.lost}}
+function kNow(D,K){const G=agSum(),ag=G&&G.on.length;return {mese:K.R/12,cli:K.n,coa:K.g.co.n,val:K.avg,eh:ag?G.eh:K.eh,ore:ag?G.avg:K.H/52,conv:K.cv*100,persi:D.lost}}
 /* proposta di obiettivi a partire dall'obiettivo di fatturato e dal piano di «Quante ore lavorare» */
 function kPropose(D,K){const A=objAnnual();if(!A.set)return null;const Gm=A.G/12,W=mixWeek(),hw=mixHB(W),nc=mixNeedC(hw.a*WK,Gm),r=mixSolve(hw.a*WK,(nc!=null?Math.max(nc,hw.c):hw.c)*WK,Gm),V=simV();
  const coa=V.filter(mixIsCo).reduce((x,p)=>x+(r.q[p.id]||0),0),val1=K.avg*1.1||Gm*12/10,cli=Math.max(K.n,Math.ceil(Gm*12/val1));
@@ -2374,7 +2425,7 @@ function vAttuale(){const sm=SIM(),D=actData(),K=actKpis(D),A=D.act;
   conv:()=>`rispondi entro 1 giorno lavorativo e fai la proposta entro 2 (vedi Richieste)`,
   persi:()=>`ricontatta i ${D.rec.length} clienti senza fatture da qualche mese prima che diventino persi`};
  const krow=x=>{const nw=N[x.k],t=T[x.k],has=t!=null&&t!=='',ok=has&&(x.d>0?nw>=t-0.01:x.d<0?nw<=t+0.01:Math.abs(nw-t)<0.25);
-  return `<tr class="${has?ok?'khit':'kmiss':''}"><td><b>${x.t}</b></td><td class="num"><b>${kFmt(x.u,nw)}</b></td>
+  return `<tr class="${has?ok?'khit':'kmiss':''}"><td><b>${x.t}</b>${x.ag&&agSum()?'<span class="tag">dall\'agenda</span>':''}</td><td class="num"><b>${kFmt(x.u,nw)}</b></td>
   <td class="num"><input class="kin" data-kpi="${x.k}" inputmode="decimal" value="${has?String(+t).replace('.',','):''}" placeholder="${P&&P[x.k]!=null?String(P[x.k]).replace('.',','):''}" aria-label="Obiettivo: ${x.t}"></td>
   <td>${!has?'<span class="mut small">scrivi un obiettivo</span>':ok?`<b class="tpos">${x.d===0?'✓ in linea':'✓ raggiunto'}</b>`:`<span class="small">${hint[x.k](+t)}</span>`}</td></tr>`};
  return `<section class="card"><div class="ch"><h2>Situazione attuale</h2></div>
@@ -2385,6 +2436,7 @@ function vAttuale(){const sm=SIM(),D=actData(),K=actKpis(D),A=D.act;
  <details class="mixset"><summary>Per pacchetto</summary><div class="scroll"><table class="otab"><thead><tr><th>Pacchetto principale</th><th class="num">Clienti</th><th class="num">Ti paga in media<small>all'anno</small></th><th class="num">€ per ora</th></tr></thead><tbody>${pr}</tbody></table></div></details>
  <details class="mixset"><summary>I ${K.n} clienti attivi uno per uno</summary><div class="scroll"><table class="otab"><thead><tr><th>Cliente</th><th>Pacchetto</th><th class="num">Pagato<small>ultimi 12 mesi</small></th><th class="num">Ore<small>ultimi 12 mesi</small></th><th class="num">€ per ora</th><th class="num">Ultima fattura</th></tr></thead><tbody>${lst}</tbody></table></div></details>
  <p class="small mut" style="margin:10px 0 0">Ore: le ore per vendita di «Quante ore lavorare» (in corsivo = stime). Per i coaching le ore contano in proporzione a quanto il cliente ha già pagato (chi ha pagato 2 rate su 4 = metà delle ore). Le fatture di servizi che non sono nel listino (es. visita antropometrica) contano nei soldi ma non nelle ore.</p></section>
+ ${vAgenda()}
  <section class="card"><div class="ch"><h2>I tuoi KPI</h2>${P?'<button type="button" class="sm" id="kprop">Proponi gli obiettivi</button>':''}</div>
  <p class="mut" style="margin:6px 0 10px">Per ogni numero scrivi dove vuoi arrivare: l'app ti dice quanto manca e cosa fare. ${P?`«Proponi gli obiettivi» li calcola dal tuo obiettivo di fatturato (${eur0(objAnnual().G/12)} al mese) e dal piano di «Quante ore lavorare»: poi cambiali come vuoi.`:'Scrivi prima l\'obiettivo di fatturato in «Servizi e ore» per avere una proposta.'}</p>
  <div class="scroll"><table class="otab ktab"><thead><tr><th>KPI</th><th class="num">Oggi</th><th class="num">Obiettivo</th><th>Come arrivarci</th></tr></thead><tbody>${KDEF.map(krow).join('')}</tbody></table></div>
@@ -2444,7 +2496,7 @@ function setupObiettivi(){
  for(const r of document.querySelectorAll('input[name=oy]'))r.onchange=()=>{ui.oy=+r.value;saveUi();render()};
  for(const r of document.querySelectorAll('input[name=oprz]'))r.onchange=()=>{snap();SIM().prz=r.value;commit(['settings'])};
  for(const r of document.querySelectorAll('input[name=odist]'))r.onchange=()=>{snap();SIM().dist=r.value;commit(['settings'])};
- setupSim();setupMix();setupAttuale()}
+ setupSim();setupMix();setupAttuale();setupAgenda()}
 function bizNav(bt,secs){let n=0;const b=(k,t)=>{n++;return `<button type="button" data-bt="${k}" class="bitem${bt===k?' on':''}" aria-pressed="${bt===k}"><span class="bn">${String(n).padStart(2,'0')}</span><span class="bl">${esc(t)}</span><span class="ba" aria-hidden="true">→</span></button>`};
  const num=[b('andamento','Andamento'),b('confronto','Confronto anni'),b('listino','Listino prezzi'),b('clienti','Clienti'),b('costi','Costi e obiettivi')].join(''),pl=[...secs.map((x,i)=>b('p'+i,secLabel(x.title))),b('piano','Tutto il piano')].join('');
  return `<section class="card bnav"><div class="bhead"><h2 class="bttl">Il tuo <span class="hl">business</span></h2><a href="#assistente" class="bak"><button type="button" class="sm pri" id="bask">Chiedi all'assistente</button></a></div>
