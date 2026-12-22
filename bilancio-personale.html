@@ -413,7 +413,7 @@ function status(t){$('#sync').textContent=t}
 function snap(){undo.push(JSON.stringify(S));if(undo.length>30)undo.shift()}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function saveUi(){try{localStorage.setItem(LSU,JSON.stringify({year:ui.year,f:ui.f,tab,bt:ui.bt||null,ot:ui.ot||null,oy:ui.oy||null,y:Math.round(window.scrollY||0)}))}catch(e){}}
-function commit(keys,rerender=true){saveLocal();for(const k of keys)dirty.add(String(k));clearTimeout(ft);ft=setTimeout(flush,500);if(rerender)render()}
+function commit(keys,rerender=true){saveLocal();if(keys.includes('leads'))richSoon();for(const k of keys)dirty.add(String(k));clearTimeout(ft);ft=setTimeout(flush,500);if(rerender)render()}
 async function flush(){
  if(!db||!ready||busy||!dirty.size)return;busy=true;status('Salvataggio…');
  try{
@@ -923,7 +923,7 @@ async function fattSync(manual){
   const r=await m.callTool(DRV,'search_files',{query:`title = '${FATT_FOLDER}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,excludeContentSnippets:true,pageSize:5},{cache:false});
   const folder=r.payload?.files?.[0]?.id;if(!folder){if(manual)toast('Nessun avviso dal Coaching per ora');return}
   const l=await m.callTool(DRV,'search_files',{query:`parentId = '${folder}' and trashed = false`,orderBy:'modifiedTime desc',pageSize:100,excludeContentSnippets:true},{cache:false});
-  const F=FT(),seen=new Set(F.files),nf=(l.payload?.files||[]).filter(f=>f&&f.id&&!seen.has(f.id)).reverse();
+  const F=FT(),seen=new Set(F.files),nf=(l.payload?.files||[]).filter(f=>f&&f.id&&!seen.has(f.id)&&!/^(promemoria richieste|clienti )/.test(f.title||f.name||'')).reverse();
   if(!nf.length){if(manual)toast('Nessun nuovo pagamento dal Coaching');return}
   const evs=[],ok=[];
   for(const f of nf){try{const d=await m.callTool(DRV,'download_file_content',{fileId:f.id},{cache:false});const j=JSON.parse(fattText(d));if(j&&Array.isArray(j.events))evs.push(...j.events);ok.push(f.id)}catch(e){}}
@@ -1851,9 +1851,19 @@ function nextWorkDay(){const d=new Date();for(let i=0;i<15;i++){d.setDate(d.getD
 const wdIt=k=>{const d=new Date(k+'T12:00');return `${GIORNI[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()}`};
 /* ho mandato la presa in carico: stato Contattato (si misura il tempo di risposta) e promemoria per il giorno lavorativo dopo */
 function leadAck(id){const l=LEADS().find(x=>x.id===id);if(!l)return;snap();if(stOf(l)==='nuova')applySt(l,'Contattato');else if(!l.rdt&&!l.hist){l.rdt=tdISO();l.rts=Date.now()}
- const nx=nextWorkDay();l.next=nx;commit(['leads']);const ms=respMs(l);toast(`${l.name}: contattata${ms!=null?' dopo '+durIt(ms):''} · richiamala ${wdIt(nx)} per fissare l'appuntamento`,doUndo)}
+ const nx=nextWorkDay();l.next=nx;commit(['leads']);const ms=respMs(l);toast(`${l.name}: contattata${ms!=null?' dopo '+durIt(ms):''} · promemoria ${wdIt(nx)} anche nel gestionale`,doUndo)}
 const ackBtn=l=>`<button type="button" class="sm" data-lack="${esc(l.id)}" title="Segna la richiesta come Contattato e crea il promemoria">✓ Mandato: richiamala ${esc(wdIt(nextWorkDay()))}</button>`;
 function setupAck(){for(const b of document.querySelectorAll('[data-lack]'))b.onclick=()=>{const id=b.dataset.lack;leadAck(id);if(document.querySelector('.sheet [data-lack]'))b.replaceWith(Object.assign(document.createElement('span'),{className:'small',textContent:'✓ Segnata come contattata, promemoria creato'}))}}
+/* promemoria delle richieste da richiamare → Promemoria del gestionale ML LAB (file JSON nella cartella condivisa su Drive) */
+let richT=null;const richSoon=()=>{clearTimeout(richT);richT=setTimeout(richExport,4000)};setTimeout(()=>{try{richExport()}catch(e){}},15000);
+function richItems(){const td=tdISO(),lim=isoD(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()-30);return LEADS().filter(l=>l.next&&l.next>=lim&&!isHist(l)&&isOpen(stOf(l))).map(l=>({id:l.id,data:l.next,testo:`Richiamare ${l.name} per fissare l'appuntamento`,nota:[l.contact,l.serv&&'interessata a: '+l.serv,'richiesta del '+dIt(l.dt)].filter(Boolean).join(' · ')})).sort((a,b)=>a.id.localeCompare(b.id))}
+async function richExport(){const items=richItems(),sig=JSON.stringify(items);let last='';try{last=localStorage.getItem('mlfin.richsig')||''}catch(e){}if(sig===last)return;const m=await getMcp();if(!m)return;
+ try{const r=await m.callTool(DRV,'search_files',{query:`title = '${FATT_FOLDER}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,excludeContentSnippets:true,pageSize:5},{cache:false});let folder=r.payload?.files?.[0]?.id;
+  if(!folder){const c=await m.callTool(DRV,'create_file',{title:FATT_FOLDER,contentMimeType:'application/vnd.google-apps.folder'});folder=c.payload?.id}if(!folder)return;
+  const old=await m.callTool(DRV,'search_files',{query:`parentId = '${folder}' and title contains 'promemoria richieste' and trashed = false`,pageSize:20,excludeContentSnippets:true},{cache:false});
+  await m.callTool(DRV,'create_file',{title:'promemoria richieste '+new Date().toISOString().replace(/[:.]/g,'-')+'.json',textContent:JSON.stringify({app:'ml-lab-business',kind:'promemoria-richieste',v:1,at:new Date().toISOString(),items}),contentMimeType:'application/json',disableConversionToGoogleType:true,parentId:folder});
+  for(const f of old.payload?.files||[]){try{await m.callTool(DRV,'trash_file',{fileId:f.id})}catch(e){}}
+  try{localStorage.setItem('mlfin.richsig',sig)}catch(e){}}catch(e){}}
 /* risposta pronta: presa in carico */
 function ackMsg(l,tono){const nm=String(l.name||'').trim().split(/\s+/)[0]||'';return tono==='tu'?`Ciao${nm?' '+nm:''}, grazie per avermi scritto! Ho preso in carico la tua richiesta: ti contatterò a breve per fissare insieme un appuntamento.\nA presto,\nMattia – ML LAB`:`Buongiorno${nm?' '+nm:''}, grazie per averci contattato! Ho preso in carico la sua richiesta: la contatterò a breve per fissare insieme un appuntamento.\nCordiali saluti,\nMattia – ML LAB`}
 /* bozza di risposta alla richiesta */
