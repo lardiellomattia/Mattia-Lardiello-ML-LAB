@@ -2602,18 +2602,18 @@ const PG_PERS=/❌|annull|psicolog|dentist|medic|commercialist|compleann|ferie|v
 function pgAdd(GD,e,a0,b0){const t=String(e.summary||'');if(PG_PERS.test(t))return;const a=new Date(e.start.dateTime),b=new Date(e.end.dateTime);if(a<a0||a>=b0||b-a>3*36e5||b<=a)return;const k=isoD(a.getFullYear(),a.getMonth(),a.getDate());(GD[k]||(GD[k]=[])).push([a.getTime(),b.getTime(),pgName(t)])}
 /* il cliente dell'appuntamento, per riconoscere gli orari fissi (stessa persona quasi ogni settimana) */
 const pgName=t=>String(t||'').toLowerCase().replace(/[^a-zà-ÿ\s]/g,' ').replace(/\b(pt|di|check|visita|live|prima|consulenza|incontro|conoscitivo|e|a|con|personal|ripresa|coppia)\b/g,' ').split(/\s+/).filter(w=>w.length>2).sort().filter((w,i,a)=>a.indexOf(w)===i).join(' ');
-function pgGrid(GD,a0,b0){const days=[0,0,0,0,0,0],occ={},who={},F=[[],[],[],[],[],[]],Lt=[[],[],[],[],[],[]];
+function pgGrid(GD,a0,b0){const days=[0,0,0,0,0,0],occ={},who={},whoL={},F=[[],[],[],[],[],[]],Lt=[[],[],[],[],[],[]];
  for(const [k,L] of Object.entries(GD)){const d=new Date(k+'T12:00'),w=(d.getDay()+6)%7;if(w>5)continue;days[w]++;const a=Math.min(...L.map(x=>x[0])),b=Math.max(...L.map(x=>x[1])),h=t=>{const x=new Date(t);return x.getHours()+x.getMinutes()/60};F[w].push(h(a));Lt[w].push(h(b));
   /* un'ora conta come occupata quel giorno se c'è un appuntamento per almeno 15 minuti (13:30–15:30 occupa le 13, le 14 e le 15) */
   const hit={};for(const [s0,e0,nm] of L){let x=s0;while(x<e0){const dx=new Date(x),nx=Math.min(e0,new Date(dx.getFullYear(),dx.getMonth(),dx.getDate(),dx.getHours()+1).getTime()),key=w+'-'+dx.getHours();if(nx-x>=15*6e4){(hit[key]||(hit[key]=new Set())).add(nm||'?')}x=nx}}
-  for(const [key,ns] of Object.entries(hit)){occ[key]=(occ[key]||0)+1;const C=who[key]||(who[key]={});for(const n of ns)if(n&&n!=='?')C[n]=(C[n]||0)+1}}
+  for(const [key,ns] of Object.entries(hit)){occ[key]=(occ[key]||0)+1;const C=who[key]||(who[key]={}),Z=whoL[key]||(whoL[key]={});for(const n of ns)if(n&&n!=='?'){C[n]=(C[n]||0)+1;Z[n]=(Z[n]||'')>k?Z[n]:k}}}
  const med=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
- return {v:2,from:isoD(a0.getFullYear(),a0.getMonth(),a0.getDate()),to:isoD(b0.getFullYear(),b0.getMonth(),b0.getDate()-1),wk:12,days,occ,who,f:F.map(med),l:Lt.map(med)}}
+ return {v:3,from:isoD(a0.getFullYear(),a0.getMonth(),a0.getDate()),to:isoD(b0.getFullYear(),b0.getMonth(),b0.getDate()-1),wk:12,days,occ,who,whoL,f:F.map(med),l:Lt.map(med)}}
 const PG_DAYS=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
 function pgData(){const G=(SIM().kdcal||{}).g;if(!G)return null;const ex=new Set(((SIM().posti||{}).ex)||[]),cells=[];let free=0;
  const open=G.days.map(n=>n>=G.wk*0.4);
  for(let w=0;w<6;w++)for(let h=6;h<21;h++){const n=G.days[w],o=n?Math.min(1,(G.occ[w+'-'+h]||0)/n):0,inW=open[w]&&G.f[w]!=null&&h>=Math.floor(G.f[w])&&h<Math.ceil(G.l[w]),k=w+'-'+h;
-  const C=(G.who||{})[k]||{},top=Object.entries(C).sort((a,b)=>b[1]-a[1])[0],fix=top&&top[1]>=Math.max(3,n*0.25)?top[0]:null;
+  const C=(G.who||{})[k]||{},Zl=(G.whoL||{})[k]||{},rec=isoD(new Date(G.to+'T12:00').getFullYear(),new Date(G.to+'T12:00').getMonth(),new Date(G.to+'T12:00').getDate()-28),top=Object.entries(C).filter(([nm])=>(Zl[nm]||'')>=rec).sort((a,b)=>b[1]-a[1])[0],fix=top&&top[1]>=Math.max(3,n*0.25)?top[0]:null;
   const st=!inW?'chiuso':ex.has(k)?'mio':fix||o>=0.6?'pieno':o>=0.35?'avolte':'libero';if(st==='libero')free+=1-o;cells.push({w,h,o,st,k,fix})}
  const runs=[];for(let w=0;w<6;w++){let r=null;for(let h=6;h<=21;h++){const c=cells.find(x=>x.w===w&&x.h===h);if(c&&c.st==='libero'){if(!r)r={w,a:h,b:h+1,o:[]};else r.b=h+1;r.o.push(c.o)}else if(r){runs.push(r);r=null}}}
  const gw=gestWeek(),hPT=gw&&gw.na?Math.max(0.6,gw.a/gw.na):1;
@@ -2628,14 +2628,30 @@ function vPosti(){const D=pgData();
  const leg=[['libero','spesso libero'],['avolte','a volte libero'],['pieno','pieno'],['mio','tolto da te'],['chiuso','chiuso']].map(([k,l])=>`<span class="pgl"><i style="background:${col[k]}"></i>${l}</span>`).join('');
  const rare=G.days.map((n,w)=>({n,w})).filter(x=>x.n>0&&!D.open[x.w]);
  return `<section class="card"><div class="ch"><h2>Posti liberi</h2><span class="small mut">agenda dal ${fmtD(G.from)} al ${fmtD(G.to)} · ${G.wk} settimane</span></div>
- <p class="mut" style="margin:6px 0 0">Dove hai spazio per altre persone, guardando la tua agenda vera. Conto solo i giorni in cui hai lavorato: festivi, prefestivi e giorni chiusi non diventano buchi. Gli impegni personali (❌, psicologo, calcio…) non contano. Se in un orario c'è quasi ogni settimana lo stesso cliente, è il suo orario fisso: resta pieno anche nelle settimane in cui salta.</p>
+ <p class="mut" style="margin:6px 0 0">Dove hai spazio per altre persone, guardando la tua agenda vera. Conto solo i giorni in cui hai lavorato: festivi, prefestivi e giorni chiusi non diventano buchi. Gli impegni personali (❌, psicologo, calcio…) non contano. Se in un orario c'è quasi ogni settimana lo stesso cliente, è il suo orario fisso: resta pieno anche nelle settimane in cui salta (se è venuto nelle ultime 4 settimane).</p>
  <div class="pgsum"><div><b>${simHn(Math.round(D.free*10)/10)} h</b><span>libere a settimana, di solito</span></div><div><b>${Math.floor(D.free)===D.ppl?'circa '+D.ppl:Math.floor(D.free)+'–'+D.ppl}</b><span>persone PT in più: da 1 h a settimana ciascuna fino a ${simHn(Math.round(D.hPT*10)/10)} h, la media dei tuoi clienti</span></div><div><b>${D.runs.length}</b><span>fasce libere ricorrenti</span></div></div>
  <div class="pgbox">${grid}<div class="pglg">${leg}</div><p class="small mut" style="margin:4px 0 0">Tocca un'ora per toglierla dal calcolo se è tua (non la vuoi vendere); toccala di nuovo per rimetterla.</p></div>
- <h3 style="margin:14px 0 6px">Dove inserire e cosa</h3>
+ <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 6px"><h3 style="margin:0">Dove inserire e cosa</h3><button type="button" class="sm pri" id="pgask">✦ Chiedi all'assistente: PT o coaching?</button></div>
  ${D.runs.length?`<ul class="pgli">${D.runs.sort((a,b)=>b.o.length-a.o.length).map(r=>{const f=pgFit(r);return `<li><b>${PG_DAYS[r.w]} ${r.a}–${r.b}</b> · libero circa ${f.lib} settimane su 10<br><span class="mut">Adatto a: ${f.fit}</span></li>`}).join('')}</ul>`:'<p>Nessuna fascia libera ricorrente: la tua agenda è piena. Per crescere conviene il coaching (meno ore per cliente) o alzare i prezzi.</p>'}
  ${rare.length?`<p class="small" style="margin:8px 0 0">${rare.map(x=>`<b>${PG_DAYS[x.w]}</b>: lo usi poco (${x.n} volte su ${G.wk})`).join(' · ')}: adatto alle call online e ai check del coaching, senza toccare gli orari di punta.</p>`:''}
  <p class="small mut" style="margin:10px 0 0"><b>PT o coaching?</b> Il PT ha bisogno di un orario fisso ogni settimana: mettilo nelle fasce verdi. Se una persona vuole solo un orario già pieno (di solito la sera), proponile il coaching: i check ogni 2–4 settimane trovano posto nei buchi.</p></section>`}
-function setupPosti(){for(const b of document.querySelectorAll('[data-pg]'))b.onclick=()=>{snap();const sm=SIM(),P=sm.posti||(sm.posti={}),ex=new Set(P.ex||[]),k=b.dataset.pg;ex.has(k)?ex.delete(k):ex.add(k);P.ex=[...ex];commit(['settings'])}}
+/* domanda pronta per l'assistente: PT o coaching, con i dati dell'agenda */
+function pgAsk(){const D=pgData();if(!D)return '';const G=D.G,gw=gestWeek(),cap=s=>s.replace(/\b\w/g,x=>x.toUpperCase());
+ const fx=[],seen=new Set();for(const c of D.cells)if(c.fix){const k=c.w+c.fix;if(!seen.has(k)){seen.add(k);const hs=D.cells.filter(x=>x.w===c.w&&x.fix===c.fix).map(x=>x.h);fx.push(`${PG_DAYS[c.w]} ${Math.min(...hs)}–${Math.max(...hs)+1}: ${cap(c.fix)}`)}}
+ const full=D.cells.filter(c=>c.st==='pieno'&&!c.fix).map(c=>`${PG_DAYS[c.w].slice(0,3)} ${c.h}`);
+ const pr=BIZ().prices.filter(p=>+p.price>0).map(p=>`${p.name}: ${eur0(+p.price)}${+p.nr>1?` (${p.nr} rate da ${eur0(+p.rata)})`:''}`);
+ const rare=G.days.map((n,w)=>({n,w})).filter(x=>x.n>0&&!D.open[x.w]).map(x=>`${PG_DAYS[x.w]} (${x.n} volte su ${G.wk})`);
+ return `Analizza la mia agenda e dimmi se mi conviene inserire un cliente PT o un coaching, e in quale orario.
+Agenda delle ultime ${G.wk} settimane (contando solo i giorni in cui ho lavorato):
+- Ore libere a settimana, di solito: ${simHn(Math.round(D.free*10)/10)} h; posto per circa ${Math.floor(D.free)}–${D.ppl} persone PT in più.
+- Fasce spesso libere: ${D.runs.map(r=>{const f=pgFit(r);return `${PG_DAYS[r.w]} ${r.a}–${r.b} (libero ${f.lib} settimane su 10)`}).join('; ')||'nessuna'}.
+- Orari fissi dei clienti abituali: ${fx.join('; ')||'nessuno'}.
+- Orari quasi sempre pieni: ${full.join(', ')||'nessuno'}.
+- Giorni che uso poco: ${rare.join(', ')||'nessuno'}.
+${gw?`- Dal gestionale: ${gw.na} clienti PT per ${simHn(Math.round(gw.a*10)/10)} h a settimana; ${gw.nc} coaching per ${simHn(Math.round(gw.c*10)/10)} h a settimana.`:''}
+Listino: ${pr.join('; ')}.
+Confronta PT e coaching per queste fasce: quanto rende ognuno all'ora e al mese, quante ore mi occupa, che tipo di persona può venire in quegli orari, e l'effetto sui miei obiettivi di fatturato. Dammi una raccomandazione chiara (PT o coaching, in quale fascia) e come proporlo alla prossima persona che mi contatta.`}
+function setupPosti(){const pa=$('#pgask');if(pa)pa.onclick=()=>{ui.askPre=pgAsk();ui.askGo=1;location.hash='#assistente'};for(const b of document.querySelectorAll('[data-pg]'))b.onclick=()=>{snap();const sm=SIM(),P=sm.posti||(sm.posti={}),ex=new Set(P.ex||[]),k=b.dataset.pg;ex.has(k)?ex.delete(k):ex.add(k);P.ex=[...ex];commit(['settings'])}}
 async function kdCalFetch(){const m=await getMcp();if(!m)return false;const now=new Date(),start=new Date(now.getFullYear()-1,now.getMonth(),1),M={},L={},seen={},PT={},PY={},ST={},gEnd=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7)),gStart=new Date(gEnd.getTime()-12*7*864e5),GD={};let tok=null,g=0;
  try{do{const inp={startTime:start.toISOString(),endTime:now.toISOString(),pageSize:250,orderBy:'startTime'};if(tok)inp.pageToken=tok;
   const r=await m.callTool(CAL,'list_events',inp,{cache:false});const p=r.payload||{};
@@ -2741,7 +2757,7 @@ function kdAsk(k){const Y=ui.kdY??CY,m=ui.kdM??CM,D=kdData(Y,m),r=D.rows.find(x=
  else if(k==='coa')q+=`\nQuali clienti Personal potrei passare al coaching, tenendo conto che ho circa 2 ore di coaching a settimana?`;
  else q+=`\nCome miglioro questo numero? Dammi azioni concrete con i nomi su cui lavorare.`;
  return q}
-function setupKpiMese(){for(const b of document.querySelectorAll('[data-kdask]'))b.onclick=()=>{ui.askPre=kdAsk(b.dataset.kdask);ui.askGo=1;location.hash='#assistente'};setupPosti();if($('.kd')||$('.pgw')){const K=SIM().kdcal;if((ready||!db)&&(!K||K.v!==4||!K.g||K.g.v!==2||Date.now()-K.at>6*36e5||!kdCalFetch.list)&&!setupKpiMese._b){setupKpiMese._b=1;kdCalFetch().then(ok=>{if(ok)render()}).finally(()=>{setupKpiMese._b=0})}}for(const b of document.querySelectorAll('[data-kdm]'))b.onclick=()=>{const d=+b.dataset.kdm;if(!d){ui.kdY=CY;ui.kdM=CM}else{let y=ui.kdY??CY,m=(ui.kdM??CM)+d;if(m<0){m=11;y--}if(m>11){m=0;y++}if(y>CY||(y===CY&&m>CM))return;ui.kdY=y;ui.kdM=m}render()}}
+function setupKpiMese(){for(const b of document.querySelectorAll('[data-kdask]'))b.onclick=()=>{ui.askPre=kdAsk(b.dataset.kdask);ui.askGo=1;location.hash='#assistente'};setupPosti();if($('.kd')||$('.pgw')){const K=SIM().kdcal;if((ready||!db)&&(!K||K.v!==4||!K.g||K.g.v!==3||Date.now()-K.at>6*36e5||!kdCalFetch.list)&&!setupKpiMese._b){setupKpiMese._b=1;kdCalFetch().then(ok=>{if(ok)render()}).finally(()=>{setupKpiMese._b=0})}}for(const b of document.querySelectorAll('[data-kdm]'))b.onclick=()=>{const d=+b.dataset.kdm;if(!d){ui.kdY=CY;ui.kdM=CM}else{let y=ui.kdY??CY,m=(ui.kdM??CM)+d;if(m<0){m=11;y--}if(m>11){m=0;y++}if(y>CY||(y===CY&&m>CM))return;ui.kdY=y;ui.kdM=m}render()}}
 function vObiettivi(){const sm=SIM(),oy=ui.oy||(CM>=11?CY+1:CY),Y=oy,ot=['attuale','crm','kpi','posti'].includes(ui.ot)?ui.ot:'kpi';
  const top=`<section class="card"><div class="ch"><h2>Obiettivi e KPI</h2>
  <div class="seg otl" role="group" aria-label="Sezione">${[['kpi','KPI del mese','Mese'],['attuale','Situazione attuale','Oggi'],['crm','Clienti e tariffe','Clienti'],['posti','Posti liberi','Posti']].map(([v,l,sh])=>`<label><input type="radio" name="ot" value="${v}"${ot===v?' checked':''} aria-label="${l}"><span><span class="lf">${l}</span><span class="ls">${sh}</span></span></label>`).join('')}</div></div>
