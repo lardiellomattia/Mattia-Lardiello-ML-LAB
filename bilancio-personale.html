@@ -433,11 +433,14 @@ function applyRemote(qs){
  const years={},inv={};let settings=null,leads=null;
  for(const d of qs.docs){const v=d.data();if(!v)continue;if(v.kind==='settings')settings=v;else if(v.kind==='year')years[v.year]=v.rows||[];else if(v.kind==='inv')inv[v.year]=v.rows||[];else if(v.kind==='leads')leads=v.rows||[]}
  const empty=!settings&&!(leads&&leads.length)&&!Object.values(years).some(r=>r.length)&&!Object.values(inv).some(r=>r.length);
+ /* primo collegamento: se online ci sono già le impostazioni, vincono quelle. Le impostazioni di questo dispositivo (magari quelle di partenza, su un telefono appena aperto) non devono mai sovrascriverle */
+ const first=!ready,kcL=first&&settings&&dirty.has('settings')?((S.settings.biz||{}).sim||{}).kdcal:null;if(first&&settings)dirty.delete('settings');
  if(!ready){ready=true;
   if(empty){if(yearsWithData().length||invYears().length||S.settings.recurring.length||(S.leads||[]).length){for(const k of allKeys())dirty.add(k);flush()}else status('Sincronizzato tra dispositivi');return}
  }
  const keep={},keepI={};for(const k of dirty)if(k.startsWith('inv:'))keepI[k.slice(4)]=S.inv[k.slice(4)];else if(k!=='settings'&&k!=='leads')keep[k]=S.years[k];
  const ns={years:{...years,...keep},inv:{...inv,...keepI},leads:dirty.has('leads')||!leads?(S.leads||[]):leads,settings:dirty.has('settings')||!settings?S.settings:{budgets:settings.budgets||{},recurring:settings.recurring||[],imports:settings.imports||[],tax:settings.tax||null,biz:settings.biz||S.settings.biz||null,sheet:settings.sheet||null,cats:settings.cats||[],fatt:settings.fatt||null}};
+ if(kcL&&ns.settings!==S.settings&&ns.settings.biz){const sim=ns.settings.biz.sim||(ns.settings.biz.sim={}),kr=sim.kdcal;if(!kr||(kcL.at||0)>(kr.at||0)){sim.kdcal=kcL;dirty.add('settings');clearTimeout(ft);ft=setTimeout(flush,800)}}
  /* stato dei clienti: vince la modifica più recente, anche se qui ci sono altre modifiche non ancora salvate */
  if(settings&&settings.biz&&ns.settings===S.settings){const L=(S.settings.biz||{}).cli||{},R=settings.biz.cli||{};let ch=false;const M2={...L};for(const k of new Set([...Object.keys(L),...Object.keys(R)])){const l=L[k],r=R[k];if(r&&(!l||String(r.dt||'')>String(l.dt||'')||(String(r.dt||'')===String(l.dt||'')&&r.at>(l.at||0)))){M2[k]=r;ch=true}}if(ch){ns.settings={...S.settings,biz:{...S.settings.biz,cli:M2}}}}
  if(settings&&(S.settings.fatt||settings.fatt)){const mg=fattMerge(S.settings.fatt,settings.fatt);if(ns.settings===S.settings)ns.settings={...S.settings,fatt:mg};else ns.settings.fatt=mg;
@@ -2691,7 +2694,7 @@ function kdAsk(k){const Y=ui.kdY??CY,m=ui.kdM??CM,D=kdData(Y,m),r=D.rows.find(x=
  else if(k==='coa')q+=`\nQuali clienti Personal potrei passare al coaching, tenendo conto che ho circa 2 ore di coaching a settimana?`;
  else q+=`\nCome miglioro questo numero? Dammi azioni concrete con i nomi su cui lavorare.`;
  return q}
-function setupKpiMese(){for(const b of document.querySelectorAll('[data-kdask]'))b.onclick=()=>{ui.askPre=kdAsk(b.dataset.kdask);ui.askGo=1;location.hash='#assistente'};if($('.kd')){const K=SIM().kdcal;if((!K||K.v!==3||Date.now()-K.at>6*36e5||!kdCalFetch.list)&&!setupKpiMese._b){setupKpiMese._b=1;kdCalFetch().then(ok=>{if(ok)render()}).finally(()=>{setupKpiMese._b=0})}}for(const b of document.querySelectorAll('[data-kdm]'))b.onclick=()=>{const d=+b.dataset.kdm;if(!d){ui.kdY=CY;ui.kdM=CM}else{let y=ui.kdY??CY,m=(ui.kdM??CM)+d;if(m<0){m=11;y--}if(m>11){m=0;y++}if(y>CY||(y===CY&&m>CM))return;ui.kdY=y;ui.kdM=m}render()}}
+function setupKpiMese(){for(const b of document.querySelectorAll('[data-kdask]'))b.onclick=()=>{ui.askPre=kdAsk(b.dataset.kdask);ui.askGo=1;location.hash='#assistente'};if($('.kd')){const K=SIM().kdcal;if((ready||!db)&&(!K||K.v!==3||Date.now()-K.at>6*36e5||!kdCalFetch.list)&&!setupKpiMese._b){setupKpiMese._b=1;kdCalFetch().then(ok=>{if(ok)render()}).finally(()=>{setupKpiMese._b=0})}}for(const b of document.querySelectorAll('[data-kdm]'))b.onclick=()=>{const d=+b.dataset.kdm;if(!d){ui.kdY=CY;ui.kdM=CM}else{let y=ui.kdY??CY,m=(ui.kdM??CM)+d;if(m<0){m=11;y--}if(m>11){m=0;y++}if(y>CY||(y===CY&&m>CM))return;ui.kdY=y;ui.kdM=m}render()}}
 function vObiettivi(){const sm=SIM(),oy=ui.oy||(CM>=11?CY+1:CY),Y=oy,ot=['attuale','crm','kpi'].includes(ui.ot)?ui.ot:'kpi';
  const top=`<section class="card"><div class="ch"><h2>Obiettivi e KPI</h2>
  <div class="seg otl" role="group" aria-label="Sezione">${[['kpi','KPI del mese','Mese'],['attuale','Situazione attuale','Oggi'],['crm','Clienti e tariffe','Clienti']].map(([v,l,sh])=>`<label><input type="radio" name="ot" value="${v}"${ot===v?' checked':''} aria-label="${l}"><span><span class="lf">${l}</span><span class="ls">${sh}</span></span></label>`).join('')}</div></div>
