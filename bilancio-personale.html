@@ -1996,7 +1996,12 @@ async function slotFind(){const D=pgData();if(!D)return {err:'Non ho ancora lett
  const pick=[],days=new Set();for(const x of out.sort((a,b)=>b.score-a.score||a.d-b.d)){const k=x.d.toDateString();if(days.has(k))continue;days.add(k);pick.push(x);if(pick.length>=4)break}
  pick.sort((a,b)=>a.d-b.d);return {slots:pick,n:out.length}}
 const slotTxt=x=>`${GIORNI[x.d.getDay()]} ${x.d.getDate()} ${MESI[x.d.getMonth()].toLowerCase()} alle ${x.h}:00`;
-function slotMsg(l,R,tono){const nm=String(l.name||'').trim().split(/\s+/)[0]||'',L=R.slots.map(x=>'• '+slotTxt(x)).join('\n');return tono==='lei'?`Buongiorno${nm?' '+nm:''}, grazie per averci contattato! Possiamo vederci per una consulenza in studio. Le propongo:\n${L}\nMi dica quale preferisce e glielo fisso.\nCordiali saluti,\nMattia – ML LAB`:`Ciao${nm?' '+nm:''}, grazie per avermi scritto! Possiamo vederci per una consulenza in studio. Ti propongo:\n${L}\nDimmi quale preferisci e te lo fisso.\nA presto,\nMattia – ML LAB`}
+/* scadenza per scegliere l'orario: il venerdì di questa settimana se è lavorativo (e non è oggi), altrimenti il primo giorno lavorativo da lunedì */
+function slotDeadline(){const t=new Date(),isW=d=>d.getDay()!==0&&d.getDay()!==6&&!festY(d.getFullYear()).has(isoD(d.getFullYear(),d.getMonth(),d.getDate()));
+ const fri=new Date(t.getFullYear(),t.getMonth(),t.getDate()+((5-t.getDay()+7)%7));if(fri>t&&fri.toDateString()!==t.toDateString()&&isW(fri))return fri;
+ const d=new Date(fri.getFullYear(),fri.getMonth(),fri.getDate()+3);for(let i=0;i<10&&!isW(d);i++)d.setDate(d.getDate()+1);return d}
+function slotMsg(l,R,tono){const nm=String(l.name||'').trim().split(/\s+/)[0]||'',L=R.slots.map(x=>'• '+slotTxt(x)).join('\n'),dl=slotDeadline(),dd=`${GIORNI[dl.getDay()]} ${dl.getDate()} ${MESI[dl.getMonth()].toLowerCase()}`;
+ return tono==='lei'?`Buongiorno${nm?' '+nm:''}, possiamo vederci per una consulenza in studio. Le propongo:\n${L}\nMi dica quale preferisce entro ${dd} e glielo fisso.\nCordiali saluti,\nMattia – ML LAB`:`Ciao${nm?' '+nm:''}, possiamo vederci per una consulenza in studio. Ti propongo:\n${L}\nDimmi quale preferisci entro ${dd} e te lo fisso.\nA presto,\nMattia – ML LAB`}
 function slotCard(){const id=ui.lslot;if(!id)return '';const l=LEADS().find(x=>x.id===id);if(!l){ui.lslot=null;return ''}const R=slotCard.r&&slotCard.r.id===id?slotCard.r:null;
  const ph=String(l.contact||'').replace(/[^\d+]/g,''),wa=ph.length>=8?'https://wa.me/'+(ph.startsWith('+')?ph.slice(1):ph.startsWith('39')&&ph.length>10?ph:'39'+ph):'';
  return `<section class="card" id="slotcard"><div class="ch"><h2>Orari da proporre a ${esc(l.name)}</h2><button type="button" class="sm" id="slx">Chiudi</button></div>
