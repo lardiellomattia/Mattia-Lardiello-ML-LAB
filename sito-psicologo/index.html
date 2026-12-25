@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sito psicologo con prenotazione</title>
+<meta name="claude:search" content="Sito dimostrativo di uno psicologo con prenotazione online: presentazione, temi trattati, tariffe, domande frequenti e scelta di giorno e ora. Un'area riservata di prova gestisce appuntamenti, orari, ferie e canali di provenienza. Illustrazione di uno studio con due poltrone e una finestra al mattino. Simile a una scheda MioDottore personale.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b252c);--ink:light-dark(#12333b,#e9f3f3);--soft:light-dark(#4a656c,#a9c3c7);--tint:light-dark(#fde6d6,#143a44);--line:light-dark(#c9d6d8,#2c5661);--deep:#0f4654;--acc:#c8431f;--mark:light-dark(#c8431f,#ff9a78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+h1,h2{font:400 clamp(32px,4.6vw,52px)/1.08 "Young Serif",Georgia,serif;margin:0 0 18px;text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,40px)}h3{font-size:19px;line-height:1.3;margin:0 0 6px}p{margin:0 0 14px;max-width:66ch}
+a{color:inherit;text-underline-offset:4px}
+.band{padding:clamp(40px,6vw,80px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.demo{background:var(--tint);padding:10px max(5vw,16px);font-size:15px}.demo p{margin:auto;max-width:1180px}
+.deep{background:var(--deep);color:#fff}.tint{background:var(--tint)}
+button,.btn{font:600 16px/1.2 Figtree,system-ui,sans-serif;min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn,.go{display:inline-flex;align-items:center;text-decoration:none;background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--mark);outline-offset:3px}.deep :focus-visible{outline-color:#ffd2a8}
+header{padding-block:18px}header .in{display:flex;align-items:center;gap:22px;flex-wrap:wrap}header b{margin-right:auto;font-size:18px}
+header a{min-height:44px;display:inline-flex;align-items:center}
+.hero{padding-block:clamp(20px,3vw,40px) 0}.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero svg{display:block;width:100%;height:auto;align-self:end}.hero p{font-size:19px}.hero small{display:block;margin-top:18px;font-size:15px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px}.cols p{color:var(--soft);margin:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
+fieldset{border:0;padding:0;margin:0 0 26px}legend{font-weight:700;padding:0;margin-bottom:10px}
+.opts{display:flex;flex-wrap:wrap;gap:10px}
+.pick{position:relative;display:block;flex:1 1 200px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:12px 14px;cursor:pointer}
+.pick input{position:absolute;opacity:0}.pick:has(:checked),button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.pick:has(:focus-visible){outline:3px solid var(--mark);outline-offset:2px}.pick b,.pick span{display:block}.pick span{font-size:15px}
+.wk{display:flex;align-items:center;gap:10px;margin-bottom:12px}.wk b{flex:1;text-align:center}
+.days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:16px}.days button{padding:8px 4px}.days small{display:block;font-weight:400;font-size:14px}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+label.f{display:block;font-weight:600;margin-bottom:14px}label.f input,select,input[type=date]{display:block;width:100%;min-height:46px;margin-top:5px;padding:9px 12px;font:16px Figtree,system-ui,sans-serif;border:1px solid light-dark(#6d878e,#6d929a);border-radius:8px;background:var(--bg);color:var(--ink)}
+label.c{display:flex;gap:12px;padding:8px 0}label.c input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+.link{border:0;background:none;padding:0;min-height:0;text-decoration:underline;font-weight:500;color:inherit}
+.err{color:var(--mark);font-weight:600}
+.price{display:flex;gap:16px;align-items:baseline;border-bottom:1px solid var(--line);padding:16px 0}.price div{flex:1}.price strong{font:400 32px "Young Serif",Georgia,serif;white-space:nowrap}.price span{color:var(--soft)}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:600;padding:16px 0}
+footer .in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}footer p{margin:0 0 6px}
+dialog{max-width:620px;width:calc(100% - 32px);border:0;border-radius:12px;padding:28px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#062029b0}
+.ap{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.ap p{margin:0;color:var(--soft);overflow-wrap:anywhere}.ap.no{opacity:.65}.ap.no b{text-decoration:line-through}
+.dy{padding:14px 0;border-bottom:1px solid var(--line)}.dy>div:first-child{display:flex;align-items:center;gap:14px;margin-bottom:10px}.dy b{flex:1}.dy select{width:auto;margin:0}.dy .times{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}.dy .times button{padding:8px 4px}
+.bar{margin:0 0 14px}.bar div{height:14px;background:var(--acc);border-radius:3px;margin-top:4px}
+@media(max-width:820px){.hero .in,.two{grid-template-columns:minmax(0,1fr)}.cols,footer .in{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}header .n{display:none}.hero svg{max-height:380px}}
+@media(max-width:520px){header .in{flex-wrap:nowrap;gap:12px}header b{font-size:16px}.days{grid-template-columns:repeat(3,minmax(0,1fr))}.ap{grid-template-columns:minmax(0,1fr) auto}.ap>div:nth-child(2){grid-row:2;grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<div class="demo"><p><b>Versione dimostrativa.</b> Nome, sede, tariffe e appuntamenti sono di esempio. Non inserire dati reali: nessuna richiesta viene inviata.</p></div>
+
+<div id="sito">
+<header class="deep band" style="padding-block:14px"><div class="in"><b>Dott. Andrea Riva, psicologo</b><a class="n" href="#temi">Di cosa mi occupo</a><a class="n" href="#tariffe">Tariffe</a><a class="n" href="#domande">Domande</a><a class="btn" href="#prenota">Prenota</a></div></header>
+<main>
+<section class="deep band hero"><div class="in">
+<div style="padding-bottom:36px"><h1>Quando l'ansia rende difficile scegliere, si può parlarne</h1>
+<p>Lavoro con giovani adulti che attraversano ansia, blocchi e dubbi nello studio, nel lavoro e nelle relazioni. Online o in studio a Bologna.</p>
+<a class="btn" href="#prenota">Scegli giorno e ora</a>
+<small id="primo"></small></div>
+<svg viewBox="0 0 640 520" role="img" aria-label="Uno studio con due poltrone davanti a una finestra al mattino">
+<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8fd0d3"/><stop offset="1" stop-color="#ffdcae"/></linearGradient><clipPath id="w"><path d="M150 380V190a170 170 0 0 1 340 0v190z"/></clipPath></defs>
+<path d="M150 420h340l110 100H70z" fill="#1d6470"/>
+<g clip-path="url(#w)"><path fill="url(#sk)" d="M140 0h360v390H140z"/><circle cx="385" cy="205" r="38" fill="#fff4d8"/>
+<path d="M140 290q90-70 190-20t180-30v150H140z" fill="#7fb3a6"/><path d="M140 330q110-50 200-10t170-20v90H140z" fill="#3f8a82"/><path d="M140 365q120-34 360-8v40H140z" fill="#23696b"/></g>
+<path d="M150 380V190a170 170 0 0 1 340 0v190zM320 20v360M150 225h340" fill="none" stroke="#f7ead9" stroke-width="10"/><path d="M132 378h376v16H132z" fill="#f7ead9"/>
+<g id="ch"><ellipse cx="150" cy="492" rx="118" ry="12" fill="#072a34"/><path d="M80 478l-8 18M226 478l8 18" stroke="#e2b98d" stroke-width="9" stroke-linecap="round"/>
+<path d="M66 300q4-48 52-48h50q34 0 40 40l18 130H78z" fill="#e4633c"/><path d="M66 300q4-48 52-48h12q-34 8-34 52l14 118H78z" fill="#bf4826"/>
+<path d="M92 398h132q16 0 16 18v24H88z" fill="#f58a62"/><path d="M52 380q0-20 20-20t22 20l6 60h140v-44q0-18 17-18t17 18v68q0 18-18 18H76q-16 0-17-18z" fill="#d6532e"/></g>
+<g transform="translate(640 0) scale(-1 1)"><ellipse cx="150" cy="492" rx="118" ry="12" fill="#072a34"/><path d="M80 478l-8 18M226 478l8 18" stroke="#e2b98d" stroke-width="9" stroke-linecap="round"/>
+<path d="M66 300q4-48 52-48h50q34 0 40 40l18 130H78z" fill="#f3c27a"/><path d="M66 300q4-48 52-48h12q-34 8-34 52l14 118H78z" fill="#d79c4e"/>
+<path d="M92 398h132q16 0 16 18v24H88z" fill="#ffdca3"/><path d="M52 380q0-20 20-20t22 20l6 60h140v-44q0-18 17-18t17 18v68q0 18-18 18H76q-16 0-17-18z" fill="#e6b063"/></g>
+<ellipse cx="320" cy="500" rx="46" ry="7" fill="#072a34"/><path d="M320 442v52M300 498h40" stroke="#e2b98d" stroke-width="8" stroke-linecap="round"/><ellipse cx="320" cy="440" rx="50" ry="10" fill="#f7ead9"/><path d="M306 412h26v14q0 10-13 10t-13-10zM332 416q12 0 10 8t-12 5" fill="#fff" stroke="#c9d6d8" stroke-width="2"/>
+</svg></div></section>
+
+<section class="band" id="temi"><div class="in"><h2>Di cosa possiamo occuparci</h2><div class="cols">
+<div><h3>Ansia e preoccupazioni</h3><p>Pensieri che non si fermano, tensione, evitamento di situazioni importanti.</p></div>
+<div><h3>Scelte e cambiamenti</h3><p>Università, primo lavoro, trasferimenti, momenti in cui non sai quale direzione prendere.</p></div>
+<div><h3>Studio e lavoro</h3><p>Blocchi negli esami, procrastinazione, stress e confini difficili da mantenere.</p></div>
+<div><h3>Relazioni</h3><p>Conflitti, separazioni, difficoltà a dire di no o a chiedere ciò che serve.</p></div>
+<div><h3>Autostima</h3><p>Autocritica costante e sensazione di non essere mai abbastanza.</p></div>
+<div><h3>Se serve altro</h3><p>Se la tua richiesta richiede competenze diverse, ti indico altri professionisti o servizi.</p></div></div></div></section>
+
+<section class="band tint"><div class="in two"><div><h2>Come funziona</h2><h3>Primo contatto</h3><p>Una breve chiamata per capire cosa cerchi e se posso esserti utile.</p><h3>Primi colloqui</h3><p>Mettiamo a fuoco la situazione, le tue risorse e gli obiettivi.</p><h3>Percorso</h3><p>Concordiamo frequenza e modalità. Rivediamo insieme l'andamento e puoi interrompere quando vuoi.</p></div>
+<div><h2>Chi sono</h2><p>Sono Andrea Riva, psicologo. Offro uno spazio riservato in cui guardare con calma a ciò che sta succedendo e costruire passi concreti.</p><p>Nei colloqui uso un linguaggio semplice. Ti spiego come lavoro, che cosa puoi aspettarti e quali sono i limiti del mio intervento.</p><p>Ordine, numero di iscrizione all'Albo e formazione andranno inseriti qui con i dati verificabili del professionista.</p></div></div></section>
+
+<section class="band" id="prenota"><div class="in"><h2>Prenota un appuntamento</h2>
+<form id="bookform" class="two" novalidate><div>
+<fieldset><legend>Che cosa vuoi prenotare?</legend><div class="opts">
+<label class="pick"><input type="radio" name="tipo" id="t-ch" value="chiamata" checked><b>Chiamata conoscitiva</b><span>15 minuti, al telefono</span></label>
+<label class="pick"><input type="radio" name="tipo" id="t-co" value="colloquio"><b>Colloquio individuale</b><span>50 minuti, 70 €</span></label></div></fieldset>
+<fieldset id="modo" hidden><legend>Dove?</legend><div class="opts">
+<label class="pick"><input type="radio" name="dove" id="d-on" value="online" checked><b>Online</b></label>
+<label class="pick"><input type="radio" name="dove" id="d-st" value="studio"><b>In studio</b></label></div></fieldset>
+<fieldset><legend>Giorno e ora (ora italiana)</legend><div class="wk"><button type="button" id="prev">Prima</button><b id="wl"></b><button type="button" id="next">Dopo</button></div><div class="days" id="days"></div><div class="times" id="times" aria-live="polite"></div></fieldset></div>
+<div><p id="sel" style="font-weight:700" aria-live="polite"></p>
+<label class="f">Nome e cognome<input id="nome" autocomplete="name" maxlength="80"></label>
+<label class="f">Email o telefono<input id="contatto" maxlength="120"></label>
+<label class="f">Come mi hai trovato? (facoltativo)<select id="canale"><option value="">Preferisco non dirlo</option><option>Instagram</option><option>Google</option><option>Medico o collega</option><option>Passaparola</option><option>Altro</option></select></label>
+<label class="c"><input type="checkbox" id="eta"><span>Ho almeno 18 anni</span></label>
+<label class="c"><input type="checkbox" id="privacy"><span>Ho letto l'informativa privacy</span></label>
+<p><button type="button" class="link" id="infop">Leggi l'informativa</button></p>
+<p style="color:var(--soft)">Non serve indicare il motivo della richiesta: ne parleremo a voce.</p>
+<p class="err" id="err" role="alert"></p><button class="go" id="invia">Conferma prenotazione</button></div></form>
+<div id="ok" tabindex="-1" hidden><h3 id="okt"></h3><p>Nella versione reale riceveresti qui un'email o un SMS di conferma. In questa prova l'appuntamento compare solo nell'area riservata di questo browser.</p><button id="altra">Prenota un altro orario</button> <a class="btn" href="#area">Vedi nell'area riservata</a></div>
+</div></section>
+
+<section class="band tint"><div class="in two"><div id="tariffe"><h2>Tariffe</h2>
+<div class="price"><div><b>Chiamata conoscitiva</b><br><span>15 minuti</span></div><strong>0 €</strong></div>
+<div class="price"><div><b>Colloquio individuale</b><br><span>50 minuti, online o in studio</span></div><strong>70 €</strong></div>
+<p style="margin-top:16px">Il pagamento avviene dopo il colloquio, con metodo tracciabile. Riceverai la fattura.</p></div>
+<div id="domande"><h2>Domande frequenti</h2>
+<details open><summary>Quello che dico resta riservato?</summary><p>Sì, lo psicologo è tenuto al segreto professionale. Le eccezioni sono limitate e previste dalla legge e dal Codice deontologico.</p></details>
+<details><summary>Quanto dura un percorso?</summary><p>Dipende dalla richiesta e dagli obiettivi. Ne parliamo nei primi colloqui e rivediamo la durata lungo il percorso.</p></details>
+<details><summary>Posso spostare un appuntamento?</summary><p>Sì, avvisando almeno 24 ore prima.</p></details>
+<details><summary>Ricevi anche minorenni?</summary><p>La prenotazione online è riservata agli adulti. Per una persona minorenne serve il consenso di chi esercita la responsabilità genitoriale: contattami prima di fissare.</p></details></div></div></section></main>
+<footer class="band deep"><div class="in"><div><h3>Dott. Andrea Riva</h3><p>Via di Esempio 12, Bologna</p><p>studio@esempio.it</p><p>555 010 0199</p></div><div><h3>In caso di emergenza</h3><p>Questo sito non gestisce urgenze. Se tu o un'altra persona siete in pericolo immediato, chiama il 112.</p></div><div><h3>Informazioni</h3><p><button class="link" id="infop2">Informativa privacy</button></p><p><a href="#area">Area riservata</a></p></div></div></footer>
+</div>
+
+<div id="area-r" hidden><header class="deep band" style="padding-block:14px"><div class="in"><b>Area riservata</b><a href="#inizio">Torna al sito</a></div></header>
+<main class="band"><div class="in"><h1>Agenda</h1><p>In questa prova l'area è aperta a tutti. Nel sito reale sarà protetta da accesso personale.</p>
+<p id="undo" role="status"></p><div id="lista" style="margin-bottom:48px"></div>
+<div class="two"><section><h2>Orari settimanali</h2><p>Tocca un'ora per aprirla o chiuderla. Il sito si aggiorna subito.</p><div id="orari"></div></section>
+<section><h2>Ferie e chiusure</h2><label class="f" for="chiudi">Giorno da chiudere</label><input type="date" id="chiudi"><p style="margin-top:10px"><button id="addc">Chiudi il giorno</button></p><p id="cmsg" class="err" role="alert"></p><div id="chiusi" class="opts" style="margin-bottom:48px"></div>
+<h2>Da dove arrivano</h2><p>Richieste per canale, esclusi gli appuntamenti annullati.</p><div id="canali"></div>
+<p style="margin-top:36px"><button id="reset">Ripristina i dati di esempio</button></p></section></div></div></main></div>
+
+<dialog id="dlg"><h2>Informativa privacy</h2><p>Testo segnaposto. Prima di pubblicare va sostituito con un'informativa completa, verificata da un consulente: titolare, finalità, basi giuridiche, tempi di conservazione, fornitori e diritti della persona.</p><p>Il modulo chiede solo nome, contatto, orario e, se vuoi, il canale di provenienza. In questa prova i dati restano nel tuo browser.</p><button id="chiudid">Chiudi</button></dialog>
+
+<script>
+{
+// ---- Configurazione da personalizzare ----
+const APERTURA='2027-01-07', SETTIMANE=8, PREAVVISO_ORE=24, ORE=[9,10,11,12,14,15,16,17,18,19];
+const ORARI={1:{dove:'entrambi',h:[10,11,15,16,17,18]},2:{dove:'online',h:[14,15,16,17,18,19]},3:{dove:'entrambi',h:[10,11,12,16,17]},4:{dove:'studio',h:[9,10,11,15,16,17,18]},5:{dove:'online',h:[9,10,11,14,15]},6:{dove:'online',h:[]}};
+const FESTE=['01-01','01-06','04-25','05-01','06-02','08-15','11-01','12-08','12-25','12-26'];
+// -------------------------------------------
+const $=i=>document.getElementById(i), KEY='studio-demo-v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const k=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)}, add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const fmt=(d,o)=>d.toLocaleDateString('it-IT',o), lungo=s=>fmt(D(s),{weekday:'long',day:'numeric',month:'long'}), ora=h=>h+':00';
+const lun=d=>add(d,-((d.getDay()+6)%7));
+const pasquetta=y=>{const a=y%19,b=y/100|0,c=y%100,d=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,e=(32+2*(b%4)+2*(c/4|0)-d-c%4)%7,f=d+e-7*((a+11*d+22*e)/451|0)+114;return k(new Date(y,(f/31|0)-1,f%31+2))};
+const festa=s=>FESTE.includes(s.slice(5))||s===pasquetta(+s.slice(0,4));
+const base=()=>{const t=k(add(new Date(),1));return D(t>APERTURA?t:APERTURA)};
+let S, week=0, day='', hour=null, undone=null;
+const libere=(s,dove)=>{const o=S.orari[D(s).getDay()];
+  if(!o||s<APERTURA||festa(s)||S.chiusi.includes(s)||(dove!=='telefono'&&o.dove!=='entrambi'&&o.dove!==dove))return[];
+  const min=Date.now()+PREAVVISO_ORE*36e5, d=D(s);
+  return o.h.filter(h=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),h)>=min&&!S.app.some(a=>a.st!=='annullato'&&a.d===s&&a.h===h))};
+const nuovo=()=>{S={orari:JSON.parse(JSON.stringify(ORARI)),chiusi:[],app:[]};
+  const es=[['Giulia Esempio','colloquio','online','Instagram'],['Marco Esempio','chiamata','telefono','Google'],['Sara Esempio','colloquio','studio','Medico o collega'],['Luca Esempio','chiamata','telefono','Instagram']];
+  let d=base();for(const[i,[n,t,w,c]]of es.entries()){for(let j=0;j<30;j++,d=add(d,1)){const l=libere(k(d),w);if(l.length){S.app.push({id:'es'+i,d:k(d),h:l[1]??l[0],t,w,n,c:t==='chiamata'?'555 010 0100':'esempio@esempio.it',ch:c,st:i%2?'da confermare':'confermato'});d=add(d,1);break}}}};
+const salva=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const carica=()=>{try{const x=JSON.parse(localStorage.getItem(KEY));if(x?.orari&&x.chiusi&&x.app){S=x;return}}catch{}nuovo()};
+const val=n=>document.querySelector(`[name=${n}]:checked`).value, dove=()=>val('tipo')==='chiamata'?'telefono':val('dove');
+const nomi={telefono:'al telefono',online:'online',studio:'in studio'}, tipi={chiamata:'Chiamata conoscitiva',colloquio:'Colloquio individuale'};
+
+const calendario=()=>{
+  $('modo').hidden=val('tipo')==='chiamata';
+  const w=dove(), m=add(lun(base()),week*7), g=[0,1,2,3,4,5].map(i=>k(add(m,i))), L=g.map(s=>libere(s,w));
+  if(!g.includes(day)||!L[g.indexOf(day)].length)day=g[L.findIndex(l=>l.length)]||'';
+  const l=day?L[g.indexOf(day)]:[]; if(!l.includes(hour))hour=null;
+  $('wl').textContent=fmt(m,{day:'numeric',month:'short'})+' – '+fmt(add(m,5),{day:'numeric',month:'short'});
+  $('prev').disabled=!week;$('next').disabled=week>=SETTIMANE-1;
+  $('days').innerHTML=g.map((s,i)=>`<button type="button" data-d="${s}" aria-pressed="${s===day}" ${L[i].length?'':'disabled'}>${fmt(D(s),{weekday:'short'})} ${D(s).getDate()}<small>${L[i].length?L[i].length+(L[i].length>1?' orari':' orario'):'Non libero'}</small></button>`).join('');
+  $('times').innerHTML=l.map(h=>`<button type="button" data-h="${h}" aria-pressed="${h===hour}">${ora(h)}</button>`).join('')||'<p style="grid-column:1/-1">Nessun orario libero in questa settimana. Prova la successiva.</p>';
+  $('sel').textContent=hour?`${tipi[val('tipo')]} ${nomi[w]}, ${lungo(day)} alle ${ora(hour)}`:'Scegli un orario, poi lascia i tuoi recapiti';
+  let p='';for(let i=0,d=base();i<60&&!p;i++,d=add(d,1))if(libere(k(d),'telefono').length)p=k(d);
+  $('primo').textContent=p?'Prima disponibilità: '+lungo(p):''};
+
+const area=()=>{const oggi=k(new Date()), A=S.app.filter(a=>a.d>=oggi).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.h-b.h);
+  $('lista').innerHTML=A.map(a=>`<div class="ap ${a.st==='annullato'?'no':''}"><div><b>${fmt(D(a.d),{weekday:'short',day:'numeric',month:'short'})}, ${ora(a.h)}</b></div><div><b>${esc(a.n)}</b><p>${tipi[a.t]} ${nomi[a.w]} · ${esc(a.c)} · ${a.st}</p></div><div class="opts">${a.st==='da confermare'?`<button data-ok="${esc(a.id)}">Conferma</button>`:''}${a.st!=='annullato'?`<button data-no="${esc(a.id)}">Annulla</button>`:''}</div></div>`).join('')||'<p>Nessun appuntamento in programma. Le nuove prenotazioni compariranno qui.</p>';
+  const N=['','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
+  $('orari').innerHTML=[1,2,3,4,5,6].map(g=>{const o=S.orari[g];return`<div class="dy"><div><b>${N[g]}</b><select id="dove-${g}" data-g="${g}" aria-label="Modalità ${N[g]}">${[['entrambi','Online e studio'],['online','Solo online'],['studio','Solo studio']].map(([v,t])=>`<option value="${v}" ${o.dove===v?'selected':''}>${t}</option>`).join('')}</select></div><div class="times">${ORE.map(h=>`<button data-g="${g}" data-o="${h}" aria-label="${N[g]} ore ${h}" aria-pressed="${o.h.includes(h)}">${ora(h)}</button>`).join('')}</div></div>`}).join('');
+  $('chiusi').innerHTML=S.chiusi.map(s=>`<button data-r="${esc(s)}">${lungo(s)}: riapri</button>`).join('')||'<p>Le festività nazionali sono già chiuse. Aggiungi qui le ferie.</p>';
+  const c={};S.app.filter(a=>a.st!=='annullato').forEach(a=>{const x=a.ch||'Non indicato';c[x]=(c[x]||0)+1});const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+  $('canali').innerHTML=e.map(([n,v])=>`<div class="bar">${esc(n)}: <b>${v}</b><div style="width:${v/e[0][1]*100}%"></div></div>`).join('')||'<p>Ancora nessuna richiesta.</p>'};
+const tutto=()=>{salva();calendario();area()};
+
+const vista=()=>{const a=location.hash==='#area';$('sito').hidden=a;$('area-r').hidden=!a;if(a||location.hash==='#inizio')scrollTo(0,0);else if(location.hash.length>1)$(location.hash.slice(1))?.scrollIntoView()};
+addEventListener('hashchange',vista);
+addEventListener('storage',e=>{if(e.key===KEY){carica();calendario();area()}});
+document.querySelectorAll('[name=tipo],[name=dove]').forEach(e=>e.addEventListener('change',calendario));
+$('bookform').addEventListener('input',()=>$('err').textContent='');
+$('prev').onclick=()=>{week--;calendario()};$('next').onclick=()=>{week++;calendario()};
+$('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b){day=b.dataset.d;hour=null;calendario();document.querySelector(`[data-d="${day}"]`).focus()}};
+$('times').onclick=e=>{const b=e.target.closest('[data-h]');if(b){hour=+b.dataset.h;calendario();document.querySelector(`[data-h="${hour}"]`).focus()}};
+$('bookform').onsubmit=e=>{e.preventDefault();
+  carica(); // un'altra scheda può aver preso l'orario
+  const n=$('nome').value.trim(), c=$('contatto').value.trim(), w=dove();
+  const okc=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)||(/^[+\d\s().-]+$/.test(c)&&c.replace(/\D/g,'').length>=8);
+  const er=!hour?['Scegli un giorno e un orario.','times']:!libere(day,w).includes(hour)?['Questo orario è appena stato occupato. Scegline un altro.','times']:!n?['Scrivi nome e cognome.','nome']:!okc?['Scrivi un indirizzo email o un numero di telefono valido.','contatto']:w==='telefono'&&c.includes('@')?['Per la chiamata serve un numero di telefono.','contatto']:!$('eta').checked?['La prenotazione online è riservata a chi ha almeno 18 anni.','eta']:!$('privacy').checked?["Conferma di aver letto l'informativa privacy.",'privacy']:null;
+  $('err').textContent=er?er[0]:'';if(er){calendario();$(er[1]).focus();return}
+  S.app.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d:day,h:hour,t:val('tipo'),w,n,c,ch:$('canale').value,st:'da confermare'});
+  $('okt').textContent=`Richiesta registrata: ${tipi[val('tipo')]} ${nomi[w]}, ${lungo(day)} alle ${ora(hour)}`;
+  $('bookform').reset();hour=null;$('bookform').hidden=true;$('ok').hidden=false;tutto();$('ok').focus()};
+$('altra').onclick=()=>{$('ok').hidden=true;$('bookform').hidden=false};
+$('infop').onclick=$('infop2').onclick=()=>$('dlg').showModal();$('chiudid').onclick=()=>$('dlg').close();
+$('lista').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=S.app.find(x=>x.id===(b.dataset.ok||b.dataset.no));if(!a)return;
+  if(b.dataset.ok)a.st='confermato';else{undone=[a.id,a.st];a.st='annullato';$('undo').innerHTML=`Appuntamento di ${esc(a.n)} annullato, l'orario è di nuovo libero. <button id="ripr">Ripristina</button>`}tutto()};
+$('undo').onclick=e=>{if(e.target.id!=='ripr')return;const a=S.app.find(x=>x.id===undone[0]);
+  if(a&&S.app.some(x=>x!==a&&x.st!=='annullato'&&x.d===a.d&&x.h===a.h)){$('undo').textContent="Non si può ripristinare: l'orario è stato prenotato da un'altra persona.";return}
+  if(a)a.st=undone[1];$('undo').textContent='';tutto()};
+$('orari').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=S.orari[b.dataset.g],h=+b.dataset.o;o.h=o.h.includes(h)?o.h.filter(x=>x!==h):[...o.h,h].sort((x,y)=>x-y);tutto();document.querySelector(`[data-g="${b.dataset.g}"][data-o="${h}"]`).focus()};
+$('orari').onchange=e=>{S.orari[e.target.dataset.g].dove=e.target.value;tutto()};
+$('addc').onclick=()=>{const s=$('chiudi').value;$('cmsg').textContent='';if(!s){$('cmsg').textContent='Scegli prima un giorno.';return}if(!S.chiusi.includes(s))S.chiusi.push(s);S.chiusi.sort();const n=S.app.filter(a=>a.d===s&&a.st!=='annullato').length;if(n)$('cmsg').textContent=`Attenzione: quel giorno ${n>1?'ci sono '+n+' appuntamenti':"c'è un appuntamento"} da spostare.`;$('chiudi').value='';tutto()};
+$('chiusi').onclick=e=>{const b=e.target.closest('[data-r]');if(b){S.chiusi=S.chiusi.filter(x=>x!==b.dataset.r);tutto()}};
+$('reset').onclick=()=>{nuovo();$('undo').textContent='';$('cmsg').textContent='';tutto()};
+carica();calendario();area();vista();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={};document.querySelectorAll('#bookform input,#bookform select').forEach(e=>was[e.id]=v(e));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(d=>{if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
