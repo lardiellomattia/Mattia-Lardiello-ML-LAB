@@ -2,25 +2,25 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sito psicologo con prenotazione</title>
-<meta name="claude:search" content="Sito dimostrativo di uno psicologo con prenotazione online: presentazione, temi trattati, tariffe, domande frequenti e scelta di giorno e ora. Un'area riservata di prova gestisce appuntamenti, orari, ferie e canali di provenienza. Illustrazione di uno studio con due poltrone e una finestra al mattino. Simile a una scheda MioDottore personale.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
+<meta name="claude:search" content="Sito dimostrativo di una psicologa con prenotazione online: presentazione, temi trattati, tariffe, domande frequenti e scelta di giorno e ora. Un'area riservata di prova gestisce appuntamenti, orari, ferie e canali di provenienza. Colori corallo e rosa chiaro, scritte a mano, due poltrone con fumetti. Simile a una scheda MioDottore personale.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Patrick+Hand&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b252c);--ink:light-dark(#12333b,#e9f3f3);--soft:light-dark(#4a656c,#a9c3c7);--tint:light-dark(#fde6d6,#143a44);--line:light-dark(#c9d6d8,#2c5661);--deep:#0f4654;--acc:#c8431f;--mark:light-dark(#c8431f,#ff9a78)}
+:root{color-scheme:light dark;--bg:light-dark(#fffaf6,#1c1413);--ink:light-dark(#1b1514,#fbeee7);--soft:light-dark(#66524c,#d3b8ae);--tint:light-dark(#ffeee5,#2b1e1b);--line:light-dark(#e3c6ba,#5b423b);--sel:light-dark(#1b1514,#ffe0d4);--acc:#c73a2c;--coral:#e96152;--mark:light-dark(#c02f22,#ff9c8d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
 [hidden]{display:none!important}
-h1,h2{font:400 clamp(32px,4.6vw,52px)/1.08 "Young Serif",Georgia,serif;margin:0 0 18px;text-wrap:balance}
-h2{font-size:clamp(28px,3.4vw,40px)}h3{font-size:19px;line-height:1.3;margin:0 0 6px}p{margin:0 0 14px;max-width:66ch}
+h1,h2{font:400 clamp(42px,5.6vw,68px)/1.02 "Patrick Hand","Comic Sans MS",cursive;margin:0 0 18px;text-wrap:balance}
+h2{font-size:clamp(34px,4vw,46px)}h3{font-size:19px;line-height:1.3;margin:0 0 6px}p{margin:0 0 14px;max-width:66ch}
 a{color:inherit;text-underline-offset:4px}
 .band{padding:clamp(40px,6vw,80px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
-.demo{background:var(--tint);padding:10px max(5vw,16px);font-size:15px}.demo p{margin:auto;max-width:1180px}
-.deep{background:var(--deep);color:#fff}.tint{background:var(--tint)}
+.demo{background:var(--bg);padding:10px max(5vw,16px);font-size:15px}.demo p{margin:auto;max-width:1180px}
+.deep{background:var(--tint)}footer.deep{background:var(--coral);color:#1b1010}.foto{display:block;width:min(100%,240px);aspect-ratio:1;border-radius:50%;object-fit:cover;margin-bottom:22px}.tint{background:var(--tint)}
 button,.btn{font:600 16px/1.2 Figtree,system-ui,sans-serif;min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .btn,.go{display:inline-flex;align-items:center;text-decoration:none;background:var(--acc);border-color:var(--acc);color:#fff}
 button:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:3px solid var(--mark);outline-offset:3px}.deep :focus-visible{outline-color:#ffd2a8}
+:focus-visible{outline:3px solid var(--mark);outline-offset:3px}footer :focus-visible{outline-color:#1b1010}
 header{padding-block:18px}header .in{display:flex;align-items:center;gap:22px;flex-wrap:wrap}header b{margin-right:auto;font-size:18px}
 header a{min-height:44px;display:inline-flex;align-items:center}
 .hero{padding-block:clamp(20px,3vw,40px) 0}.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:center}
@@ -30,19 +30,19 @@ header a{min-height:44px;display:inline-flex;align-items:center}
 fieldset{border:0;padding:0;margin:0 0 26px}legend{font-weight:700;padding:0;margin-bottom:10px}
 .opts{display:flex;flex-wrap:wrap;gap:10px}
 .pick{position:relative;display:block;flex:1 1 200px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:12px 14px;cursor:pointer}
-.pick input{position:absolute;opacity:0}.pick:has(:checked),button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.pick input{position:absolute;opacity:0}.pick:has(:checked),button[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:var(--bg)}
 .pick:has(:focus-visible){outline:3px solid var(--mark);outline-offset:2px}.pick b,.pick span{display:block}.pick span{font-size:15px}
 .wk{display:flex;align-items:center;gap:10px;margin-bottom:12px}.wk b{flex:1;text-align:center}
 .days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:16px}.days button{padding:8px 4px}.days small{display:block;font-weight:400;font-size:14px}
 .times{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
-label.f{display:block;font-weight:600;margin-bottom:14px}label.f input,select,input[type=date]{display:block;width:100%;min-height:46px;margin-top:5px;padding:9px 12px;font:16px Figtree,system-ui,sans-serif;border:1px solid light-dark(#6d878e,#6d929a);border-radius:8px;background:var(--bg);color:var(--ink)}
+label.f{display:block;font-weight:600;margin-bottom:14px}label.f input,select,input[type=date]{display:block;width:100%;min-height:46px;margin-top:5px;padding:9px 12px;font:16px Figtree,system-ui,sans-serif;border:1px solid light-dark(#94766b,#a58478);border-radius:8px;background:var(--bg);color:var(--ink)}
 label.c{display:flex;gap:12px;padding:8px 0}label.c input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
 .link{border:0;background:none;padding:0;min-height:0;text-decoration:underline;font-weight:500;color:inherit}
 .err{color:var(--mark);font-weight:600}
-.price{display:flex;gap:16px;align-items:baseline;border-bottom:1px solid var(--line);padding:16px 0}.price div{flex:1}.price strong{font:400 32px "Young Serif",Georgia,serif;white-space:nowrap}.price span{color:var(--soft)}
+.price{display:flex;gap:16px;align-items:baseline;border-bottom:1px solid var(--line);padding:16px 0}.price div{flex:1}.price strong{font:400 32px "Patrick Hand","Comic Sans MS",cursive;white-space:nowrap}.price span{color:var(--soft)}
 details{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:600;padding:16px 0}
 footer .in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}footer p{margin:0 0 6px}
-dialog{max-width:620px;width:calc(100% - 32px);border:0;border-radius:12px;padding:28px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#062029b0}
+dialog{max-width:620px;width:calc(100% - 32px);border:0;border-radius:12px;padding:28px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#1b1010b0}
 .ap{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.ap p{margin:0;color:var(--soft);overflow-wrap:anywhere}.ap.no{opacity:.65}.ap.no b{text-decoration:line-through}
 .dy{padding:14px 0;border-bottom:1px solid var(--line)}.dy>div:first-child{display:flex;align-items:center;gap:14px;margin-bottom:10px}.dy b{flex:1}.dy select{width:auto;margin:0}.dy .times{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}.dy .times button{padding:8px 4px}
 .bar{margin:0 0 14px}.bar div{height:14px;background:var(--acc);border-radius:3px;margin-top:4px}
@@ -50,41 +50,39 @@ dialog{max-width:620px;width:calc(100% - 32px);border:0;border-radius:12px;paddi
 @media(max-width:520px){header .in{flex-wrap:nowrap;gap:12px}header b{font-size:16px}.days{grid-template-columns:repeat(3,minmax(0,1fr))}.ap{grid-template-columns:minmax(0,1fr) auto}.ap>div:nth-child(2){grid-row:2;grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
-<div class="demo"><p><b>Versione dimostrativa.</b> Nome, sede, tariffe e appuntamenti sono di esempio. Non inserire dati reali: nessuna richiesta viene inviata.</p></div>
+<div class="demo"><p><b>Versione dimostrativa.</b> Testi, tariffe, orari e appuntamenti sono proposte o esempi. Non inserire dati reali: nessuna richiesta viene inviata.</p></div>
 
 <div id="sito">
-<header class="deep band" style="padding-block:14px"><div class="in"><b>Dott. Andrea Riva, psicologo</b><a class="n" href="#temi">Di cosa mi occupo</a><a class="n" href="#tariffe">Tariffe</a><a class="n" href="#domande">Domande</a><a class="btn" href="#prenota">Prenota</a></div></header>
+<header class="deep band" style="padding-block:14px"><div class="in"><b>Psicologa Anna Esempio</b><a class="n" href="#temi">Di cosa mi occupo</a><a class="n" href="#tariffe">Tariffe</a><a class="n" href="#domande">Domande</a><a class="btn" href="#prenota">Prenota</a></div></header>
 <main>
 <section class="deep band hero"><div class="in">
-<div style="padding-bottom:36px"><h1>Quando l'ansia rende difficile scegliere, si può parlarne</h1>
-<p>Lavoro con giovani adulti che attraversano ansia, blocchi e dubbi nello studio, nel lavoro e nelle relazioni. Online o in studio a Bologna.</p>
+<div style="padding-bottom:36px"><h1>Esplora i tuoi “perché”</h1>
+<p>Uno spazio per ascoltarti, riflettere sui tuoi pensieri e capire cosa c’è dietro quello che provi. Colloqui psicologici online e in studio.</p>
 <a class="btn" href="#prenota">Scegli giorno e ora</a>
 <small id="primo"></small></div>
-<svg viewBox="0 0 640 520" role="img" aria-label="Uno studio con due poltrone davanti a una finestra al mattino">
-<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8fd0d3"/><stop offset="1" stop-color="#ffdcae"/></linearGradient><clipPath id="w"><path d="M150 380V190a170 170 0 0 1 340 0v190z"/></clipPath></defs>
-<path d="M150 420h340l110 100H70z" fill="#1d6470"/>
-<g clip-path="url(#w)"><path fill="url(#sk)" d="M140 0h360v390H140z"/><circle cx="385" cy="205" r="38" fill="#fff4d8"/>
-<path d="M140 290q90-70 190-20t180-30v150H140z" fill="#7fb3a6"/><path d="M140 330q110-50 200-10t170-20v90H140z" fill="#3f8a82"/><path d="M140 365q120-34 360-8v40H140z" fill="#23696b"/></g>
-<path d="M150 380V190a170 170 0 0 1 340 0v190zM320 20v360M150 225h340" fill="none" stroke="#f7ead9" stroke-width="10"/><path d="M132 378h376v16H132z" fill="#f7ead9"/>
-<g id="ch"><ellipse cx="150" cy="492" rx="118" ry="12" fill="#072a34"/><path d="M80 478l-8 18M226 478l8 18" stroke="#e2b98d" stroke-width="9" stroke-linecap="round"/>
-<path d="M66 300q4-48 52-48h50q34 0 40 40l18 130H78z" fill="#e4633c"/><path d="M66 300q4-48 52-48h12q-34 8-34 52l14 118H78z" fill="#bf4826"/>
-<path d="M92 398h132q16 0 16 18v24H88z" fill="#f58a62"/><path d="M52 380q0-20 20-20t22 20l6 60h140v-44q0-18 17-18t17 18v68q0 18-18 18H76q-16 0-17-18z" fill="#d6532e"/></g>
-<g transform="translate(640 0) scale(-1 1)"><ellipse cx="150" cy="492" rx="118" ry="12" fill="#072a34"/><path d="M80 478l-8 18M226 478l8 18" stroke="#e2b98d" stroke-width="9" stroke-linecap="round"/>
-<path d="M66 300q4-48 52-48h50q34 0 40 40l18 130H78z" fill="#f3c27a"/><path d="M66 300q4-48 52-48h12q-34 8-34 52l14 118H78z" fill="#d79c4e"/>
-<path d="M92 398h132q16 0 16 18v24H88z" fill="#ffdca3"/><path d="M52 380q0-20 20-20t22 20l6 60h140v-44q0-18 17-18t17 18v68q0 18-18 18H76q-16 0-17-18z" fill="#e6b063"/></g>
-<ellipse cx="320" cy="500" rx="46" ry="7" fill="#072a34"/><path d="M320 442v52M300 498h40" stroke="#e2b98d" stroke-width="8" stroke-linecap="round"/><ellipse cx="320" cy="440" rx="50" ry="10" fill="#f7ead9"/><path d="M306 412h26v14q0 10-13 10t-13-10zM332 416q12 0 10 8t-12 5" fill="#fff" stroke="#c9d6d8" stroke-width="2"/>
+<svg viewBox="0 0 640 520" role="img" aria-label="Due poltrone con due fumetti: in uno un groviglio di pensieri, nell'altro il filo che si scioglie">
+<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+<path d="M60 130Q56 34 164 30q120-8 134 82 6 92-112 100l-34 2q-6 26-30 42 4-24-4-44-56-16-58-82z" fill="#fffaf6" stroke="#1b1514"/>
+<path d="M344 148q0-84 116-88 122-4 130 74 4 78-86 88 0 26 20 44-32-8-46-42-132 2-134-76z" fill="#fffaf6" stroke="#e96152"/>
+<path d="M118 122c4-50 96-62 108-14 12 46-72 76-92 36-18-40 66-80 86-36 14 38-66 62-76 24-8-34 56-52 62-18 4 26-46 38-48 12-2-22 34-28 36-6M110 104c30-40 126-22 116 30-10 40-104 32-106-10M136 82c50-10 92 40 60 76" stroke="#e96152" stroke-width="4"/>
+<path d="M376 150c22-34 34-34 46 0s26 32 42 0c8-18 26-20 28-2 8-22 34-12 26 8-6 16-20 24-28 32-6-10-22-20-26-32M518 156c16 8 28-4 40-10" stroke="#1b1514"/>
+<path d="M34 66L18 50M52 40L46 18M30 96l-20-6M606 88l18-12M612 118l20-2M596 62l10-18" stroke="#e96152"/>
+</g>
+<path d="M20 494h600" stroke="#e96152" stroke-width="4" stroke-linecap="round"/>
+<g stroke="#1b1514" stroke-width="4" stroke-linejoin="round"><path d="M80 478l-6 15M226 478l6 15" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/><path d="M66 320q4-40 52-40h50q34 0 40 34l18 116H78z" fill="#e96152"/><path d="M92 402h132q16 0 16 16v24H88z" fill="#ff9d8c"/><path d="M52 384q0-20 20-20t22 20l6 56h140v-40q0-18 17-18t17 18v64q0 18-18 18H76q-16 0-17-18z" fill="#e96152"/></g> <g transform="translate(640 0) scale(-1 1)" stroke="#1b1514" stroke-width="4" stroke-linejoin="round"><path d="M80 478l-6 15M226 478l6 15" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/><path d="M66 320q4-40 52-40h50q34 0 40 34l18 116H78z" fill="#b98063"/><path d="M92 402h132q16 0 16 16v24H88z" fill="#e0b49a"/><path d="M52 384q0-20 20-20t22 20l6 56h140v-40q0-18 17-18t17 18v64q0 18-18 18H76q-16 0-17-18z" fill="#b98063"/></g>
+<path d="M320 446v48M300 494h40" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><ellipse cx="320" cy="442" rx="48" ry="9" fill="#fffaf6" stroke="#1b1514" stroke-width="4"/><path d="M306 412h26v14q0 10-13 10t-13-10zM332 416q12 0 10 8t-12 5" fill="#fffaf6" stroke="#1b1514" stroke-width="4"/>
 </svg></div></section>
 
 <section class="band" id="temi"><div class="in"><h2>Di cosa possiamo occuparci</h2><div class="cols">
-<div><h3>Ansia e preoccupazioni</h3><p>Pensieri che non si fermano, tensione, evitamento di situazioni importanti.</p></div>
-<div><h3>Scelte e cambiamenti</h3><p>Università, primo lavoro, trasferimenti, momenti in cui non sai quale direzione prendere.</p></div>
-<div><h3>Studio e lavoro</h3><p>Blocchi negli esami, procrastinazione, stress e confini difficili da mantenere.</p></div>
+<div><h3>Perfezionismo</h3><p>Il bisogno di fare sempre tutto bene, la paura di sbagliare e di deludere gli altri.</p></div>
+<div><h3>Emozioni difficili da sentire</h3><p>Tristezza, rabbia o vuoto che cerchi di tenere lontani, invece di ascoltarli.</p></div>
+<div><h3>Ansia e pensieri continui</h3><p>Preoccupazioni che non si fermano e la fatica di staccare, anche in vacanza.</p></div>
 <div><h3>Relazioni</h3><p>Conflitti, separazioni, difficoltà a dire di no o a chiedere ciò che serve.</p></div>
 <div><h3>Autostima</h3><p>Autocritica costante e sensazione di non essere mai abbastanza.</p></div>
 <div><h3>Se serve altro</h3><p>Se la tua richiesta richiede competenze diverse, ti indico altri professionisti o servizi.</p></div></div></div></section>
 
 <section class="band tint"><div class="in two"><div><h2>Come funziona</h2><h3>Primo contatto</h3><p>Una breve chiamata per capire cosa cerchi e se posso esserti utile.</p><h3>Primi colloqui</h3><p>Mettiamo a fuoco la situazione, le tue risorse e gli obiettivi.</p><h3>Percorso</h3><p>Concordiamo frequenza e modalità. Rivediamo insieme l'andamento e puoi interrompere quando vuoi.</p></div>
-<div><h2>Chi sono</h2><p>Sono Andrea Riva, psicologo. Offro uno spazio riservato in cui guardare con calma a ciò che sta succedendo e costruire passi concreti.</p><p>Nei colloqui uso un linguaggio semplice. Ti spiego come lavoro, che cosa puoi aspettarti e quali sono i limiti del mio intervento.</p><p>Ordine, numero di iscrizione all'Albo e formazione andranno inseriti qui con i dati verificabili del professionista.</p></div></div></section>
+<div><h2>Chi sono</h2><!-- FOTO --><p>Sono Anna Esempio, psicologa. Offro uno spazio riservato in cui guardare con calma a ciò che sta succedendo e costruire passi concreti.</p><p>Nei colloqui uso un linguaggio semplice. Ti spiego come lavoro, che cosa puoi aspettarti e quali sono i limiti del mio intervento.</p><p>Ordine, numero di iscrizione all'Albo e formazione andranno inseriti qui con i dati verificabili della professionista.</p></div></div></section>
 
 <section class="band" id="prenota"><div class="in"><h2>Prenota un appuntamento</h2>
 <form id="bookform" class="two" novalidate><div>
@@ -116,7 +114,7 @@ dialog{max-width:620px;width:calc(100% - 32px);border:0;border-radius:12px;paddi
 <details><summary>Quanto dura un percorso?</summary><p>Dipende dalla richiesta e dagli obiettivi. Ne parliamo nei primi colloqui e rivediamo la durata lungo il percorso.</p></details>
 <details><summary>Posso spostare un appuntamento?</summary><p>Sì, avvisando almeno 24 ore prima.</p></details>
 <details><summary>Ricevi anche minorenni?</summary><p>La prenotazione online è riservata agli adulti. Per una persona minorenne serve il consenso di chi esercita la responsabilità genitoriale: contattami prima di fissare.</p></details></div></div></section></main>
-<footer class="band deep"><div class="in"><div><h3>Dott. Andrea Riva</h3><p>Via di Esempio 12, Bologna</p><p>studio@esempio.it</p><p>555 010 0199</p></div><div><h3>In caso di emergenza</h3><p>Questo sito non gestisce urgenze. Se tu o un'altra persona siete in pericolo immediato, chiama il 112.</p></div><div><h3>Informazioni</h3><p><button class="link" id="infop2">Informativa privacy</button></p><p><a href="#area">Area riservata</a></p></div></div></footer>
+<footer class="band deep"><div class="in"><div><h3>Psicologa Anna Esempio</h3><p>Indirizzo dello studio da inserire</p><p>studio@esempio.it</p><p>555 010 0199</p></div><div><h3>In caso di emergenza</h3><p>Questo sito non gestisce urgenze. Se tu o un'altra persona siete in pericolo immediato, chiama il 112.</p></div><div><h3>Informazioni</h3><p><button class="link" id="infop2">Informativa privacy</button></p><p><a href="#area">Area riservata</a></p></div></div></footer>
 </div>
 
 <div id="area-r" hidden><header class="deep band" style="padding-block:14px"><div class="in"><b>Area riservata</b><a href="#inizio">Torna al sito</a></div></header>
