@@ -130,15 +130,15 @@ dialog{max-width:620px;width:calc(100% - 32px);border:0;border-radius:12px;paddi
 <script>
 {
 // ---- Configurazione da personalizzare ----
-const APERTURA='2027-01-07', SETTIMANE=8, PREAVVISO_ORE=24, ORE=[9,10,11,12,14,15,16,17,18,19];
-const ORARI={1:{dove:'entrambi',h:[10,11,15,16,17,18]},2:{dove:'online',h:[14,15,16,17,18,19]},3:{dove:'entrambi',h:[10,11,12,16,17]},4:{dove:'studio',h:[9,10,11,15,16,17,18]},5:{dove:'online',h:[9,10,11,14,15]},6:{dove:'online',h:[]}};
+const APERTURA='2027-01-07', SETTIMANE=8, PREAVVISO_ORE=24, ORE=[9,10,11,12,14,15,16,17,18,19.5];
+const ORARI={1:{dove:'entrambi',h:[10,11,15,16,17,18,19.5]},2:{dove:'online',h:[14,15,16,17,18,19.5]},3:{dove:'entrambi',h:[10,11,12,16,17,19.5]},4:{dove:'studio',h:[9,10,11,15,16,17,18,19.5]},5:{dove:'online',h:[9,10,11,14,15,19.5]},6:{dove:'online',h:[]}};
 const FESTE=['01-01','01-06','04-25','05-01','06-02','08-15','11-01','12-08','12-25','12-26'];
 // -------------------------------------------
 const $=i=>document.getElementById(i), KEY='studio-demo-v1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const k=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)}, add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
-const fmt=(d,o)=>d.toLocaleDateString('it-IT',o), lungo=s=>fmt(D(s),{weekday:'long',day:'numeric',month:'long'}), ora=h=>h+':00';
+const fmt=(d,o)=>d.toLocaleDateString('it-IT',o), lungo=s=>fmt(D(s),{weekday:'long',day:'numeric',month:'long'}), ora=h=>Math.floor(h)+(h%1?':30':':00');
 const lun=d=>add(d,-((d.getDay()+6)%7));
 const pasquetta=y=>{const a=y%19,b=y/100|0,c=y%100,d=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,e=(32+2*(b%4)+2*(c/4|0)-d-c%4)%7,f=d+e-7*((a+11*d+22*e)/451|0)+114;return k(new Date(y,(f/31|0)-1,f%31+2))};
 const festa=s=>FESTE.includes(s.slice(5))||s===pasquetta(+s.slice(0,4));
@@ -147,12 +147,12 @@ let S, week=0, day='', hour=null, undone=null;
 const libere=(s,dove)=>{const o=S.orari[D(s).getDay()];
   if(!o||s<APERTURA||festa(s)||S.chiusi.includes(s)||(dove!=='telefono'&&o.dove!=='entrambi'&&o.dove!==dove))return[];
   const min=Date.now()+PREAVVISO_ORE*36e5, d=D(s);
-  return o.h.filter(h=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),h)>=min&&!S.app.some(a=>a.st!=='annullato'&&a.d===s&&a.h===h))};
-const nuovo=()=>{S={orari:JSON.parse(JSON.stringify(ORARI)),chiusi:[],app:[]};
+  return o.h.filter(h=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(h),h%1*60)>=min&&!S.app.some(a=>a.st!=='annullato'&&a.d===s&&Math.abs(a.h-h)<1))};
+const nuovo=()=>{S={v:2,orari:JSON.parse(JSON.stringify(ORARI)),chiusi:[],app:[]};
   const es=[['Giulia Esempio','colloquio','online','Instagram'],['Marco Esempio','chiamata','telefono','Google'],['Sara Esempio','colloquio','studio','Medico o collega'],['Luca Esempio','chiamata','telefono','Instagram']];
   let d=base();for(const[i,[n,t,w,c]]of es.entries()){for(let j=0;j<30;j++,d=add(d,1)){const l=libere(k(d),w);if(l.length){S.app.push({id:'es'+i,d:k(d),h:l[1]??l[0],t,w,n,c:t==='chiamata'?'555 010 0100':'esempio@esempio.it',ch:c,st:i%2?'da confermare':'confermato'});d=add(d,1);break}}}};
 const salva=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const carica=()=>{try{const x=JSON.parse(localStorage.getItem(KEY));if(x?.orari&&x.chiusi&&x.app){S=x;return}}catch{}nuovo()};
+const carica=()=>{try{const x=JSON.parse(localStorage.getItem(KEY));if(x?.orari&&x.chiusi&&x.app){S=x;if(!S.v){for(const g in S.orari){const o=S.orari[g];o.h=o.h.filter(h=>h!==19);if(g<6)o.h.push(19.5)}S.v=2}return}}catch{}nuovo()};
 const val=n=>document.querySelector(`[name=${n}]:checked`).value, dove=()=>val('tipo')==='chiamata'?'telefono':val('dove');
 const nomi={telefono:'al telefono',online:'online',studio:'in studio'}, tipi={chiamata:'Chiamata conoscitiva',colloquio:'Colloquio individuale'};
 
@@ -172,7 +172,7 @@ const calendario=()=>{
 const area=()=>{const oggi=k(new Date()), A=S.app.filter(a=>a.d>=oggi).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.h-b.h);
   $('lista').innerHTML=A.map(a=>`<div class="ap ${a.st==='annullato'?'no':''}"><div><b>${fmt(D(a.d),{weekday:'short',day:'numeric',month:'short'})}, ${ora(a.h)}</b></div><div><b>${esc(a.n)}</b><p>${tipi[a.t]} ${nomi[a.w]} · ${esc(a.c)} · ${a.st}</p></div><div class="opts">${a.st==='da confermare'?`<button data-ok="${esc(a.id)}">Conferma</button>`:''}${a.st!=='annullato'?`<button data-no="${esc(a.id)}">Annulla</button>`:''}</div></div>`).join('')||'<p>Nessun appuntamento in programma. Le nuove prenotazioni compariranno qui.</p>';
   const N=['','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
-  $('orari').innerHTML=[1,2,3,4,5,6].map(g=>{const o=S.orari[g];return`<div class="dy"><div><b>${N[g]}</b><select id="dove-${g}" data-g="${g}" aria-label="Modalità ${N[g]}">${[['entrambi','Online e studio'],['online','Solo online'],['studio','Solo studio']].map(([v,t])=>`<option value="${v}" ${o.dove===v?'selected':''}>${t}</option>`).join('')}</select></div><div class="times">${ORE.map(h=>`<button data-g="${g}" data-o="${h}" aria-label="${N[g]} ore ${h}" aria-pressed="${o.h.includes(h)}">${ora(h)}</button>`).join('')}</div></div>`}).join('');
+  $('orari').innerHTML=[1,2,3,4,5,6].map(g=>{const o=S.orari[g];return`<div class="dy"><div><b>${N[g]}</b><select id="dove-${g}" data-g="${g}" aria-label="Modalità ${N[g]}">${[['entrambi','Online e studio'],['online','Solo online'],['studio','Solo studio']].map(([v,t])=>`<option value="${v}" ${o.dove===v?'selected':''}>${t}</option>`).join('')}</select></div><div class="times">${ORE.map(h=>`<button data-g="${g}" data-o="${h}" aria-label="${N[g]} ore ${ora(h)}" aria-pressed="${o.h.includes(h)}">${ora(h)}</button>`).join('')}</div></div>`}).join('');
   $('chiusi').innerHTML=S.chiusi.map(s=>`<button data-r="${esc(s)}">${lungo(s)}: riapri</button>`).join('')||'<p>Le festività nazionali sono già chiuse. Aggiungi qui le ferie.</p>';
   const c={};S.app.filter(a=>a.st!=='annullato').forEach(a=>{const x=a.ch||'Non indicato';c[x]=(c[x]||0)+1});const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);
   $('canali').innerHTML=e.map(([n,v])=>`<div class="bar">${esc(n)}: <b>${v}</b><div style="width:${v/e[0][1]*100}%"></div></div>`).join('')||'<p>Ancora nessuna richiesta.</p>'};
@@ -200,7 +200,7 @@ $('infop').onclick=$('infop2').onclick=()=>$('dlg').showModal();$('chiudid').onc
 $('lista').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=S.app.find(x=>x.id===(b.dataset.ok||b.dataset.no));if(!a)return;
   if(b.dataset.ok)a.st='confermato';else{undone=[a.id,a.st];a.st='annullato';$('undo').innerHTML=`Appuntamento di ${esc(a.n)} annullato, l'orario è di nuovo libero. <button id="ripr">Ripristina</button>`}tutto()};
 $('undo').onclick=e=>{if(e.target.id!=='ripr')return;const a=S.app.find(x=>x.id===undone[0]);
-  if(a&&S.app.some(x=>x!==a&&x.st!=='annullato'&&x.d===a.d&&x.h===a.h)){$('undo').textContent="Non si può ripristinare: l'orario è stato prenotato da un'altra persona.";return}
+  if(a&&S.app.some(x=>x!==a&&x.st!=='annullato'&&x.d===a.d&&Math.abs(x.h-a.h)<1)){$('undo').textContent="Non si può ripristinare: l'orario è stato prenotato da un'altra persona.";return}
   if(a)a.st=undone[1];$('undo').textContent='';tutto()};
 $('orari').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=S.orari[b.dataset.g],h=+b.dataset.o;o.h=o.h.includes(h)?o.h.filter(x=>x!==h):[...o.h,h].sort((x,y)=>x-y);tutto();document.querySelector(`[data-g="${b.dataset.g}"][data-o="${h}"]`).focus()};
 $('orari').onchange=e=>{S.orari[e.target.dataset.g].dove=e.target.value;tutto()};
