@@ -18,7 +18,15 @@ e non partono email o SMS. Non usarla con dati reali.
 5. Informativa privacy completa e accordi con i fornitori; font ospitati in locale (ora da Google Fonts).
 6. Verifica dei testi e della chiamata gratuita con l'Ordine.
 
-## Landing page
-`landing.html`: versione breve per il link in bio. In fondo al file vanno compilati `PRENOTA`
-(pagina di prenotazione di Google Calendar), `ALBO`, `PIVA` e `PRIVACY`; la barra "Bozza" sparisce
-quando sono tutti presenti. Senza `PRENOTA` i pulsanti aprono Instagram.
+## Landing page con prenotazione
+`landing.html`: presentazione breve e calendario. `prenotazioni.gs`: script Google gratuito che legge gli
+impegni da Google Calendar, mostra solo gli orari liberi e crea l'appuntamento con invito al cliente.
+
+1. Con l'account dell'agenda: script.google.com, Nuovo progetto, incolla `prenotazioni.gs`, aggiorna le impostazioni.
+2. Esegui `prova` e concedi i permessi.
+3. Esegui il deployment, Nuovo deployment, App web. Esegui come: Io. Accesso: Chiunque.
+4. Copia l'indirizzo che finisce con `/exec` in `AGENDA`, in fondo a `landing.html`.
+5. Compila `PREZZO`, `ALBO`, `PIVA`, `PRIVACY`: la barra "Bozza" sparisce quando c'e' tutto.
+
+Senza `AGENDA` la pagina funziona in prova e non crea appuntamenti. Dopo ogni modifica allo script serve
+una nuova versione del deployment. Lo script e' stato provato con servizi Google simulati, non su un account reale.
