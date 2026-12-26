@@ -17,3 +17,8 @@ e non partono email o SMS. Non usarla con dati reali.
 4. Nome, Ordine e numero di Albo, sede, contatti, tariffe, partita IVA.
 5. Informativa privacy completa e accordi con i fornitori; font ospitati in locale (ora da Google Fonts).
 6. Verifica dei testi e della chiamata gratuita con l'Ordine.
+
+## Landing page
+`landing.html`: versione breve per il link in bio. In fondo al file vanno compilati `PRENOTA`
+(pagina di prenotazione di Google Calendar), `ALBO`, `PIVA` e `PRIVACY`; la barra "Bozza" sparisce
+quando sono tutti presenti. Senza `PRENOTA` i pulsanti aprono Instagram.
