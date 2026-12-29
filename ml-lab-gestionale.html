@@ -12315,6 +12315,53 @@
   // La prima volta registro solo i pagamenti già saldati, senza avvisare.
   var FATT_FOLDER = 'ML LAB - da fatturare', FATT_KEY = 'mllab_fatt_v1';
   var fattTimer = null, fattBusy = false;
+
+    // --- Promemoria dalle Richieste dell'app ML LAB — Business ---
+    // Business lascia nella stessa cartella un file "promemoria richieste ….json" con le persone da richiamare.
+    // Qui le aggiungo ai Promemoria (una volta sola per richiesta e data); se la data cambia aggiorno il promemoria,
+    // se la richiesta non è più da richiamare (es. appuntamento fissato) lo segno come fatto.
+    var RICH_KEY = 'mllab_rich_imp_v1', richBusy = false;
+    function richText(r) {
+      var cs = (r && r.content) || [], i, b, res;
+      for (i = 0; i < cs.length; i++) { b = cs[i]; res = b && b.resource; if (res) { if (typeof res.text === 'string') return res.text; if (typeof res.blob === 'string') return decodeURIComponent(escape(atob(res.blob))); } if (b && typeof b.blob === 'string') return decodeURIComponent(escape(atob(b.blob))); }
+      var p = r && r.payload; if (p && typeof p.content === 'string') { if (/^\s*\{/.test(p.content)) return p.content; try { return decodeURIComponent(escape(atob(p.content))); } catch (e) { /* ignore */ } }
+      for (i = 0; i < cs.length; i++) { b = cs[i]; if (b && b.type === 'text' && /"items"\s*:/.test(b.text || '')) return b.text; }
+      return '';
+    }
+    async function richImport() {
+      if (richBusy || !window.claude || typeof window.claude.use !== 'function' || !state || !Array.isArray(state.promemoria)) return;
+      richBusy = true;
+      try {
+        var mcp = null; try { mcp = await window.claude.use('mcp'); } catch (e) { mcp = null; }
+        if (!mcp) return;
+        var r = await mcp.callTool('Google Drive', 'search_files', { query: "title = '" + FATT_FOLDER + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false", excludeContentSnippets: true, pageSize: 5 }, { cache: false });
+        var folder = r && r.payload && r.payload.files && r.payload.files[0] && r.payload.files[0].id; if (!folder) return;
+        var l = await mcp.callTool('Google Drive', 'search_files', { query: "parentId = '" + folder + "' and title contains 'promemoria richieste' and trashed = false", orderBy: 'modifiedTime desc', pageSize: 3, excludeContentSnippets: true }, { cache: false });
+        var f = l && l.payload && l.payload.files && l.payload.files[0]; if (!f) return;
+        var imp = {}; try { imp = JSON.parse(localStorage.getItem(RICH_KEY) || '{}') || {}; } catch (e) { imp = {}; }
+        if (imp._file === f.id) return;
+        var d = await mcp.callTool('Google Drive', 'download_file_content', { fileId: f.id }, { cache: false });
+        var j = JSON.parse(richText(d));
+        if (!j || j.kind !== 'promemoria-richieste' || !Array.isArray(j.items)) return;
+        var changed = 0, ids = {};
+        j.items.forEach(function (it) {
+          if (!it || !it.id || !it.data) return; ids[it.id] = 1;
+          var key = 'rich:' + it.id + ':' + it.data;
+          var open = state.promemoria.find(function (p) { return p.src && p.src.indexOf('rich:' + it.id + ':') === 0 && !p.fatto; });
+          if (open) { if (open.src !== key) { open.src = key; open.data = it.data; open.testo = it.testo; open.nota = it.nota || ''; changed++; } imp[key] = 1; return; }
+          if (imp[key] || state.promemoria.some(function (p) { return p.src === key; })) return;
+          state.promemoria.push({ id: uid(), testo: String(it.testo || 'Richiamare'), data: String(it.data).slice(0, 10), nota: it.nota ? String(it.nota) : '', prioritario: false, fatto: false, creato: new Date().toISOString(), src: key });
+          imp[key] = 1; changed++;
+        });
+        state.promemoria.forEach(function (p) { if (p.src && p.src.indexOf('rich:') === 0 && !p.fatto && !ids[p.src.split(':')[1]]) { p.fatto = true; changed++; } });
+        imp._file = f.id;
+        try { localStorage.setItem(RICH_KEY, JSON.stringify(imp)); } catch (e) { /* ignore */ }
+        if (changed) { savePromemoria(); renderTabs(); if (state.activeTab === 'promemoria') render(); }
+      } catch (e) { /* riprovo al prossimo giro */ } finally { richBusy = false; }
+    }
+    setTimeout(richImport, 8000);
+    setInterval(richImport, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(richImport, 1500); });
   function fattLoadSt() { try { var o = JSON.parse(localStorage.getItem(FATT_KEY) || 'null'); if (o && o.known) return o; } catch (e) { /* ignore */ } return { known: { sp: {}, rate: {} }, base: {}, q: [], folder: null, cleanAt: 0 }; }
   function fattSaveSt(o) { try { localStorage.setItem(FATT_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
   function fattSoon() { clearTimeout(fattTimer); fattTimer = setTimeout(fattScan, 2500); }
@@ -12389,6 +12436,65 @@
     });
     if (changed) fattSaveSt(st);
     if (st.q.length) fattFlush();
+    cliSoon();
+  }
+  // --- Clienti e tariffe per l'app Business: file «clienti ...json» nella stessa cartella di Drive ---
+  // Per ogni cliente delle personal: pacchetto (sedute), tariffa, stato, e sedute/ore delle ultime 12 settimane dall'agenda.
+  // Per i coaching: servizio, totale delle rate, date. Scrivo solo se qualcosa è cambiato (o una volta al giorno).
+  var CLI_KEY = 'mllab_cli_v1', cliTimer = null, cliBusy = false;
+  function cliSoon() { clearTimeout(cliTimer); cliTimer = setTimeout(cliExport, 4000); }
+  function cliBuild() {
+    if (finState.status !== 'ok' || !finState.events || !finState.events.length) return null;
+    var today = todayMidnight(), lim = addDays(today, -84), agg = {};
+    try {
+      spBuildItems().forEach(function (it) {
+        if (!it || !it.key || it.synthetic || it.type !== 'pt') return;
+        var d = it.date instanceof Date ? it.date : new Date(it.date); if (!(d >= lim && d < today)) return;
+        var h = 1; try { var a = new Date(it.ev.start.dateTime), b = new Date(it.ev.end.dateTime); h = (b - a) / 36e5; if (!(h > 0 && h <= 6)) h = 1; } catch (e) { h = 1; }
+        var x = agg[it.key] || (agg[it.key] = { n: 0, h: 0, last: '' }); x.n++; x.h += h; var ds = toISO(d); if (ds > x.last) x.last = ds;
+      });
+    } catch (e) { return null; }
+    var cl = (state.sp && state.sp.clients) || {}, pt = [];
+    Object.keys(cl).forEach(function (k) {
+      var c = cl[k]; if (!c || c.eliminato) return; var a = agg[k] || { n: 0, h: 0, last: '' };
+      pt.push({ key: k, name: c.name || k, stato: c.stato || '', ses: +c.pacchetto || 0, price: c.tariffa != null && c.tariffa !== '' ? +c.tariffa : null, coppia: Array.isArray(c.coppia) ? c.coppia : null, pagante: c.pagante == null ? null : String(c.pagante), n: a.n, h: Math.round(a.h * 100) / 100, last: a.last });
+    });
+    Object.keys(agg).forEach(function (k) { if (!cl[k]) pt.push({ key: k, name: k, stato: '', ses: 0, price: null, coppia: null, pagante: null, n: agg[k].n, h: Math.round(agg[k].h * 100) / 100, last: agg[k].last }); });
+    var co = (state.clients || []).filter(function (c) { return c && c.cliente; }).map(function (c) {
+      var rr = c.pacchetto && Array.isArray(c.pacchetto.rate) ? c.pacchetto.rate : [], tot = 0; rr.forEach(function (r) { tot += fnParseAmount(r.importo) || 0; });
+      return { name: c.cliente, serv: c.servizio || '', price: Math.round(tot), rate: rr.length, start: c.dataInizioPercorso || '', renew: c.dataRinnovo || '', pausa: !!c.pausa, visita: !!(c.pacchetto && c.pacchetto.tipoPagamento === 'A visita') };
+    });
+    return { app: 'ml-lab-coaching', v: 1, kind: 'clienti', from: toISO(lim), to: toISO(today), weeks: 12, pt: pt, co: co };
+  }
+  async function cliExport() {
+    if (cliBusy || !window.claude || typeof window.claude.use !== 'function') return;
+    var data = cliBuild(); if (!data) return;
+    var body = JSON.stringify(data), st = {}; try { st = JSON.parse(localStorage.getItem(CLI_KEY) || '{}') || {}; } catch (e) { st = {}; }
+    if (st.body === body && Date.now() - (st.at || 0) < 864e5) return;
+    cliBusy = true;
+    try {
+      var mcp = null; try { mcp = await window.claude.use('mcp'); } catch (e) { mcp = null; }
+      if (!mcp) return;
+      var fst = fattLoadSt(), folder = fst.folder;
+      if (!folder) {
+        var r = await mcp.callTool('Google Drive', 'search_files', { query: "title = '" + FATT_FOLDER + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false", excludeContentSnippets: true, pageSize: 5 }, { cache: false });
+        folder = r && r.payload && r.payload.files && r.payload.files[0] && r.payload.files[0].id;
+        if (!folder) { var c = await mcp.callTool('Google Drive', 'create_file', { title: FATT_FOLDER, contentMimeType: 'application/vnd.google-apps.folder' }); folder = c && c.payload && c.payload.id; }
+        if (!folder) return;
+        fst = fattLoadSt(); fst.folder = folder; fattSaveSt(fst);
+      }
+      data.at = new Date().toISOString();
+      var made = await mcp.callTool('Google Drive', 'create_file', { title: 'clienti ' + data.at.replace(/[:.]/g, '-') + '.json', textContent: JSON.stringify(data), contentMimeType: 'application/json', disableConversionToGoogleType: true, parentId: folder });
+      var newId = made && made.payload && made.payload.id;
+      try { localStorage.setItem(CLI_KEY, JSON.stringify({ body: body, at: Date.now() })); } catch (e) { /* ignore */ }
+      // tengo solo l'ultimo file dei clienti
+      try {
+        var ol = await mcp.callTool('Google Drive', 'search_files', { query: "parentId = '" + folder + "' and title contains 'clienti ' and trashed = false", excludeContentSnippets: true, pageSize: 50 }, { cache: false });
+        var of = (ol && ol.payload && ol.payload.files) || [];
+        for (var i = 0; i < of.length; i++) { if (of[i] && of[i].id && of[i].id !== newId) { try { await mcp.callTool('Google Drive', 'trash_file', { fileId: of[i].id }); } catch (e) { /* ignore */ } } }
+      } catch (e) { /* ignore */ }
+    } catch (e) { /* riprovo alla prossima modifica */ }
+    finally { cliBusy = false; }
   }
   async function fattFlush() {
     if (fattBusy || !window.claude || typeof window.claude.use !== 'function') return;
