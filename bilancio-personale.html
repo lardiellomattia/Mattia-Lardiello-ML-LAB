@@ -1332,7 +1332,7 @@ function vFatture(){
  ${diff.length?`<div class="taxrow" style="margin:0 0 4px"><span><b>${diff.length} fatture hanno un importo diverso dalla loro entrata</b> (di solito un errore di copia nel foglio entrate). «Allinea» porta l'entrata all'importo della fattura: ${100-TX().rate}% a te e ${String(TX().rate).replace('.',',')}% al fondo tasse.</span><button type="button" class="sm" id="fsyncall">Allinea tutte (${diff.length})</button><button type="button" class="sm" id="fshowdiff">Mostrale</button></div>`:''}
  <div class="mstrip scroll" id="istrip">${MESI.map((m,k)=>`<button type="button" class="mc${sel===k?' on':''}${Y===CY&&k===CM?' now':''}${Y===CY&&k>CM?' fut':''}" data-fm="${k}" aria-pressed="${sel===k}"><span class="mn">${m.slice(0,3)}</span><b>${by[k]?eur0(by[k]):'—'}</b><span class="mb"><i style="width:${(by[k]/max*100).toFixed(1)}%"></i></span><small>${cn[k]?cn[k]+(cn[k]===1?' fattura':' fatture'):'&nbsp;'}</small></button>`).join('')}<button type="button" class="mc all${sel==null?' on':''}" data-fm=""><span class="mn">Anno</span><b>${eur0(g)}</b><span class="mb"><i style="width:100%"></i></span><small>${all.length} fatture</small></button></div></section>
  <div class="two"><section class="card" id="ifcard"><h2>${e?'Modifica fattura n° '+esc(e.n):'Nuova fattura'}</h2>
- <form id="if" autocomplete="off"><div class="grid">
+ <form id="if" autocomplete="off" novalidate><div class="grid">
   <label>Fattura n°<input name="n" inputmode="numeric" required value="${esc(e?e.n:nextN(Y))}"></label>
   <label>Data<input name="dt" type="date" required value="${dt}"></label>
   <label class="w2">Cliente<input name="client" list="dl-cli" required value="${esc(e?.client)}"></label>
@@ -1379,7 +1379,9 @@ function setupFatture(){
  f.client.addEventListener('change',()=>{const c=low(f.client.value);if(!c)return;if(f.serv.value){if(f.amt.dataset.lp)f.serv.dispatchEvent(new Event('change'));return}const p=allInv().filter(v=>low(v.client)===c).sort((a,b)=>b.y-a.y||b.m-a.m)[0];if(p){f.serv.value=p.serv||'';if(!f.pay.value)f.pay.value=p.pay||'';f.serv.dispatchEvent(new Event('change'))}});
  if(!ui.fedit&&!f.cat.value)f.cat.dataset.auto='1';
  if(ui.invPre&&!ui.fedit){const P=ui.invPre;ui.invPre=null;f.client.value=P.client;if(P.serv){f.serv.value=P.serv;f.serv.dispatchEvent(new Event('change'))}else if(P.fatt)f.client.dispatchEvent(new Event('change'));if(P.amt>0){f.amt.value=String(P.amt).replace('.',',');delete f.amt.dataset.lp;hint()}if(/^\d{4}-\d\d-\d\d$/.test(P.dt||''))f.dt.value=P.dt;if(P.note)f.note.value=P.note;ui.fattPre=P.fatt?{id:P.fatt,client:low(norm(P.client))}:null;setTimeout(()=>{f.scrollIntoView({behavior:'smooth',block:'center'});f.amt.focus()},50);toast(`Fattura per ${P.client}: controlla importo e salva`)}
- f.onsubmit=ev=>{ev.preventDefault();
+ f.onsubmit=ev=>{ev.preventDefault();try{invSave(f)}catch(err){console.error(err);toast('Fattura non salvata: '+(err&&err.message||err)+' — mandami questo messaggio')}};
+ const sb=f.querySelector('button.pri');if(sb)sb.onclick=ev=>{ev.preventDefault();f.onsubmit(ev)};
+ function invSave(f){
   const amt=parseAmt(f.amt.value);if(!(amt>0)){toast('Scrivi un importo valido, ad esempio 330');f.amt.focus();return}
   const dm=f.dt.value.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!dm||+dm[1]<2000||+dm[1]>2100){toast('Data non valida');f.dt.focus();return}
   const y=+dm[1],m=+dm[2]-1,d=+dm[3];
