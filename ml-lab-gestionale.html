@@ -12772,7 +12772,7 @@
         if (r.pagato || !r.scadenza || r.scadenza > oggi) return;
         if (!r.richiestaInviata) {
           if (!live('rata:' + r.id)) return;
-          out.push({ key: 'rata:' + r.id, sev: 5, ico: '🔴', title: 'Rata scaduta di ' + c.cliente, det: 'Rata ' + (r.numero || '') + (r.importo ? ' · € ' + r.importo : '') + ' scaduta il ' + segGg(r.scadenza) + '. Invio la richiesta di pagamento?', msg: segSaluto(c.cliente) + ' Ti ricordo il pagamento della rata in scadenza il ' + segGg(r.scadenza) + '. Grazie!' + segFirma(), acts: [['payreq', 'Invia richiesta WhatsApp', 1], ['paid', 'È già pagata'], ['snooze', 'Rimanda']], c: c, r: r, kind: 'rata' });
+          out.push({ key: 'rata:' + r.id, sev: 5, ico: '🔴', title: 'Rata scaduta di ' + c.cliente, det: 'Rata ' + (r.numero || '') + (r.importo ? ' · € ' + r.importo : '') + ' scaduta il ' + segGg(r.scadenza) + '. Invio la richiesta di pagamento?', msg: segSaluto(c.cliente) + ' Ti ricordo il pagamento della rata in scadenza il ' + segGg(r.scadenza) + '. Grazie!' + segFirma(), acts: [['payreq', 'Invia richiesta WhatsApp', 1], ['sent', '📨 Richiesta già inviata'], ['paid', 'È già pagata'], ['snooze', 'Rimanda']], c: c, r: r, kind: 'rata' });
         } else if (ageDays(r.richiestaInviata) >= (parseInt(P.giorniSollecito, 10) || 7) && ageDays(r.sollecitoIl) >= (parseInt(P.giorniSollecito, 10) || 7) && live('soll:' + r.id)) {
           out.push({ key: 'soll:' + r.id, sev: 4, ico: '🟠', title: 'Sollecitare ' + c.cliente, det: 'Richiesta inviata il ' + segGg(r.richiestaInviata) + (r.sollecitoIl ? ', ultimo sollecito il ' + segGg(r.sollecitoIl) : '') + ': la rata ' + (r.numero || '') + ' non risulta ancora pagata.', msg: segSaluto(c.cliente) + ' Ti scrivo per ricordarti il pagamento della rata scaduta il ' + segGg(r.scadenza) + '. Fammi sapere quando riesci, grazie!' + segFirma(), acts: [['soll', 'Invia sollecito WhatsApp', 1], ['paid', 'È già pagata'], ['snooze', 'Rimanda']], c: c, r: r, kind: 'soll' });
         }
@@ -12914,7 +12914,9 @@
     if (it.kind === 'onl' && a === 'onl') { apWaOpen(segPhoneClient(it.c), it.msg, function () { it.chk.richiestaCheck = oggi; it.chk.dataFissata = it.dl; saveClients(); render(); toast('Check online atteso entro ' + segGg(it.dl)); refresh(); }, 'Richiesta check online'); return; }
     if (it.kind === 'rata' || it.kind === 'soll') {
       if (a === 'paid') { it.r.pagato = true; it.r.pagatoIl = oggi; payReqVerified(it.r); saveClients(); toast('✓ Rata segnata pagata oggi'); return refresh(); }
-      if (a === 'payreq') { apWaOpen(segPhoneClient(it.c), it.msg, function () { var nr = nextUnpaidRata(it.c.pacchetto); if (nr && nr.id === it.r.id) setPayRequest(it.c, true); else { it.r.richiestaInviata = oggi; payReqPromemoria(it.c, it.r, true, it.r); saveClients(); } refresh(); }, 'Richiesta di pagamento'); return; }
+      var markSent = function () { var nr = nextUnpaidRata(it.c.pacchetto); if (nr && nr.id === it.r.id) setPayRequest(it.c, true); else { it.r.richiestaInviata = oggi; payReqPromemoria(it.c, it.r, true, it.r); saveClients(); } render(); refresh(); };
+      if (a === 'payreq') { apWaOpen(segPhoneClient(it.c), it.msg, markSent, 'Richiesta di pagamento'); return; }
+      if (a === 'sent') { markSent(); toast('📨 Richiesta segnata come inviata · promemoria "Verificare" e "Fattura" per venerdì'); return; }
       if (a === 'soll') { apWaOpen(segPhoneClient(it.c), it.msg, function () { it.r.sollecitoIl = oggi; saveClients(); refresh(); }, 'Sollecito di pagamento'); return; }
     }
     if (it.kind === 'pm') {
