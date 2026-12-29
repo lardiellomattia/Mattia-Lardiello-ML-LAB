@@ -694,6 +694,8 @@
   .seg-sz-l { font-size: 12.5px; color: var(--ink-muted); align-self: center; }
   .seg-sz-d { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; margin: 0; }
   .seg-sz-d input { width: auto; padding: 4px 8px; font-size: 12.5px; }
+  .seg-open { background: none; border: none; padding: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; text-align: left; }
+  .seg-open:hover { text-decoration: underline; } .seg-open span { font-size: 12px; opacity: 0.6; }
   .seg-days { display: flex; flex-wrap: wrap; gap: 8px; } .seg-day { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink); }
   .seg-day input { width: auto; }
   @media (max-width: 760px) { .seg-btn-t { display: none; } }
@@ -12739,7 +12741,7 @@
       var per = diPersonForSp(k);
       out.push({ key: 'nextw:' + k + ':' + toISO(tws), sev: 4, ico: '📅', title: name + ': manca l\'appuntamento ' + (bi ? 'tra 2 settimane' : 'della prossima settimana'), det: (bi ? 'Viene ogni 2 settimane. ' : '') + questa.length + (questa.length === 1 ? ' seduta' : ' sedute') + ' questa settimana (' + questa.map(function (it) { return GIORNI[it.date.getDay()].slice(0, 3) + ' ' + segMm(it.date.getHours() * 60 + it.date.getMinutes()); }).join(', ') + '), nessun appuntamento nelle prossime 2 settimane.' + (slots.some(function (x) { return x.same; }) ? ' Ti propongo lo stesso orario.' : ''),
         msg: slots.length ? segSaluto(name) + (bi ? ' Per la settimana del ' + fromISO(toISO(tws)).getDate() + ' ' + MESI[tws.getMonth()] + ' ti propongo:\n' : ' Per la prossima settimana ti propongo:\n') + slots.map(function (x) { return '• ' + segDLong(x.data) + ' alle ' + x.ora; }).join('\n') + '\n' + (slots.length > 1 ? 'Quale preferisci?' : 'Ti va bene?') + segFirma() : '',
-        phone: per ? anPhone(per) : '', slots: slots, nws: tws, acts: slots.length ? [['wa', 'Invia proposta WhatsApp', 1], ['agenda', 'Apri agenda'], ['snooze', 'Rimanda']] : [['agenda', 'Apri agenda', 1], ['snooze', 'Rimanda']], kind: 'nextw' });
+        phone: per ? anPhone(per) : '', spKey: k, slots: slots, nws: tws, acts: slots.length ? [['wa', 'Invia proposta WhatsApp', 1], ['agenda', 'Apri agenda'], ['snooze', 'Rimanda']] : [['agenda', 'Apri agenda', 1], ['snooze', 'Rimanda']], kind: 'nextw' });
     });
     return out;
   }
@@ -12775,6 +12777,14 @@
       if (v === 'd') { var d = box.querySelector('input[type="date"]').value; if (!fromISO(d) || d < min) { toast('Scegli una data da domani in poi'); return; } return done(d); }
       done(toISO(addDays(todayMidnight(), parseInt(v, 10))));
     }); });
+  }
+  // clic sul nome nella coda: apre la cartella del cliente (coaching/visite, Sedute personal o consulenza)
+  function segOpenFolder(it) {
+    var c = it.c || (it.pm && it.pm.clientId && getClient(it.pm.clientId));
+    segClose();
+    if (c) { state.activeTab = clientTab(c); addBtnLabel(); render(); openFolder(c.id); return; }
+    if (it.spKey) { var b = document.querySelector('.side-btn[data-tab="sedute"]'); if (b) b.click(); setTimeout(function () { finLoad(false).then(function () { openSpFolder(it.spKey); }); }, 60); return; }
+    if (it.x) { var b2 = document.querySelector('.side-btn[data-tab="consulenze"]'); if (b2) b2.click(); setTimeout(function () { openCsForm(it.x.id, 'anamnesi'); }, 60); }
   }
   function segSetSnooze(key, days) { segSnooze()[key] = toISO(addDays(todayMidnight(), days || 2)); saveSp(); }
   function segOpenClientCheck(c, chk, withAgenda) {
@@ -12891,7 +12901,8 @@
     } else if (seg.tab === 'coda') {
       html += '<div class="modal-sub" style="margin-bottom:10px;">Ho preparato io il lavoro: tu approvi, modifichi o rimandi. Niente viene inviato senza il tuo tocco.</div>' +
         (props.length ? props.map(function (it, i) {
-          return '<div class="seg-card sev' + it.sev + '"><div class="seg-card-t">' + it.ico + ' <strong>' + escapeHtml(it.title) + '</strong></div><div class="seg-card-d">' + escapeHtml(it.det) + '</div>' +
+          var canOpen = it.c || it.spKey || it.x || (it.pm && it.pm.clientId && getClient(it.pm.clientId));
+          return '<div class="seg-card sev' + it.sev + '"><div class="seg-card-t">' + it.ico + ' ' + (canOpen ? '<button class="seg-open" data-segopen="' + i + '" title="Apri la cartella">' + escapeHtml(it.title) + ' <span>📂</span></button>' : '<strong>' + escapeHtml(it.title) + '</strong>') + '</div><div class="seg-card-d">' + escapeHtml(it.det) + '</div>' +
             (it.msg ? '<div class="seg-msg">' + escapeHtml(it.msg).replace(/\n/g, '<br>') + '</div>' : '') +
             '<div class="seg-acts">' + it.acts.map(function (a) { return '<button class="btn small' + (a[2] ? ' primary' : '') + '" data-segi="' + i + '" data-sega="' + a[0] + '">' + escapeHtml(a[1]) + '</button>'; }).join('') + '</div></div>';
         }).join('') : '<div class="seg-none">Tutto in ordine: non ho niente da proporti adesso ✅</div>');
@@ -12914,6 +12925,7 @@
     }
     body.innerHTML = html;
     body.querySelectorAll('[data-segtab]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); seg.tab = b.getAttribute('data-segtab'); if (b.getAttribute('data-segmese') === 'prev') seg.mese = spAddMonths(spMonthStart(todayMidnight()), -1); segRender(); }); });
+    body.querySelectorAll('[data-segopen]').forEach(function (b) { b.addEventListener('click', function () { var it = props[parseInt(b.getAttribute('data-segopen'), 10)]; if (it) segOpenFolder(it); }); });
     body.querySelectorAll('[data-sega]').forEach(function (b) { b.addEventListener('click', function () {
       var it = props[parseInt(b.getAttribute('data-segi'), 10)]; if (!it) return;
       if (b.getAttribute('data-sega') === 'snooze' && it.kind !== 'over') return segSnoozeMenu(b.closest('.seg-acts'), it);
